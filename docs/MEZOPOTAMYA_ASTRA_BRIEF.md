@@ -2,7 +2,7 @@
 
 > Bu dosya, "Mezopotamya 0.1" adlı tarayıcı oyununu bir yapay zekâ kodlama ajanının (Astra) aynı yönde geliştirmesi için hazırlandı. Oyunun bugünkü hâlini, nasıl yapıldığını, referansları, kuralları ve sıradaki işleri anlatır. İlk bölümdeki hazır metni olduğu gibi yapıştırabilirsin. Geri kalanı ajanın okuyacağı ayrıntılar.
 >
-> Hazırlanma tarihi: 18 Aralık 2026 · Canlı sürüm: https://mezopotamya-game.pages.dev/
+> Hazırlanma tarihi: 18 Aralık 2026 · Canlı sürüm: https://mezopotamya-game.pages.dev/ · Kaynak: https://github.com/HappyHackingSpace/newroz
 
 ---
 
@@ -11,8 +11,9 @@
 ```text
 Merhaba. "Mezopotamya 0.1" adlı bir Three.js tarayıcı oyununu geliştirmeni istiyorum.
 Oyunun canlı hâli: https://mezopotamya-game.pages.dev/
-Kaynak kodu ve modeller ekteki zip'te (mezopotamya/ ve blender/ klasörleri).
-Ayrıntılı teknik dosya: MEZOPOTAMYA_ASTRA_BRIEF.md (bu dosya). Önce onu baştan sona oku.
+Kaynak kodu ve modeller GitHub'da: https://github.com/HappyHackingSpace/newroz
+(İlk PR birleşene kadar kod şu dalda: https://github.com/HalitGumus/newroz/tree/Feature/Mezopotamya/ilk_prototip)
+Ayrıntılı teknik dosya: docs/MEZOPOTAMYA_ASTRA_BRIEF.md (bu dosya). Önce onu baştan sona oku.
 
 Oyun: Diyarbakır surlarının dibinde geçen, üçüncü şahıs kameralı, kısa bir keşif bölümü.
 Gün batımı. Kara bazalt surlar, yuvarlak burçlar, siyah-beyaz taşlı kemeriyle Dağ Kapı,
@@ -25,7 +26,8 @@ sinematik ışık ve sis, gerçekçi karakter, ayrıntılı ortam, akıcı kamer
 Ama o oyunun hiçbir adını, karakterini, modelini, görselini, metnini kopyalama. Her şey bizim olacak.
 
 Çalışma şekli:
-1. Önce zip'teki projeyi yerelde çalıştır (python3 -m http.server ile) ve mevcut hâli bana özetle.
+1. Önce repoyu klonla, projeyi yerelde çalıştır (python3 -m http.server 8123 --directory mezopotamya) ve mevcut hâli bana özetle.
+   Her iş için main'den bir Feature/<Konu>/<iş> dalı aç, işi PR olarak öner; main'e doğrudan yazma.
 2. Bu dosyanın 8. bölümündeki yol haritasından ilk 3 işi sırayla yap.
    Her işten sonra çalışan bir sürüm bırak ve ekran görüntüsüyle ne değiştiğini göster.
 3. Çarpışma (colliders), kamera sınırları, diyalog akışı ve bölüm sonu çalışmaya devam etmeli.
@@ -47,6 +49,7 @@ Arayüz metinleri Türkçe kalacak.
 | Motor | Three.js r160 (ES modülleri, importmap, CDN: unpkg) |
 | Derleme | Yok. Düz `index.html` + `game.js` + `assets/*.glb`. Statik olarak sunulur |
 | Barındırma | Cloudflare Pages, proje adı `mezopotamya-game` |
+| Kaynak | https://github.com/HappyHackingSpace/newroz (MIT) |
 | Canlı | https://mezopotamya-game.pages.dev/ |
 
 ### Kontroller
@@ -66,20 +69,30 @@ Arayüz metinleri Türkçe kalacak.
 
 ---
 
-## 2. Dosya yapısı (zip içinde)
+## 2. Dosya yapısı (repoda)
 
 ```
+README.md                 ← kısa tanıtım, çalıştırma, modelleri yeniden üretme
 mezopotamya/              ← yayınlanan klasör (olduğu gibi Cloudflare Pages'e gider)
   index.html              ← arayüz (HUD, diyalog, açılış/bitiş ekranları), importmap
   game.js                 ← bütün oyun (~1000 satır, tek modül, top-level await)
-  assets/
-    sur.glb               ← surlar, burçlar, kapı (Blender, Draco, ~2.4 MB)
-    karakter.glb          ← iskeletli karakter + 4 animasyon (Blender, Draco, ~180 KB)
+  CREDITS.md              ← varlık kaynakları ve lisanslar
+  assets/                 ← küçültülmüş modeller (optimize.sh çıktısı; elle düzenleme)
+    sur.glb               ← surlar, burçlar, kapı (Draco, ~1.3 MB)
+    insan.glb             ← gerçekçi oyuncu + erkek NPC'ler, 53 kemik, 4 animasyon (WebP doku + Draco, ~690 KB)
+    karakter.glb          ← yedek karakter, 17 kemik, 4 animasyon (Draco, ~175 KB)
 blender/                  ← kaynaklar (yayınlanmaz)
   sur_kit.py              ← sur modelleme betiği
-  karakter_kit.py         ← karakter modelleme + iskelet + animasyon betiği
-  sur.blend, karakter.blend
+  insan_kit.py            ← MPFB gövdesi üzerine kıyafet, sakal, iskelet animasyonu
+  karakter_kit.py         ← yedek karakter: modelleme + iskelet + animasyon
+  sur.blend, insan.blend, karakter.blend
+  export/                 ← Blender'dan çıkan ham GLB'ler (sur 2.4 MB, insan 2.4 MB, karakter 180 KB)
+  optimize.sh             ← export/ → mezopotamya/assets/ küçültme (glTF Transform)
+docs/
+  MEZOPOTAMYA_ASTRA_BRIEF.md  ← bu dosya
 ```
+
+Repoda olmayanlar: `blender/vendor/` (MPFB eklentisi ve MakeHuman varlık paketi, 312 MB; 6. bölümdeki linklerden indirilir), `.blend1` yedekleri.
 
 ### game.js bölümleri (sırayla)
 | Bölüm | Ne yapar |
@@ -100,7 +113,7 @@ blender/                  ← kaynaklar (yayınlanmaz)
 | Hevsel | instanced kavaklar ve meyve ağaçları (+ çarpışma daireleri) |
 | Dicle | su düzlemi, kodla On Gözlü Köprü (ExtrudeGeometry, 10 kemer), uzak tepeler |
 | pazar | tezgâhlar, karpuz yığını, dev karpuz, kilimler, bakır kaplar, çay ocağı |
-| KARAKTERLER | `KARAKTER` (karakter.glb), `attachModel`, `animModel`, `makeChar` (yedek kutu karakter), `animChar` |
+| KARAKTERLER | `KARAKTER` (önce insan.glb, olmazsa karakter.glb), `attachModel`, `animModel`, `makeChar` (yedek kutu karakter), `animChar` |
 | NPC'ler | `addNPC` ile 10 kişi, `courier` = kervancı; eşek, koyunlar, toz zerrecikleri |
 | girdi/kamera | klavye, pointer lock + sürükleme, `resolve` (çarpışma), `groundAt`, `updatePlayer`, `updateCamera` |
 | konuşma/HUD | `interact`, `advanceDialog`, `finish`, `updateHUD` (yön + mesafe) |
@@ -151,6 +164,9 @@ blender/                  ← kaynaklar (yayınlanmaz)
    - **Gerçekçi değil:** Oranlar ve hareket iyi, ama yüz ve kumaş sade. Sıradaki en büyük iş bu (bkz. 8. bölüm).
 4. **Gerçekçi karakter (MPFB)** (`blender/insan_kit.py` → `assets/insan.glb`): MakeHuman CC0 gövde, yüz, cilt, göz, kaş ve kirpik, MPFB 2.0.18 ile Blender'da üretildi. Üstüne kendi kıyafetlerimiz dikildi: puşi (sarım + örtü), krem mintan, koyu yelek, desenli kuşak, bol siyah şalvar, çizme. Bıyık ve sakal gölgesi cilt dokusuna pişirildi. İskelet MPFB `game_engine` (53 kemik; el kemiği `hand_r`). Kıyafetin altındaki gövde gizlenir (MASK). Oyun önce `insan.glb`'yi, olmazsa `karakter.glb`'yi yükler. Lisanslar: `mezopotamya/CREDITS.md`. Kurulum: Blender'da MPFB eklentisi (https://extensions.blender.org/add-ons/mpfb/) ve MakeHuman sistem varlıkları (https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
 5. **Küçük düzeltmeler**: Başla düğmesi yükleme bitene kadar kapalı. Pointer lock hatası yakalanıyor (uygulama içi tarayıcıda izin yok, sürükleme ile dönüyor).
+6. **Yürürken eller**: Kollar MPFB iskeletinin gerçek omuz ve dirsek eksenleri etrafında sallanıyor; beklerken el uyluğun yanında, avuç içe, parmaklar hafif kıvrık.
+7. **Modeller küçültüldü** (glTF Transform, `blender/optimize.sh`): insan 2.4 MB → 690 KB, sur 2.4 MB → 1.3 MB. Adlar, klipler, iskelet ve malzemeler değişmedi.
+8. **GitHub**: Kod ve modeller https://github.com/HappyHackingSpace/newroz reposunda (MIT).
 
 ---
 
@@ -183,9 +199,9 @@ Oyun gerçek bir yerde geçiyor; ayrıntılar gerçeğe sadık olmalı, ama oyun
 2. **Draco çözücüsü:** `https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/`.
 3. **Derleme adımı yok** (şimdilik). Bir derleme eklersen çıktısı yine düz statik dosyalar olmalı ve `mezopotamya/` klasörüne konmalı. React Three Fiber'a geçmek şart değil.
 4. **Çarpışma:** `colliders` dizisi + `WALL_FACE` sınırı. Kamera, burçların içine girmemek için `towers` dizisini kullanır. Modelleri değiştirirsen bu ikisini modelle uyumlu tut.
-5. **Yedekler:** `sur.glb` ya da `karakter.glb` yüklenemezse oyun kodla üretilen eski hâline düşer. Bu davranış kalsın.
+5. **Yedekler:** Karakterde sıra `insan.glb` → `karakter.glb` → kodla çizilen kutu karakter. `sur.glb` yüklenemezse kodla üretilen eski surlar gelir. Bu davranış kalsın.
 6. **Yükleme:** Modüllerde top-level await var. Başla düğmesi yükleme bitince açılır. Gerçek ilerleme çubuğu eklenirse iyi olur (bayt sayısıyla).
-7. **Boyut bütçesi:** Toplam ≤ 8 MB (şu an ~2.7 MB). Dokular KTX2 ya da WebP, modeller Draco ya da meshopt. glTF Transform kullanılabilir.
+7. **Boyut bütçesi:** Toplam ≤ 8 MB (şu an modeller ~2.2 MB). Ham dosyalar `blender/export/`'ta durur; oyuna yalnız `bash blender/optimize.sh` çıktısı girer (WebP doku, seyreltilmiş animasyon, Draco; surlarda weld + simplify). `mezopotamya/assets/` içine Blender'dan doğrudan yazma.
 8. **Performans:** Masaüstünde 60 fps. Gölge haritası 2048 ve oyuncuyu izliyor. Nokta ışık sayısı ~15'i geçmesin; fazlası için ışık haritası ya da köşe rengine pişirme kullan.
 9. **Pointer lock:** `canvas.requestPointerLock()` her zaman try/catch içinde. İzin yoksa sürükleyerek bakma çalışmalı.
 10. **Dil:** Bütün arayüz ve diyaloglar Türkçe. Kod yorumları Türkçe ya da İngilizce olabilir.
@@ -199,13 +215,15 @@ Oyun gerçek bir yerde geçiyor; ayrıntılar gerçeğe sadık olmalı, ama oyun
 - **glTF dışa aktarma ayarları:** https://docs.blender.org/manual/en/4.2/addons/import_export/scene_gltf2.html
 - **Blender MCP** (ajanın Blender'ı doğrudan sürmesi için): https://github.com/ahujasid/blender-mcp
 
+Akış: **Blender betiği → `blender/export/*.glb` (ham) → `bash blender/optimize.sh` → `mezopotamya/assets/*.glb` (oyun)**. Betikler repo kökünden çalıştırılır.
+
 ### Sur kiti
 ```python
-import sys, importlib; sys.path.insert(0, '<.../blender>')
+import sys, importlib; sys.path.insert(0, 'blender')
 import sur_kit; importlib.reload(sur_kit)
 sur_kit.build_all()          # Wall_A, Wall_B, Tower_Band, Tower_Plain, Gate
 sur_kit.bake_ao(samples=32)  # Cycles AO → köşe rengi
-sur_kit.export('<.../mezopotamya/assets/sur.glb>')  # Draco, COLOR_0
+sur_kit.export('blender/export/sur.glb')  # Draco, COLOR_0
 ```
 - Blender'da Z yukarı; duvar yüzü `+X`'e bakar, duvar gövdesi `-X`'te. glTF Y-yukarıya çevrilir, oyunda `x = WALL_FACE` konumuna yerleşir.
 - Burç modeli R = 4.4 m, H = 14 m için. Oyunda her burç `r/4.4`, `h/14` ölçeklenir.
@@ -213,19 +231,28 @@ sur_kit.export('<.../mezopotamya/assets/sur.glb>')  # Draco, COLOR_0
 ### Gerçekçi karakter kiti (MPFB)
 ```python
 import insan_kit as h
-h.human(); h.clothes(); h.beard_bake(2048); h.animate(); h.export('<.../mezopotamya/assets/insan.glb>')
+h.human(); h.clothes(); h.beard_bake(2048); h.animate(); h.export('blender/export/insan.glb')
 ```
+- Gerekenler: MPFB 2.0.18 eklentisi (https://extensions.blender.org/add-ons/mpfb/) ve MakeHuman sistem varlıkları (https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html). İkisi de repoda yok, indirilip Blender'a kurulur.
 - Dikkat: `create_human(detailed_helpers=True)` (yoksa iskelet kayar), kıyafet kabuklarında gövdenin deform katmanını sil, Mix düğümünde `Result_Color` çıktısını kullan.
 
 ### Basit karakter kiti (yedek)
 ```python
 import karakter_kit as k; importlib.reload(k)
-k.build(); k.rig(); k.animate(); k.export('<.../mezopotamya/assets/karakter.glb>')
+k.build(); k.rig(); k.animate(); k.export('blender/export/karakter.glb')
 ```
 - Karakter Blender'da `-Y`'ye bakar (glTF'te `+Z`). Boy ~1.84 m (puşi dahil).
 - Kemik adları: `hips, spine, chest, neck, head, thigh.L/R, shin.L/R, foot.L/R, upper_arm.L/R, forearm.L/R, hand.L/R`. GLTFLoader noktaları siler, yani oyunda `handR`, `thighL` gibi görünür.
 - Malzeme adları oyunda renk değiştirmek için kullanılır: `Aba`, `Kusak`, `Pusi`, `Salvar`, `Ten`, `Cizme`…
 - Kliplerin adı oyunda sabit: `Idle`, `Walk`, `Run`, `Jump`. Yeni klip eklenirse adı ve `animModel` içindeki eşiği güncelle.
+
+### Küçültme (optimize.sh)
+```bash
+bash blender/optimize.sh   # repo kökünden; Node.js gerekir (npx @gltf-transform/cli@4)
+```
+- insan: `webp` (kalite 85) → `resample` → `prune` → `draco`. sur: `weld` → `simplify` (oran 0.5, hata 0.001) → `draco`. karakter: yalnız `draco`.
+- **join, flatten, palette, instance kullanma:** `game.js` düğüm (`Wall_A`, `Wall_B`, `Gate`, burçlar), kemik (`hand_r`, `handR`), malzeme (`Aba`, `Yelek`, `Kusak`, `Pusi`, kaş/kirpik) ve klip (`Idle`, `Walk`, `Run`, `Jump`) adlarına bağlı.
+- Çıktıdan sonra oyunu açıp konsolda hata olmadığını, animasyonların ve NPC renklerinin yerinde olduğunu kontrol et.
 
 ### Diğer işe yarar araçlar
 | Araç | Link | Ne için |
@@ -247,7 +274,7 @@ k.build(); k.rig(); k.animate(); k.export('<.../mezopotamya/assets/karakter.glb>
 
 ## 7. Bilinen eksikler
 
-- Karakterin yüzü ve kıyafeti sade; "tam gerçekçi" değil. Kumaş kıvrımı, normal haritası, cilt dokusu yok.
+- Gerçekçi karakter (insan.glb) var, ama Lafayette seviyesinde değil: kumaşta kıvrım ve normal haritası yok, çizmeler köşeli, yeleğin omuz kenarı yakından tırtıklı, saç yok (puşi örtüyor).
 - Kadın NPC'ler ve oturan dedeler hâlâ kutu karakter.
 - Animasyonlar elle yazılmış basit döngüler. Ayak kayması var, dönüş ve duruş geçişleri yok.
 - Yol ve zemin dokusu kodla çizilmiş, düz bir düzlem. Hevsel'e inen eğim yok.
@@ -312,8 +339,9 @@ k.build(); k.rig(); k.animate(); k.export('<.../mezopotamya/assets/karakter.glb>
 
 ## 10. Yayınlama
 
-- Statik site; bütün `mezopotamya/` klasörü yayınlanır. `blender/` klasörü ve bu dosya **yayınlanmaz**.
-- Cloudflare Pages (proje `mezopotamya-game`), NewApp klasöründen:
+- Kod: https://github.com/HappyHackingSpace/newroz. main'e doğrudan yazılmaz. Her iş `Feature/<Konu>/<iş>` dalında yapılır ve PR ile önerilir; birleştirmeyi repo sahibi yapar. Yazma iznin yoksa önce forkla.
+- Statik site; bütün `mezopotamya/` klasörü yayınlanır. `blender/` ve `docs/` klasörleri **yayınlanmaz**.
+- Cloudflare Pages (proje `mezopotamya-game`), repo kökünden:
   ```bash
   npx wrangler@4 pages deploy mezopotamya --project-name mezopotamya-game --branch main
   ```
@@ -326,6 +354,8 @@ k.build(); k.rig(); k.animate(); k.export('<.../mezopotamya/assets/karakter.glb>
 
 **Bizim oyun**
 - Canlı: https://mezopotamya-game.pages.dev/
+- Kaynak: https://github.com/HappyHackingSpace/newroz
+- İlk PR: https://github.com/HappyHackingSpace/newroz/pull/1 · dal: https://github.com/HalitGumus/newroz/tree/Feature/Mezopotamya/ilk_prototip
 
 **Referans (yalnızca öğrenmek için, kopyalama yok)**
 - https://lafayette.benjaminguillet.com/
