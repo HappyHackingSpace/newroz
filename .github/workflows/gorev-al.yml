@@ -44,6 +44,8 @@ jobs:
           PROJE=PVT_kwDOBtiz684BwW3X
           ALAN=PVTSSF_lADOBtiz684BwW3XzhuTgOc
           if [ "$SONUC" = "atandi" ]; then SECENEK=47fc9ee4; else SECENEK=f75ad846; fi
+          # $n is a GraphQL variable, so the query stays single-quoted.
+          # shellcheck disable=SC2016
           ITEM=$(gh api graphql -f query='query($n:Int!){repository(owner:"HappyHackingSpace",name:"newroz"){issue(number:$n){projectItems(first:20){nodes{id project{id}}}}}}' -F n="$NUMARA" \
             --jq ".data.repository.issue.projectItems.nodes[] | select(.project.id==\"$PROJE\") | .id")
           if [ -z "$ITEM" ]; then echo "Kart panoda yok, atlanıyor"; exit 0; fi
