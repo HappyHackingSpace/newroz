@@ -18,7 +18,7 @@ concurrency:
 jobs:
   gorev:
     if: ${{ !github.event.issue.pull_request }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'hhs' }}
     env:
       PROJE_TOKEN: ${{ secrets.NEWROZ_PROJE_TOKEN }}
     steps:
