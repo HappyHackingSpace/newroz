@@ -3,6 +3,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { AmbientOcclusion } from './AmbientOcclusion';
+import { ColorGrade } from './ColorGrade';
 
 export type UpdateFn = (dt: number) => void;
 export type Quality = 'yuksek' | 'orta';
@@ -16,7 +18,9 @@ export class Game {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
   private readonly composer: EffectComposer;
+  private readonly ao: AmbientOcclusion;
   private readonly bloom: UnrealBloomPass;
+  private readonly grade: ColorGrade;
   private readonly clock = new THREE.Clock();
   private readonly updaters: UpdateFn[] = [];
   private readonly afterRender: (() => void)[] = [];
@@ -29,7 +33,8 @@ export class Game {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // three r187 removed PCFSoftShadowMap; softness now comes from the light's shadow.radius
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     container.appendChild(this.renderer.domElement);
 
@@ -39,9 +44,13 @@ export class Game {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.ao = new AmbientOcclusion(this.scene, this.camera);
+    this.composer.addPass(this.ao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.5, 1.6);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    this.grade = new ColorGrade();
+    this.composer.addPass(this.grade);
     this.onResize();
     window.addEventListener('resize', () => this.onResize());
   }
@@ -51,8 +60,7 @@ export class Game {
     const pr = Math.min(window.devicePixelRatio, q === 'yuksek' ? 2 : 1);
     this.renderer.setPixelRatio(pr);
     this.composer.setPixelRatio(pr);
-    this.bloom.enabled = true;
-    this.renderer.shadowMap.type = q === 'yuksek' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    this.ao.enabled = q === 'yuksek';
     this.onResize();
   }
 
@@ -83,6 +91,7 @@ export class Game {
   }
 
   private render(): void {
+    this.grade.update(performance.now() / 1000, this.camera.aspect);
     this.composer.render();
     for (const fn of this.afterRender) fn();
   }
