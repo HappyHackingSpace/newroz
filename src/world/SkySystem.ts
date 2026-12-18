@@ -92,6 +92,8 @@ export class SkySystem {
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(4096, 4096);
     this.key.shadow.bias = -0.0004;
+    // One shadow texel is 140 m / 4096 ≈ 3.4 cm, so 3 texels give a ~10 cm penumbra
+    this.key.shadow.radius = 3;
     this.key.shadow.normalBias = 0.04;
     Object.assign(this.key.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 500 });
     scene.add(this.key, this.key.target, this.hemi);
