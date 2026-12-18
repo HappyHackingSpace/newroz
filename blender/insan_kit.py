@@ -11,7 +11,7 @@ Gövde, yüz ve dokular MakeHuman sistem varlıklarından (CC0) gelir; kıyafetl
 ağırlıklarını gövdeden Data Transfer ile alır.
 """
 import bpy, bmesh, math, os
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Quaternion
 
 MPFB = 'bl_ext.user_default.mpfb'
 DATA = os.path.expanduser('~/Library/Application Support/Blender/5.2/extensions/.user/user_default/mpfb/data')
@@ -184,7 +184,18 @@ def cloth_materials():
     }
 
 
+def rest_pose():
+    """İskeleti dinlenme pozuna alır: kıyafetler hep bu pozda ölçülüp kurulmalı."""
+    rig = bpy.data.objects['Iskelet']
+    if rig.animation_data:
+        rig.animation_data.action = None
+    for pbn in rig.pose.bones:
+        pbn.rotation_quaternion = Quaternion(); pbn.location = Vector()
+    bpy.context.view_layer.update()
+
+
 def body_eval():
+    rest_pose()
     body = bpy.data.objects['Govde']
     dg = bpy.context.evaluated_depsgraph_get()
     ev = body.evaluated_get(dg)
@@ -562,8 +573,120 @@ def clothes():
     return {o.name: len(o.data.vertices) for o in made}
 
 
+# =================================================================== yaşlılar için uzun sakal (oyunda isteğe bağlı)
+def elder_beard(tex=512):
+    """Çene, yanak altı, üst dudak ve boyun önünü örten dolgun sakal ('SakalUzun').
+    Şekli dokunun saydamlığında: kenarlar kıl kıl yumuşak biter (oyunda alphaTest). Rengi açık gri;
+    oyun NPC'ye göre boyar ve yalnız sakallı NPC'lerde gösterir."""
+    old = bpy.data.objects.get('SakalUzun')
+    if old:
+        bpy.data.objects.remove(old, do_unlink=True)
+    rig0 = bpy.data.objects['Iskelet']           # dinlenme pozunda ölç (animasyon açıkken gövde kayar)
+    if rig0.animation_data:
+        rig0.animation_data.action = None
+    for pbn in rig0.pose.bones:
+        pbn.rotation_quaternion = Quaternion(); pbn.location = Vector()
+    bpy.context.view_layer.update()
+    b0 = bpy.data.objects['Govde']
+    gz = b0.modifiers.get('Gizle')
+    if gz:
+        gz.show_viewport = False
+    body, bme = body_eval()
+    if gz:
+        gz.show_viewport = True
+    deform = {b.name for b in rig0.data.bones if b.use_deform}
+    groups_of = {g.index: g.name for g in body.vertex_groups if g.name in deform}
+    B = {b.name: (b.head_local.copy(), b.tail_local.copy()) for b in rig0.data.bones}
+    neck_z = B['neck_01'][0].z
+    hc = (B['head'][0] + B['head'][1]) / 2
+    lips_idx = next(g.index for g in body.vertex_groups if g.name == 'lips')
+    lp = [v.co for v in bme.vertices if any(g.group == lips_idx and g.weight > 0.5 for g in v.groups)]
+    lz0, lz1 = min(p.z for p in lp), max(p.z for p in lp)
+    RAD = 0.085
+
+    def ang(co):
+        return math.atan2(co.x, hc.y - co.y)          # 0 = yüzün önü (−Y), ± yanlar
+    a_m = max(abs(ang(p)) for p in lp)                 # ağız köşesi açısı
+    Z0, Z1 = neck_z - 0.08, lz1 + 0.10                 # doku düşey aralığı
+    A1 = 1.6
+
+    def field(a, z):
+        """İşaretli uzaklık (m), içeride pozitif. a ve z numpy dizisi ya da sayı olabilir."""
+        aa = np.abs(a)
+        # üst sınır: favoriden (kulak önü) ağız köşesine inen yanak çizgisi, ortada bıyık
+        t = np.clip((aa - (a_m + 0.12)) / (1.3 - a_m - 0.12), 0, 1)
+        top_cheek = (lz1 + 0.014) + t * 0.07
+        top = np.where(aa < a_m + 0.12, lz1 + 0.016 + 0.004 * np.clip(aa / a_m, 0, 1), top_cheek)
+        d_top = top - z
+        d_bot = z - (neck_z - 0.045 + 0.075 * np.clip((aa - 0.6) / 0.7, 0, 1))   # önde boğaza iner, yanda çene hattı
+        d_side = (1.38 - aa) * RAD
+        # dudaklar açık (alt dudağın altı kısa bırakılır)
+        lip_in = np.minimum(np.minimum(z - (lz0 + 0.002), (lz1 - 0.002) - z), (a_m - 0.03 - aa) * RAD)
+        d = np.minimum(np.minimum(d_top, d_bot), d_side)
+        return np.minimum(d, -lip_in)
+
+    def uv(co):
+        return ((ang(co) / A1) * 0.5 + 0.5, (co.z - Z0) / (Z1 - Z0))
+
+    def keep(c, g):
+        if g not in ('head', 'neck_01') or c.y > hc.y + 0.02:
+            return False
+        return float(field(ang(c), c.z)) > -0.012
+
+    def off(co, n):
+        d = float(field(ang(co), co.z))
+        full = smooth((lz0 - 0.01 - co.z) / 0.05)
+        down = max(0.0, -n.z)                          # çene altı: aşağı bakan yüzler daha çok şişer
+        return 0.0012 + 0.004 * smooth(d / 0.008) + (0.016 + 0.03 * down) * full * smooth(d / 0.02)
+
+    # doku: açık gri kıllar, saydamlık = sakalın şekli (kenarda kıl uçları)
+    S = tex
+    vv, uu = np.mgrid[0:S, 0:S] / S
+    a = (uu - 0.5) * 2 * A1
+    z = Z0 + vv * (Z1 - Z0)
+    strands = _noise(S, 96, 51)[:, :]                  # yatayda hızlı değişen
+    rng = np.random.default_rng(7)
+    col_noise = rng.random(S)[None, :]                 # her sütun bir kıl demeti
+    hair = 0.55 + 0.45 * (0.6 * col_noise + 0.4 * strands)
+    d = field(a, z)
+    edge = d + 0.006 * (col_noise - 0.5) + 0.004 * (strands - 0.5)
+    alpha = np.clip(edge / 0.004 + 0.5, 0, 1)
+    old = bpy.data.images.get('sakal_uzun')
+    if old:
+        bpy.data.images.remove(old)
+    im = bpy.data.images.new('sakal_uzun', S, S, alpha=True)
+    px = np.ones((S, S, 4), dtype=np.float32)
+    base = np.array([0.66, 0.64, 0.6])
+    px[..., :3] = np.clip(base[None, None, :] * hair[..., None], 0, 1)
+    px[..., 3] = alpha
+    im.pixels.foreach_set(px.ravel())
+    im.pack()
+    mat = bpy.data.materials.get('SakalUzun') or bpy.data.materials.new('SakalUzun')
+    mat.use_nodes = True
+    nt = mat.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); bs = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = im
+    nt.links.new(tx.outputs['Color'], bs.inputs['Base Color'])
+    nt.links.new(tx.outputs['Alpha'], bs.inputs['Alpha'])
+    bs.inputs['Roughness'].default_value = 0.95
+    nt.links.new(bs.outputs['BSDF'], out.inputs['Surface'])
+
+    ob = shell('SakalUzun', bme, groups_of, keep, off, mat, uv)
+    for v in ob.data.vertices:                          # çene altında sakal aşağı sarksın
+        dd = float(field(ang(v.co), v.co.z))
+        f = smooth((lz0 - 0.02 - v.co.z) / 0.06) * smooth(dd / 0.02) * (1 - smooth((abs(v.co.x) - 0.03) / 0.05))
+        v.co.z -= 0.045 * f
+        v.co.y -= 0.02 * f
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    ob['kiyafet'] = True
+    transfer_weights(ob, bme, groups_of)
+    bpy.data.meshes.remove(bme)
+    return len(ob.data.vertices)
+
+
 # =================================================================== sakal ve bıyık: cilt dokusuna pişirme
-def beard_bake(res=2048):
+def beard_bake(res=2048, with_beard=True, tint_rgb=(0.9, 0.74, 0.62)):
     """Gövdenin değerlendirilmiş kopyasına yumuşak bir sakal/bıyık maskesi (köşe rengi) yazar,
     cilt dokusunu bu maskeyle koyulaştırıp yeni bir dokuya pişirir ve gövdeye takar."""
     body = bpy.data.objects['Govde']
@@ -583,6 +706,8 @@ def beard_bake(res=2048):
         return t * t * (3 - 2 * t)
 
     def mask(c):
+        if not with_beard:
+            return 0.0, 0.0
         front = 1 - ss(hc.y + 0.0, hc.y + 0.035, c.y)
         if front <= 0:
             return 0.0, 0.0
@@ -636,7 +761,7 @@ def beard_bake(res=2048):
     L(sep.outputs['Green'], mulb.inputs[0]); L(mul1.outputs[0], mulb.inputs[1])
     L(mulb.outputs[0], mulb2.inputs[0])
     tint = nt.nodes.new('ShaderNodeMix'); tint.data_type = 'RGBA'; tint.blend_type = 'MULTIPLY'
-    tint.inputs['Factor'].default_value = 1.0; tint.inputs['B'].default_value = (0.9, 0.74, 0.62, 1)   # esmer ten
+    tint.inputs['Factor'].default_value = 1.0; tint.inputs['B'].default_value = (*tint_rgb, 1)   # esmer ten
     L(tx.outputs['Color'], tint.inputs['A'])
     L(mulb2.outputs[0], mx1.inputs['Factor']); L(RC(tint), mx1.inputs['A'])
     L(sep.outputs['Red'], mx2.inputs['Factor']); L(RC(mx1), mx2.inputs['A'])
@@ -663,7 +788,13 @@ def beard_bake(res=2048):
 
 
 # =================================================================== animasyon (game_engine iskeleti)
-def animate(fps=30):
+# Oturma pozu ayarları (sayısal ölçümle bulundu; bkz. sit_check)
+ARM_OUT = 0.0     # kolları gövdeden biraz açar (geniş etekli kadın modelinde eller eteğe girmesin)
+SIT = dict(back=0.08, drop=-0.44, lean=0.18, lean2=0.1, thigh=1.45, spread=0.22, knee=1.5, foot=0.05,
+           aside=0.0, aswing=0.25, abend=1.2, sip_side=0.2, sip_swing=1.3, sip_bend=1.9, sip_in=0.5)
+
+
+def animate(fps=30, only=None, sit_frames=240):
     """Dönüşler dünya eksenleriyle tanımlanır ve kemiğin kendi dinlenme eksenine çevrilir; böylece
     kemiklerin 'roll' açısından bağımsız, doğru yönde hareket eder. Karakter -Y'ye bakar."""
     rig = bpy.data.objects['Iskelet']
@@ -675,7 +806,7 @@ def animate(fps=30):
     if not rig.animation_data:
         rig.animation_data_create()
     for a in list(bpy.data.actions):
-        if a.name in ('Idle', 'Walk', 'Run', 'Jump'):
+        if a.name in ('Idle', 'Walk', 'Run', 'Jump', 'Sit') and (only is None or a.name in only):
             bpy.data.actions.remove(a)
     R = {b.name: b.matrix_local.to_3x3() for b in rig.data.bones}
     bones_rest = {b.name: b.head_local.copy() for b in rig.data.bones}
@@ -792,7 +923,7 @@ def animate(fps=30):
         legs_cycle(t, 0.42, 0.95, 0.06, 0.2)
         for s, o in (('l', math.pi), ('r', 0.0)):
             sw = math.sin(t + o)
-            arm(s, side=0.02, swing=0.28 * sw, bend=0.12 + 0.18 * max(0.0, sw))
+            arm(s, side=0.02 + ARM_OUT, swing=0.28 * sw, bend=0.12 + 0.18 * max(0.0, sw))
         bob(0.022 * math.cos(2 * t) - 0.008)
         TW('pelvis', 0.08 * math.sin(t))
         TW('spine_02', -0.05 * math.sin(t))
@@ -805,7 +936,7 @@ def animate(fps=30):
         legs_cycle(t, 0.78, 1.55, 0.2, 0.3, lean=0.12)
         for s, o in (('l', math.pi), ('r', 0.0)):
             sw = math.sin(t + o)
-            arm(s, side=0.08, swing=0.7 * sw + 0.12, bend=1.25 + 0.2 * sw, k_curl=1.6)
+            arm(s, side=0.08 + ARM_OUT, swing=0.7 * sw + 0.12, bend=1.25 + 0.2 * sw, k_curl=1.6)
         bob(0.05 * math.cos(2 * t) - 0.05)
         TW('pelvis', 0.14 * math.sin(t))
         TW('spine_03', -0.14 * math.sin(t))
@@ -821,7 +952,7 @@ def animate(fps=30):
         F('head', -0.015 * b)
         TW('head', 0.08 * math.sin(t + 1.3))
         for s in ('l', 'r'):
-            arm(s, swing=0.03 + 0.012 * b, bend=0.12 + 0.02 * b)
+            arm(s, side=ARM_OUT, swing=0.03 + 0.012 * b, bend=0.12 + 0.02 * b)
             F('thigh_' + s, 0.02)
             F('calf_' + s, -0.04)
             F('foot_' + s, 0.02)
@@ -840,10 +971,51 @@ def animate(fps=30):
         F('spine_01', 0.14)
         F('head', -0.12)
 
-    acts = [make('Idle', 90, idle), make('Walk', 30, walk), make('Run', 20, run), make('Jump', 15, jump)]
+    def sit(p):
+        # Alçak tabureye oturma (oturak ~0.42 m): kalça geri ve aşağı, uyluk öne, baldır dik, eller dizde.
+        # Döngünün ortasında sağ el çay bardağını ağza götürür; sürekli hafif nefes.
+        S = SIT
+        t = T * p
+        b = math.sin(t * 2)
+        ax = R['pelvis'].transposed()
+        loc['pelvis'] = ax @ Vector((0, S['back'], S['drop'] + 0.004 * b))
+        F('spine_01', S['lean'] + 0.01 * b)
+        F('spine_02', S['lean2'] + 0.012 * b)
+        F('spine_03', 0.03 + 0.01 * b)
+        F('neck_01', -0.12)
+        F('head', -S['lean'] - 0.02 * b)
+        TW('head', 0.18 * math.sin(t + 0.8))
+        for s in ('l', 'r'):
+            F('thigh_' + s, S['thigh'])
+            SIDE('thigh_' + s, -S['spread'])
+            F('calf_' + s, -S['knee'])
+            F('foot_' + s, S['foot'])
+        sip = smooth((p - 0.5) / 0.08) * (1 - smooth((p - 0.72) / 0.08))
+        arm('l', side=S['aside'], swing=S['aswing'] + 0.01 * b, bend=S['abend'], k_curl=1.2)
+        arm('r', side=S['aside'] + S['sip_side'] * sip, swing=S['aswing'] + (S['sip_swing'] - S['aswing']) * sip,
+            bend=S['abend'] + (S['sip_bend'] - S['abend']) * sip, k_curl=1.5)
+        if sip > 0:
+            q('upperarm_r', Z, S['sip_in'] * sip)
+            F('head', -0.12 * sip)
+
+    plan = [('Idle', 90, idle), ('Walk', 30, walk), ('Run', 20, run), ('Jump', 15, jump), ('Sit', sit_frames, sit)]
+    acts = [make(n, fr, fn) for n, fr, fn in plan if only is None or n in only]
     rot.clear(); loc.clear()
     rig.animation_data.action = acts[0]
     return [(a.name, tuple(a.frame_range)) for a in acts]
+
+
+def sit_check(frame=1):
+    """Sit klibinde kemik uçlarının dünya konumları (ayarlamak için)."""
+    pose_preview('Sit', frame)
+    bpy.context.view_layer.update()
+    rig = bpy.data.objects['Iskelet']
+    out = {}
+    for n in ('pelvis', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'hand_l', 'hand_r', 'head'):
+        pb = rig.pose.bones[n]
+        out[n] = [round(x, 3) for x in (rig.matrix_world @ pb.head)]
+    out['knee_l'] = out.pop('calf_l')
+    return out
 
 
 def pose_preview(action, frame):
