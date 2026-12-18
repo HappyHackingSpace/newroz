@@ -1,0 +1,10 @@
+# Blender yedekleri ve Python önbelleği
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+
+# İndirilen araç paketleri (MPFB, MakeHuman varlıkları): README'deki linklerden indirilir
+blender/vendor/
+
+.DS_Store
