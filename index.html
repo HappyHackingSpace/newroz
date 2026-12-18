@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Newroz · Amed Sur İçi</title>
+  </head>
+  <body class="splash">
+    <div id="scene"></div>
+    <div id="vignette"></div>
+    <div id="labels"></div>
+
+    <!-- Açılış -->
+    <div id="splash">
+      <div class="splash-top">
+        <div class="splash-badge"><span class="mark">H</span> Happy Hacking Space</div>
+        <div class="splash-build" id="splash-status">YÜKLENİYOR…</div>
+      </div>
+      <div class="splash-bottom">
+        <div class="overline">AMED · SUR İÇİ · MEZOPOTAMYA</div>
+        <h1 class="title">Newroz</h1>
+        <p class="desc">Diyarbakır’ın kara bazalt surlarının içinde, Demirci Kawa ile zalim Dehak’ın efsanesi. Hikâyeyi izle ya da Sur İçi’nde dolaşıp görevleri tamamla ve Keçi Burcu’nda Newroz ateşini yak.</p>
+        <div class="actions">
+          <button id="btn-story" class="btn primary" type="button">📖 Hikâyeyi İzle</button>
+          <button id="btn-roam" class="btn secondary" type="button">🧭 Gezme Modu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Üst düğmeler -->
+    <div id="top-controls">
+      <label class="ctrl" for="glb-upload" title="Kendi Blender .glb karakterini Kawa'nın yerine yükle">📦 .GLB</label>
+      <input id="glb-upload" type="file" accept=".glb,.gltf" hidden />
+      <button id="btn-quality" class="ctrl" type="button">✨ Yüksek</button>
+      <button id="btn-audio" class="ctrl" type="button">🔇 Ses</button>
+      <button id="btn-mode" class="ctrl" type="button">🧭 Gezme</button>
+      <button id="btn-auto" class="ctrl" type="button">▶ Otomatik</button>
+      <button id="btn-cam" class="ctrl" type="button">⟲ Kamera</button>
+    </div>
+
+    <!-- Karakterler -->
+    <aside id="characters">
+      <button id="char-toggle" type="button">Karakterler ▾</button>
+      <div id="char-list"></div>
+    </aside>
+
+    <!-- Hikâye paneli -->
+    <section id="story-panel">
+      <div class="story-top">
+        <div id="chapter-badge" class="badge"></div>
+        <div id="chapter-dots" class="dots"></div>
+      </div>
+      <p id="story-text"></p>
+      <p id="story-note"></p>
+      <div class="story-footer">
+        <div class="nav">
+          <button id="btn-prev" class="nav-btn" type="button">← Geri</button>
+          <button id="btn-next" class="nav-btn primary" type="button">İleri →</button>
+        </div>
+        <span id="story-hint" class="hint"></span>
+      </div>
+    </section>
+
+    <!-- Gezme modu arayüzü -->
+    <div id="mission-hud" class="explore-only">
+      <div class="overline">AMED · SUR İÇİ</div>
+      <div class="mission-title">Newroz</div>
+      <div class="mission-obj"><span class="dia">◆</span><span id="mission-text"></span></div>
+    </div>
+    <div id="compass" class="explore-only"><div id="compass-track"><div id="compass-wp"></div></div></div>
+    <div id="minimap" class="explore-only">
+      <canvas id="minimap-canvas" width="176" height="176" title="Tam harita: M"></canvas>
+      <div id="minimap-meta"><div id="minimap-place"></div><div id="minimap-dist"></div></div>
+    </div>
+    <div id="keybinds" class="explore-only">
+      <div><b>WASD</b> Yürü</div><div><b>Shift</b> Koş</div><div><b>Boşluk</b> Zıpla</div><div><b>Q</b> Yuvarlan</div>
+      <div><b>E</b> Etkileşim</div><div><b>M</b> Harita</div><div><b>G</b> Hikâye</div><div><b>Sürükle</b> Kamera</div>
+    </div>
+    <div id="dpad" class="explore-only">
+      <span></span><button data-k="w" type="button">▲</button><span></span>
+      <button data-k="a" type="button">◀</button><button data-k="s" type="button">▼</button><button data-k="d" type="button">▶</button>
+    </div>
+    <div id="map-modal">
+      <div class="map-card">
+        <div class="map-left"><canvas id="map-canvas" width="520" height="520"></canvas><div class="map-cap">Hedef seçmek ya da ışınlanmak için sağdan tıkla</div></div>
+        <div class="map-right">
+          <div class="map-head"><h3>Sur İçi Haritası</h3><button id="btn-map-close" class="nav-btn" type="button">Kapat [M]</button></div>
+          <div id="map-list"></div>
+        </div>
+      </div>
+    </div>
+    <div id="toast"><div id="toast-title"></div><div id="toast-desc"></div></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

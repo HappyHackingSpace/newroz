@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# 3D varlıklar ve medya ikili dosyadır
+*.glb binary
+*.gltf -diff
+*.png binary
+*.jpg binary
+*.ogg binary
+*.mp3 binary
+*.wav binary

@@ -1,10 +1,33 @@
-# Blender yedekleri ve Python önbelleği
+# Bağımlılıklar
+node_modules/
+
+# Build çıktısı
+dist/
+dist-ssr/
+*.local
+
+# Loglar
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Editör / işletim sistemi
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Ortam değişkenleri
+.env
+.env.*
+!.env.example
+
+# Mezopotamya 0.1: Blender yedekleri ve Python önbelleği
 *.blend1
 *.blend2
 __pycache__/
 *.pyc
 
-# İndirilen araç paketleri (MPFB, MakeHuman varlıkları): README'deki linklerden indirilir
+# Mezopotamya 0.1: indirilen araç paketleri (MPFB, MakeHuman varlıkları), README'deki linklerden indirilir
 blender/vendor/
-
-.DS_Store
