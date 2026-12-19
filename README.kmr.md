@@ -81,6 +81,7 @@ newroz/
 │   ├── GELISTIRME_SURECI.md # Proje nasıl, hangi adımlarla yapıldı
 │   └── GOREVLER.md         # Katkı için görev listesi
 ├── public/textures/        # Foto dokular (bkz. KAYNAK.md)
+├── public/models/          # Rigged CC0 characters and animations (see SOURCES.md)
 └── src/
     ├── main.ts             # Her şeyi birbirine bağlar
     ├── game/Game.ts        # Çekirdek: renderer, kamera, bloom, oyun döngüsü
@@ -98,6 +99,7 @@ newroz/
     │   └── Colliders.ts    # Gezme modu çarpışmaları
     ├── characters/
     │   ├── models.ts       # Eklemli karakter modelleri ve kıyafetler
+    │   ├── SkinnedBody.ts  # Rigged CC0 character models and their animations
     │   ├── Actor.ts        # Yürüme, saldırı, can, ölüm, sancak, meşale
     │   ├── Cast.ts         # Sahnedeki karakterler
     │   └── Battle.ts       # Savaş simülasyonu
@@ -133,4 +135,4 @@ Di her issueyê de gav bi gav çi divê were kirin, şîret, pelên têkildar û
 
 ## Lîsans
 
-Kod: [MIT](LICENSE) © Happy Hacking Space. Ji bo çavkaniya tekstûran: [public/textures/KAYNAK.md](public/textures/KAYNAK.md)
+Kod: [MIT](LICENSE) © Happy Hacking Space. Ji bo çavkaniya tekstûran: [public/textures/KAYNAK.md](public/textures/KAYNAK.md) Character models: [public/models/SOURCES.md](public/models/SOURCES.md)

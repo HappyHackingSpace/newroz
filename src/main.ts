@@ -4,6 +4,7 @@ import './style.css';
 import { AudioSys } from './audio/Audio';
 import { bindAmbience } from './audio/ambience';
 import { Cast } from './characters/Cast';
+import { loadKits } from './characters/SkinnedBody';
 import { ExploreMode } from './explore/ExploreMode';
 import { Game, type Quality } from './game/Game';
 import { keyName, loadKeyLayout, loadSettings, type Settings } from './game/settings';
@@ -35,6 +36,10 @@ for (let r = building.next(); !r.done; ) {
 }
 await loading.step('Karakterler');
 const cast = new Cast(world.root);
+// Without the kits (offline, blocked file) the procedural characters still play the whole story.
+await loadKits()
+  .then((kits) => cast.dress(kits))
+  .catch((e) => console.warn('Character models failed to load', e));
 loading.stepDone();
 game.camera.layers.enable(1);
 world.sky.key.shadow.camera.layers.enable(1);

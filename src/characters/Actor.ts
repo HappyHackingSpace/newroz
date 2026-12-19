@@ -3,6 +3,11 @@ import type { CharacterDef } from '../story/characters';
 import { lerpAngle } from '../util';
 import { Fire } from '../world/Fire';
 import { buildBanner, buildModel, type Rig } from './models';
+import type { SkinnedBody } from './SkinnedBody';
+
+/** A strike lasts 1 / ATTACK_RATE seconds and lands at STRIKE_AT of it (sparks, damage, the clip's impact). */
+const ATTACK_RATE = 1.9;
+const STRIKE_AT = 0.68;
 
 /** Savaşta hangi tarafta olduğu. 'notr' savaşa katılmaz. */
 export type Team = 'halk' | 'zulum' | 'notr';
@@ -115,6 +120,7 @@ export class Actor {
     this.setBanner(false);
     this.setTorch(false);
     this.sink = 0;
+    this.body?.reset();
   }
 
   followPath(points: THREE.Vector3[], onArrive?: () => void): void {
@@ -137,6 +143,11 @@ export class Actor {
 
   attack(): void {
     this.attackT = 1;
+    this.body?.attack(this.armed, 1 / ATTACK_RATE, STRIKE_AT);
+  }
+
+  private get armed(): boolean {
+    return this.def.model === 'kawa' || this.def.model === 'deriUstasi';
   }
 
   takeDamage(amount: number): void {
@@ -186,10 +197,34 @@ export class Actor {
   /** Kendi .glb modelini yükle (Blender'dan). */
   /** .glb ile değiştirildi mi (yer tutucu model gizli kalır). */
   customModel = false;
+  /** Rigged model that replaces the procedural one once the kits have loaded. */
+  body: SkinnedBody | null = null;
+
+  useSkinned(body: SkinnedBody): void {
+    this.body = body;
+    this.root.add(body.root);
+    this.rig.root.visible = false;
+    // The hammer, knife, torch and banner live in the procedural hand groups; carry them over, minus the box hands.
+    for (const [hand, socket] of [
+      [this.rig.handR, body.handR],
+      [this.rig.handL, body.handL],
+    ] as const) {
+      hand.children.forEach((c) => {
+        if ((c as THREE.Mesh).isMesh) c.visible = false;
+      });
+      hand.position.set(0, 0, 0);
+      hand.rotation.set(0, 0, 0);
+      socket.add(hand);
+    }
+    this.flashMats.push(...body.materials);
+    body.reset();
+  }
 
   useGLTF(model: THREE.Object3D, clips: THREE.AnimationClip[]): void {
     this.customModel = true;
     this.rig.root.visible = false;
+    this.body?.root.removeFromParent();
+    this.body = null;
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
     model.scale.setScalar(size.y > 0 ? this.rig.height / size.y : 1);
@@ -221,10 +256,15 @@ export class Actor {
     if (!this.alive) {
       // Düşer, bekler, sonra toprağa gömülür
       this.deathT += dt;
-      const f = Math.min(1, this.deathT * 1.6);
-      const e = 1 - (1 - f) * (1 - f);
-      r.root.rotation.x = -e * Math.PI * 0.5;
-      r.root.position.y = e * 0.25;
+      if (this.body) {
+        this.body.die();
+        this.body.update(dt, { speed: 0, torch: false, cheer: 0, raise: 0, roll: 0, airborne: false });
+      } else {
+        const f = Math.min(1, this.deathT * 1.6);
+        const e = 1 - (1 - f) * (1 - f);
+        r.root.rotation.x = -e * Math.PI * 0.5;
+        r.root.position.y = e * 0.25;
+      }
       if (this.deathT > 4) {
         this.sink += dt * 0.6;
         if (!this.ground) this.root.position.y = -this.sink;
@@ -278,6 +318,13 @@ export class Actor {
       if (this.stepSign !== 0 && A > 0.3 && !this.airborne && this.roll <= 0) this.onStep?.(speed);
       this.stepSign = sign;
     }
+    const strike = this.advanceAttack(dt);
+    if (this.body) {
+      this.body.update(dt, { speed, torch: !!this.torch?.g.visible && !this.banner?.visible, cheer: this.cheer, raise: this.banner?.visible ? Math.max(0.6, this.raise) : this.raise, roll: this.roll, airborne: this.airborne });
+      if (this.banner?.visible) this.body.upright(this.banner);
+      this.waveBanner();
+      return;
+    }
 
     // Bacaklar
     r.legL.rotation.x = -s * 0.55 * A;
@@ -298,19 +345,9 @@ export class Actor {
     r.foreL.rotation.x = -0.25 - Math.max(0, s) * 0.3 * A;
     r.foreR.rotation.x = -0.25 - Math.max(0, -s) * 0.3 * A;
 
-    // Örse ritmik vuruş
-    if (this.hammering && this.attackT <= 0) {
-      this.hammerT += dt;
-      if (this.hammerT > 1.05) {
-        this.hammerT = 0;
-        this.attackT = 1;
-      }
-    }
     // Saldırı: çekici kaldır, indir
-    if (this.attackT > 0) {
-      const prevT = this.attackT;
-      this.attackT = Math.max(0, this.attackT - dt * 1.9);
-      const p = 1 - this.attackT;
+    if (strike >= 0) {
+      const p = strike;
       let a: number;
       if (p < 0.5) a = THREE.MathUtils.lerp(-0.3, -2.7, (p / 0.5) ** 0.7);
       else if (p < 0.68) a = THREE.MathUtils.lerp(-2.7, -0.15, ((p - 0.5) / 0.18) ** 2);
@@ -318,7 +355,6 @@ export class Actor {
       r.armR.rotation.x = a;
       r.foreR.rotation.x = p < 0.5 ? -0.6 : -0.1;
       r.torso.rotation.x += p < 0.5 ? -0.08 : 0.12;
-      if (1 - prevT < 0.68 && p >= 0.68) this.onStrike?.();
     }
 
     if (this.torch?.g.visible && !this.banner?.visible) {
@@ -365,6 +401,28 @@ export class Actor {
     if (r.tail) r.tail.rotation.y = Math.sin(this.time * 0.7) * 0.12;
     if (r.extras.posuTail) r.extras.posuTail.rotation.x = 0.25 + Math.sin(this.time * 2 + this.phase) * 0.08 + A * 0.3;
 
+    this.waveBanner();
+  }
+
+  /** Advances the hammer rhythm and the current strike; returns its progress 0..1, or -1 when not striking. */
+  private advanceAttack(dt: number): number {
+    // Örse ritmik vuruş
+    if (this.hammering && this.attackT <= 0) {
+      this.hammerT += dt;
+      if (this.hammerT > 1.05) {
+        this.hammerT = 0;
+        this.attack();
+      }
+    }
+    if (this.attackT <= 0) return -1;
+    const prevT = this.attackT;
+    this.attackT = Math.max(0, this.attackT - dt * ATTACK_RATE);
+    const p = 1 - this.attackT;
+    if (1 - prevT < STRIKE_AT && p >= STRIKE_AT) this.onStrike?.();
+    return p;
+  }
+
+  private waveBanner(): void {
     // Bayrağın dalgalanması
     if (this.banner?.visible) {
       const flag = this.banner.userData.flag as THREE.Mesh;

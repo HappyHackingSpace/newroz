@@ -153,12 +153,7 @@ export function buildHuman(o: Outfit): Rig {
   const extras: Record<string, THREE.Object3D> = {};
   if (o.headwear === 'posu' && o.headMat) {
     rig.materials.push(o.headMat);
-    mesh(new THREE.TorusGeometry(0.1, 0.045, 12, 24).rotateX(Math.PI / 2 - 0.1), o.headMat, head, [0, 0.235, 0]);
-    mesh(new THREE.SphereGeometry(0.105, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), o.headMat, head, [0, 0.235, 0], [1, 0.55, 1]);
-    const tailEnd = mesh(new THREE.PlaneGeometry(0.12, 0.26), o.headMat, head, [0.07, 0.1, -0.09]);
-    (tailEnd.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
-    tailEnd.rotation.set(0.25, 0.5, 0.1);
-    extras.posuTail = tailEnd;
+    extras.posuTail = posu(o.headMat, head);
   } else if (o.headwear === 'basortusu' && o.headMat) {
     rig.materials.push(o.headMat);
     mesh(new THREE.SphereGeometry(0.125, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), o.headMat, head, [0, 0.17, -0.01], [0.95, 1.12, 1.05]);
@@ -210,6 +205,25 @@ export function buildHuman(o: Outfit): Rig {
   };
 }
 
+/** Puşi wound round the head; returns its loose end, which sways. */
+export function posu(m: THREE.MeshStandardMaterial, head: THREE.Object3D): THREE.Mesh {
+  mesh(new THREE.TorusGeometry(0.1, 0.045, 12, 24).rotateX(Math.PI / 2 - 0.1), m, head, [0, 0.235, 0]);
+  mesh(new THREE.SphereGeometry(0.105, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, head, [0, 0.235, 0], [1, 0.55, 1]);
+  const tailEnd = mesh(new THREE.PlaneGeometry(0.12, 0.26), m, head, [0.07, 0.1, -0.09]);
+  (tailEnd.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+  tailEnd.rotation.set(0.25, 0.5, 0.1);
+  return tailEnd;
+}
+
+export type PosuKind = 'siyahBeyaz' | 'bordo';
+
+export const posuMaterial = (kind: PosuKind) =>
+  new THREE.MeshStandardMaterial({
+    map: kind === 'siyahBeyaz' ? tex('posuSB', T.posuSiyahBeyaz) : tex('posuB', T.posuBordo),
+    roughness: 0.9,
+    side: THREE.DoubleSide,
+  });
+
 const cloth = (rig: { materials: THREE.MeshStandardMaterial[] } | null, color: string, extra: THREE.MeshStandardMaterialParameters = {}) => {
   const m = new THREE.MeshStandardMaterial({ map: tex(`k${color}`, () => T.kumas(color)), roughness: 0.9, ...extra });
   rig?.materials.push(m);
@@ -252,7 +266,7 @@ export function buildModel(kind: ModelKind, variant = 0): Rig {
         hair: 0x4a4542,
         beard: 'sakal',
         headwear: 'posu',
-        headMat: new THREE.MeshStandardMaterial({ map: tex('posuSB', T.posuSiyahBeyaz), roughness: 0.9, side: THREE.DoubleSide }),
+        headMat: posuMaterial('siyahBeyaz'),
         height: 1.86,
         build: 1.12,
       });
@@ -273,7 +287,7 @@ export function buildModel(kind: ModelKind, variant = 0): Rig {
         hair: 0x1c1816,
         beard: 'biyik',
         headwear: 'posu',
-        headMat: new THREE.MeshStandardMaterial({ map: tex('posuB', T.posuBordo), roughness: 0.9, side: THREE.DoubleSide }),
+        headMat: posuMaterial('bordo'),
         height: 1.76,
       });
       const leather = new THREE.MeshStandardMaterial({ map: tex('deri', T.deri), roughness: 0.75, side: THREE.DoubleSide });
@@ -438,7 +452,7 @@ export function buildModel(kind: ModelKind, variant = 0): Rig {
         hair: 0x1f1a16,
         beard: young ? 'yok' : variant % 2 ? 'biyik' : 'sakal',
         headwear: young ? 'yok' : 'posu',
-        headMat: new THREE.MeshStandardMaterial({ map: tex(variant % 2 ? 'posuSB' : 'posuB', variant % 2 ? T.posuSiyahBeyaz : T.posuBordo), roughness: 0.9, side: THREE.DoubleSide }),
+        headMat: posuMaterial(variant % 2 ? 'siyahBeyaz' : 'bordo'),
         height: young ? 1.66 : 1.72 + (variant % 5) * 0.03,
       });
     }
