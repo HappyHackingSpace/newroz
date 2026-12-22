@@ -14,6 +14,13 @@ namespace SurPart
 	inline const FName Cylinder("Cylinder");
 	/** The curved top of a pointed arch opening: the two spandrels, a metre wide and SurPart::ArchRise tall. */
 	inline const FName ArchHead("ArchHead");
+	/** Round cone, its origin at mid height like the cube and the cylinder. */
+	inline const FName Cone("Cone");
+	inline const FName Sphere("Sphere");
+	/** Square pyramid, hemisphere and triangular roof prism (ridge along Y); these three stand on their origin. */
+	inline const FName Pyramid("Pyramid");
+	inline const FName Dome("Dome");
+	inline const FName Gable("Gable");
 
 	/** Height of the arch head over its width. */
 	constexpr double ArchRise = 0.625;
@@ -102,6 +109,16 @@ struct NEWROZ_API FSurPlace
 	void Box(double W, double H, double D, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
 	/** Cylinder standing on LY. */
 	void Cyl(double R, double H, FName Material, double LX, double LY, double LZ) const;
+	/** Round cone standing on LY. */
+	void Cone(double R, double H, FName Material, double LX, double LY, double LZ) const;
+	/** Square pyramid standing on LY, Side along each edge of its base. */
+	void Pyramid(double Side, double H, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
+	/** Hemisphere standing on LY. */
+	void Dome(double R, FName Material, double LX, double LY, double LZ) const;
+	/** Pitched roof standing on LY: Span across, Length along its ridge, which runs along local Z (turned by Ry). */
+	void Gable(double Span, double H, double Length, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
+	/** Ellipsoid centred on LY. */
+	void Ball(double W, double H, double D, FName Material, double LX, double LY, double LZ) const;
 	/**
 	 * Wall pierced by Count pointed arches, centred on LX/LZ, standing on LY and running
 	 * along local X (turned by Ry). Each opening is ArchW wide and ArchH high.

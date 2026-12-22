@@ -109,6 +109,31 @@ void FSurPlace::Cyl(double R, double H, FName Material, double LX, double LY, do
 	Part(SurPart::Cylinder, Material, FVector(R * 2, R * 2, H), LX, LY, LZ, 0, H / 2);
 }
 
+void FSurPlace::Cone(double R, double H, FName Material, double LX, double LY, double LZ) const
+{
+	Part(SurPart::Cone, Material, FVector(R * 2, R * 2, H), LX, LY, LZ, 0, H / 2);
+}
+
+void FSurPlace::Pyramid(double Side, double H, FName Material, double LX, double LY, double LZ, double Ry) const
+{
+	Part(SurPart::Pyramid, Material, FVector(Side, Side, H), LX, LY, LZ, Ry, 0);
+}
+
+void FSurPlace::Dome(double R, FName Material, double LX, double LY, double LZ) const
+{
+	Part(SurPart::Dome, Material, FVector(R * 2), LX, LY, LZ, 0, 0);
+}
+
+void FSurPlace::Gable(double Span, double H, double Length, FName Material, double LX, double LY, double LZ, double Ry) const
+{
+	Part(SurPart::Gable, Material, FVector(Span, Length, H), LX, LY, LZ, Ry, 0);
+}
+
+void FSurPlace::Ball(double W, double H, double D, FName Material, double LX, double LY, double LZ) const
+{
+	Part(SurPart::Sphere, Material, FVector(W, D, H), LX, LY, LZ, 0, 0);
+}
+
 void FSurPlace::Arches(double Width, double Height, double Depth, double ArchW, double ArchH, int32 Count, FName Material,
 	double LX, double LY, double LZ, double Ry) const
 {
