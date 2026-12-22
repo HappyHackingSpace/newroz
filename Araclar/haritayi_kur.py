@@ -81,7 +81,6 @@ TOPRAK = renk_ornegi("Toprak", 0.32, 0.26, 0.18)
 YOL = renk_ornegi("Yol", 0.18, 0.17, 0.16)
 SU = renk_ornegi("Su", 0.03, 0.12, 0.16, 0.1)
 CIMEN = renk_ornegi("Hevsel", 0.12, 0.22, 0.06)
-ISARET = renk_ornegi("Isaret", 0.9, 0.35, 0.05, 0.5)
 
 
 # --- Yardımcılar -------------------------------------------------------------
@@ -247,11 +246,9 @@ for i in range(0, len(d) - 8, 8):
     if -400 < a["z"] < 400:
         duvar(f"Hevsel_{i:03d}", "Hevsel", a["x"] - 50, a["z"], b["x"] - 50, b["z"], 0.05, 60.0, CIMEN, 0.01)
 
-# Önemli yerler: turuncu direk ve isim
+# Place names; the buildings themselves come from SurCity
 for yer in HIKAYE["yerler"]:
     p = yer["pos"]
-    direk = kutu(f"Yer_{yer['id']}", "Yerler", cm(p["x"], p["z"], p.get("y", 0) + 2), (0.6, 0.6, 4.0), 0, ISARET)
-    direk.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     etiket(yer["id"], p["x"], p["z"], p.get("y", 0) + 6, yer["name"])
 
 # Oyuncu başlangıcı: Dört Yol (Gazi Caddesi ile Melik Ahmet Caddesi'nin kesiştiği yer)
