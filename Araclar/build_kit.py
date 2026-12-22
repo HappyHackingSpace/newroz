@@ -10,7 +10,9 @@ into Saved/Downloads once; existing assets are updated in place so references to
 import json
 import math
 import os
+import struct
 import urllib.request
+import zlib
 
 import unreal
 
@@ -106,6 +108,38 @@ t = Tex.SampleGrad(TexSampler, p.xz, px.xz, py.xz).xyz * 2 - 1; t.xy *= Strength
 return normalize(float3(t.xy + N.xz, abs(t.z) * N.y).xzy);
 """
 
+# The terrain blends these two sets: open ground, and the paving inside the walls
+TERRAIN = {"Ground": "cobblestone_02", "Paving": "cobblestone_floor_08"}
+# Side of the terrain mask in pixels; the terrain is 2016 m across, so a pixel is about 2 m
+MASK_SIZE = 1024
+
+# Mask: r = inside the walls, g = citadel, b = Hevsel gardens. Slopes turn to bare rock.
+TERRAIN_BLEND = """
+float2 uv = WP.xy / (Tile * 100);
+float3 mask = Mask.Sample(MaskSampler, WP.xy / Extent + 0.5).rgb;
+float paving = mask.r * (1 - mask.g);
+float grass = max(mask.g, mask.b);
+float rock = saturate((0.85 - N.z) * 4);
+"""
+
+TERRAIN_COLOR = TERRAIN_BLEND + """
+float3 ground = Ground.Sample(GroundSampler, uv).rgb;
+// A much larger sample of the same texture breaks up the repeat over open country
+float macro = dot(Ground.Sample(GroundSampler, uv / 23).rgb, 1.0 / 3) * 2;
+float3 tint = lerp(lerp(Earth, Grass, grass), Rock, rock);
+float3 open = dot(ground, 1.0 / 3) * tint * lerp(1, macro, 0.6) * 2;
+return lerp(open, Paving.Sample(PavingSampler, uv * 2).rgb * Stone, paving);
+"""
+
+# The normal maps are stored as plain data (see texture()), so they are unpacked here
+TERRAIN_NORMAL = TERRAIN_BLEND + """
+return normalize(lerp(Ground.Sample(GroundSampler, uv), Paving.Sample(PavingSampler, uv * 2), paving).rgb * 2 - 1);
+"""
+
+TERRAIN_DATA = TERRAIN_BLEND + """
+return lerp(Ground.Sample(GroundSampler, uv), Paving.Sample(PavingSampler, uv * 2), paving).rgb;
+"""
+
 assets = unreal.AssetToolsHelpers.get_asset_tools()
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -152,25 +186,97 @@ def texture(name, short):
     asset = f"T_{name}_{short}"
     if eal.does_asset_exist(f"{TEXTURES}/{asset}"):
         return unreal.load_asset(f"{TEXTURES}/{asset}")
-    task = unreal.AssetImportTask()
-    source = download(name)[short]
-    task.set_editor_property("filename", source)
-    # The default (Interchange) import keeps the source's full path as the asset's node id, which
-    # would commit the home folder of whoever ran this; the plain factory keeps only a file name
-    task.set_editor_property("factory", unreal.TextureFactory())
-    task.set_editor_property("destination_path", TEXTURES)
-    task.set_editor_property("destination_name", asset)
-    task.set_editor_property("automated", True)
-    task.set_editor_property("save", False)
-    assets.import_asset_tasks([task])
-    tex = unreal.load_asset(f"{TEXTURES}/{asset}")
-    tex.get_editor_property("asset_import_data").scripted_add_filename(os.path.basename(source), 0, "")
+    tex = import_texture(download(name)[short], TEXTURES, asset)
     if short != "diff":
         # Read as raw data by the projection nodes: no sRGB and no normal-map unpacking
         tex.set_editor_property("srgb", False)
         tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
     eal.save_loaded_asset(tex)
     return tex
+
+
+def import_texture(source, folder, asset):
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", source)
+    # The default (Interchange) import keeps the source's full path as the asset's node id, which
+    # would commit the home folder of whoever ran this; the plain factory keeps only a file name
+    task.set_editor_property("factory", unreal.TextureFactory())
+    task.set_editor_property("destination_path", folder)
+    task.set_editor_property("destination_name", asset)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", False)
+    assets.import_asset_tasks([task])
+    tex = unreal.load_asset(f"{folder}/{asset}")
+    tex.get_editor_property("asset_import_data").scripted_add_filename(os.path.basename(source), 0, "")
+    return tex
+
+
+# --- Terrain mask -----------------------------------------------------------
+def spans(polygon, y):
+    """Where a horizontal line at y is inside the polygon, as (from, to) pairs along x."""
+    xs = []
+    for (ax, ay), (bx, by) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (ay > y) != (by > y):
+            xs.append(ax + (bx - ax) * (y - ay) / (by - ay))
+    xs.sort()
+    return list(zip(xs[::2], xs[1::2]))
+
+
+def terrain_mask():
+    """Paints the plan onto the terrain: red inside the walls, green in the citadel, blue for the Hevsel gardens."""
+    project = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+    with open(os.path.join(project, "Veri", "harita.json"), encoding="utf-8") as f:
+        plan = json.load(f)
+    with open(os.path.join(project, "Veri", "arazi.json"), encoding="utf-8") as f:
+        terrain = json.load(f)
+    extent = (terrain["boyut"] - 1) * terrain["aralikMetre"]
+    river = [(p["z"], p["x"]) for p in plan["dicle"]]
+
+    def metres(pixel):
+        return (pixel + 0.5) / MASK_SIZE * extent - extent / 2
+
+    def pixels(a, b):
+        scale = MASK_SIZE / extent
+        return range(max(0, round((a + extent / 2) * scale)), min(MASK_SIZE, round((b + extent / 2) * scale)))
+
+    rows = bytearray()
+    for j in range(MASK_SIZE):
+        z = metres(j)
+        row = bytearray(MASK_SIZE * 3)
+        walled = set()
+        for channel, polygon in ((0, plan["disSur"]), (1, plan["ickaleAlani"])):
+            for a, b in spans(polygon, z):
+                for i in pixels(a, b):
+                    row[i * 3 + channel] = 255
+                    walled.add(i)
+        # The gardens lie on the river terrace east of the city: a band along the west bank, fading out at its edges
+        bank = next((ax + (bx - ax) * (z - az) / (bz - az) for (az, ax), (bz, bx) in zip(river, river[1:]) if az <= z < bz), None)
+        if bank is not None:
+            for i in pixels(bank - 130, bank - 25):
+                if i not in walled:
+                    x = metres(i)
+                    fade = min((x - (bank - 130)) / 30, (bank - 25 - x) / 15, (420 - abs(z)) / 60, 1)
+                    row[i * 3 + 2] = round(255 * max(fade, 0))
+        rows += b"\x00" + row
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, "terrain_mask.png")
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", MASK_SIZE, MASK_SIZE, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b""))
+    tex = import_texture(path, TEXTURES, "T_TerrainMask")
+    tex.set_editor_property("srgb", False)
+    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    # Past the terrain's edge the mask must read as open ground, not wrap around to the city
+    tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+    tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+    eal.save_loaded_asset(tex)
+    return tex, extent
 
 
 # --- Materials --------------------------------------------------------------
@@ -309,6 +415,63 @@ def surface(master, name, source, tint, saturation, tile, strength, macro):
         mel.set_material_instance_scalar_parameter_value(mi, "BandMeters", metres)
     eal.save_loaded_asset(mi)
     return mi
+
+
+def terrain_material():
+    mask, extent = terrain_mask()
+    mat = load_or_create(MATERIALS, "M_Terrain", unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(mat)
+    float3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    wp = expr(mat, unreal.MaterialExpressionWorldPosition, -1500, 0)
+    n = expr(mat, unreal.MaterialExpressionVertexNormalWS, -1500, 100)
+    shared = {
+        "WP": wp,
+        "N": n,
+        "Mask": expr(mat, unreal.MaterialExpressionTextureObjectParameter, -1500, 200, parameter_name="Mask", texture=mask,
+                     sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS),
+        "Tile": expr(mat, unreal.MaterialExpressionScalarParameter, -1500, 400, parameter_name="TileMeters", default_value=4.0),
+        # Width of the terrain in cm, which is what the mask covers
+        "Extent": expr(mat, unreal.MaterialExpressionConstant, -1500, 500, r=extent * 100.0),
+    }
+    tints = {
+        name: expr(mat, unreal.MaterialExpressionVectorParameter, -1500, 600 + 150 * i, parameter_name=name,
+                   default_value=unreal.LinearColor(*value, 1.0))
+        for i, (name, value) in enumerate((("Earth", (0.3, 0.24, 0.16)), ("Grass", (0.1, 0.17, 0.05)),
+                                           ("Rock", (0.12, 0.11, 0.1)), ("Stone", (0.3, 0.29, 0.28))))
+    }
+
+    def blend(short, code, y, extra=None):
+        inputs = dict(shared, **(extra or {}))
+        for layer, source in TERRAIN.items():
+            inputs[layer] = expr(mat, unreal.MaterialExpressionTextureObjectParameter, -1100, y + 100 * len(inputs),
+                                 parameter_name=f"{layer}_{short}", texture=texture(source, short),
+                                 sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR if short == "diff"
+                                 else unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        node = custom(mat, -700, y, code, float3, list(inputs))
+        for pin, source in inputs.items():
+            link(source, node, pin)
+        return node
+
+    mel.connect_material_property(blend("diff", TERRAIN_COLOR, -600, tints), "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    # Phones keep the colour blend only: flat normal and constant roughness
+    def desktop_only(node, fallback, y):
+        switch = expr(mat, unreal.MaterialExpressionFeatureLevelSwitch, -400, y)
+        link(node, switch, "Default")
+        link(fallback, switch, "ES3_1")
+        return switch
+
+    up = expr(mat, unreal.MaterialExpressionConstant3Vector, -700, 250, constant=unreal.LinearColor(0, 0, 1, 1))
+    mel.connect_material_property(desktop_only(blend("nor", TERRAIN_NORMAL, 400), up, 300), "", unreal.MaterialProperty.MP_NORMAL)
+    arm = desktop_only(blend("arm", TERRAIN_DATA, 1400), expr(mat, unreal.MaterialExpressionConstant3Vector, -700, 1300,
+                                                               constant=unreal.LinearColor(1, 0.9, 0, 1)), 1400)
+    for i, prop in enumerate((unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, unreal.MaterialProperty.MP_ROUGHNESS)):
+        channel = expr(mat, unreal.MaterialExpressionComponentMask, -200, 1400 + 100 * i, r=i == 0, g=i == 1, b=False, a=False)
+        link(arm, channel, "")
+        mel.connect_material_property(channel, "", prop)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
 
 
 def flat_material():
@@ -503,6 +666,7 @@ def main():
     flat_master = flat_material()
     for name, spec in FLATS.items():
         flat(flat_master, name, *spec)
+    terrain_material()
     static_mesh("SM_ArchHead", arch_head(), surfaces["Basalt"])
     static_mesh("SM_Pyramid", pyramid(), surfaces["DarkBasalt"])
     static_mesh("SM_Gable", gable(), surfaces["DarkBasalt"])

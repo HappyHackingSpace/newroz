@@ -29,7 +29,6 @@ KAPI_G = H["kapiGenisligi"]       # kapı boşluğu (m)
 
 KUP = unreal.load_asset("/Engine/BasicShapes/Cube.Cube")
 SILINDIR = unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
-DUZLEM = unreal.load_asset("/Engine/BasicShapes/Plane.Plane")
 
 # Türkçe ve Kurmancî harfli etiket yazı tipi (Araclar/yazitipi_kur.py üretir). Yoksa motorun yazı tipi kalır; ş, ı, ê görünmez.
 ETIKET_YAZITIPI = unreal.load_asset("/Game/Arayuz/Yazitipleri/Font_NotoSans_Etiket")
@@ -77,10 +76,8 @@ def renk_ornegi(ad, r, g, b, puruz=0.85):
 
 ANA = ana_malzeme()
 BAZALT = renk_ornegi("Bazalt", 0.045, 0.042, 0.04)
-TOPRAK = renk_ornegi("Toprak", 0.32, 0.26, 0.18)
 YOL = renk_ornegi("Yol", 0.18, 0.17, 0.16)
 SU = renk_ornegi("Su", 0.03, 0.12, 0.16, 0.1)
-CIMEN = renk_ornegi("Hevsel", 0.12, 0.22, 0.06)
 
 
 # --- Yardımcılar -------------------------------------------------------------
@@ -168,12 +165,17 @@ gok = [a for a in aktorler.get_all_level_actors() if isinstance(a, unreal.SkyLig
 gok.light_component.set_editor_property("real_time_capture", True)
 gok.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
 
-# Zemin: 3 km'lik düz toprak (arazi daha sonra Veri/arazi_1009.r16'dan Landscape olarak gelecek)
-zemin = mesh_aktor(DUZLEM, cm(0, 0, 0))
-zemin.set_actor_label("Zemin")
-zemin.set_folder_path("Arazi")
-zemin.set_actor_scale3d(unreal.Vector(3000, 3000, 1))
-zemin.static_mesh_component.set_material(0, TOPRAK)
+# Terrain: the heightmap becomes a Landscape, with the mound, the slope down to Hevsel and the river bed.
+# A sample spans the stored height range in 65536 steps, and a Landscape moves 1/128 cm per step and scale unit.
+with open(os.path.join(PROJE, "Veri", "arazi.json"), encoding="utf-8") as f:
+    ARAZI = json.load(f)
+en_alcak, en_yuksek = ARAZI["yukseklikAraligiMetre"]
+arazi = unreal.SurTerrain.import_heightmap(
+    unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(), os.path.join(PROJE, "Veri", ARAZI["dosya"]),
+    ARAZI["boyut"], 2, ARAZI["aralikMetre"] * 100.0, (en_yuksek - en_alcak) * 100.0 * 128.0 / 65536.0,
+    (en_alcak + en_yuksek) / 2 * 100.0, unreal.load_asset("/Game/Malzemeler/M_Terrain"))
+arazi.set_actor_label("Arazi")
+arazi.set_folder_path("Arazi")
 
 # Walls: one SurWalls actor lays out the outer wall, its towers and gates and the citadel wall
 # from the plan, as instances of the building kit that Araclar/build_kit.py makes
@@ -223,28 +225,15 @@ for k in H["kapilar"]:
     etiket(k["id"], k["konum"]["x"], k["konum"]["z"], SUR_Y + 6, k["name"], "Sur/Kapilar")
 etiket("ickaleKapi", H["ickaleKapisi"]["x"], H["ickaleKapisi"]["z"], 14, "İçkale Kapısı")
 
-# Amida Höyük: İçkale'deki tepe (basık silindir)
-hy = H["hoyuk"]
-hoyuk = mesh_aktor(SILINDIR, cm(hy["x"], hy["z"], hy["h"] / 2))
-hoyuk.set_actor_label("AmidaHoyuk")
-hoyuk.set_folder_path("Arazi")
-hoyuk.set_actor_scale3d(unreal.Vector(hy["r"] * 2, hy["r"] * 2, hy["h"]))
-hoyuk.static_mesh_component.set_material(0, TOPRAK)
-
 # Caddeler
 for i, r in enumerate(H["yollar"]):
     duvar(f"Cadde_{i}", "Yollar", r["from"]["x"], r["from"]["z"], r["to"]["x"], r["to"]["z"], 0.06, r["width"], YOL)
 
-# Dicle: nehir yatağını 40 m genişliğinde su şeridiyle göster (her 8 noktada bir parça)
+# Dicle: a strip of water at river level, a piece every 8 points. Wider than the channel so the banks cut its edge.
 d = H["dicle"]
 for i in range(0, len(d) - 8, 8):
     a, b = d[i], d[i + 8]
-    duvar(f"Dicle_{i:03d}", "Dicle", a["x"], a["z"], b["x"], b["z"], 0.1, 40.0, SU, 0.02)
-# Hevsel Bahçeleri: sur ile nehir arasındaki yeşil şerit
-for i in range(0, len(d) - 8, 8):
-    a, b = d[i], d[i + 8]
-    if -400 < a["z"] < 400:
-        duvar(f"Hevsel_{i:03d}", "Hevsel", a["x"] - 50, a["z"], b["x"] - 50, b["z"], 0.05, 60.0, CIMEN, 0.01)
+    duvar(f"Dicle_{i:03d}", "Dicle", a["x"], a["z"], b["x"], b["z"], 0.1, 60.0, SU, H["suSeviyesi"])
 
 # Place names; the buildings themselves come from SurCity
 for yer in HIKAYE["yerler"]:
