@@ -450,6 +450,17 @@ void ASurCity::Rebuild()
 		Reserve(Spot(Name), 12);
 	}
 
+	auto NearRoad = [this](const FVector2D& P, double Margin, const FSurRoad* Except = nullptr)
+	{
+		for (const FSurRoad& Road : Plan.Roads)
+		{
+			if (&Road != Except && SegmentDistance(P, Road.From, Road.To) < Road.Width / 2 + Margin)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
 	// ================= COPPERSMITHS' STREET AND THE DEMIRHANE =================
 	{
 		const FVector2D At = Spot(TEXT("demirhane"));
@@ -480,7 +491,13 @@ void ASurCity::Rebuild()
 		{
 			for (const int32 S : {-1, 1})
 			{
-				const FSurPlace Shop = Place(At + FVector2D(S * I * 11, 0));
+				const FVector2D ShopAt = At + FVector2D(S * I * 11, 0);
+				// The row runs across Gazi Caddesi; the avenue stays open
+				if (NearRoad(ShopAt, 5))
+				{
+					continue;
+				}
+				const FSurPlace Shop = Place(ShopAt);
 				Shop.Box(10, 5, 0.8, Mat::Basalt, 0, 0, -3.6);
 				for (const int32 E : {-1, 1})
 				{
@@ -518,17 +535,6 @@ void ASurCity::Rebuild()
 			Best = FMath::Min(Best, SegmentDistance(P, Plan.OuterWall[I], Plan.OuterWall[(I + 1) % Plan.OuterWall.Num()]));
 		}
 		return Best;
-	};
-	auto NearRoad = [this](const FVector2D& P, double Margin, const FSurRoad* Except = nullptr)
-	{
-		for (const FSurRoad& Road : Plan.Roads)
-		{
-			if (&Road != Except && SegmentDistance(P, Road.From, Road.To) < Road.Width / 2 + Margin)
-			{
-				return true;
-			}
-		}
-		return false;
 	};
 	auto Clear = [&Reserved](const FVector2D& P, double R)
 	{
