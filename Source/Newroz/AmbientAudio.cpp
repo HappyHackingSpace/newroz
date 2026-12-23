@@ -62,7 +62,7 @@ void UAmbientAudio::OnWorldBeginPlay(UWorld& World)
 	{
 		for (const FVector2D& Corner : It->Plan.OuterWall)
 		{
-			Walls.Add(FVector2D(FSurPlan::ToWorld(Corner)));
+			Walls.Add(FVector2D(It->GetActorTransform().TransformPosition(FSurPlan::ToWorld(Corner))));
 		}
 	}
 	if (USoundBase* Sound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Sesler/S_Wind.S_Wind")))
@@ -100,7 +100,8 @@ void UAmbientAudio::Tick(float DeltaSeconds)
 	{
 		return;
 	}
-	Covered = 0.0;
+	// What was covered beyond the stride counts towards the next step, or the pace would depend on the frame rate
+	Covered = FMath::Min(Covered - Stride, Stride / 2);
 
 	const FVector Feet = Walker->GetActorLocation() - FVector(0, 0, Walker->GetSimpleCollisionHalfHeight());
 	const bool bStone = Walls.IsEmpty() || Inside(FVector2D(Feet), Walls);

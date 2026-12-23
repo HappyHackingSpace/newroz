@@ -147,7 +147,9 @@ def import_sound(name, path):
     # The import records the source file's full path, which would commit the home folder of whoever ran this
     sound.get_editor_property("asset_import_data").scripted_add_filename(os.path.basename(path), 0, "")
     sound.set_editor_property("looping", name == "S_Wind")
-    unreal.EditorAssetLibrary.save_loaded_asset(sound)
+    if not unreal.EditorAssetLibrary.save_loaded_asset(sound):
+        # Usually a read-only file: Git LFS keeps assets locked until `git lfs lock`
+        raise RuntimeError(f"{name} could not be saved")
 
 
 def main():
