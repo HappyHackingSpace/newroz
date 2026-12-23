@@ -24,6 +24,9 @@ CACHE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.pro
 # Poly Haven map names and the suffix each gets here. nor_dx is the DirectX normal map Unreal expects.
 MAPS = {"Diffuse": "diff", "nor_dx": "nor", "arm": "arm"}
 
+# The terrain blends these two sets: open ground, and the paving inside the walls
+TERRAIN = {"Ground": "cobblestone_02", "Paving": "cobblestone_floor_08"}
+
 # Diyarbakir basalt is close to black and its limestone bands are bright: the contrast the walls are known for.
 # Surface: (Poly Haven set, linear tint, saturation, tile size in metres, normal strength, macro variation)
 SURFACES = {
@@ -34,6 +37,8 @@ SURFACES = {
     "Wood": ("brown_planks_05", (0.45, 0.36, 0.28), 1.0, 2.0, 1.0, 1.2),
     "Ablak": ("castle_wall_slates", (0.075, 0.072, 0.07), 0.2, 3.0, 0.9, 0.5),
     "Plaster": ("beige_wall_001", (0.85, 0.74, 0.56), 0.7, 3.0, 1.0, 0.5),
+    # Squares and thresholds: the same setts, size and shade as the avenues painted on the terrain
+    "Street": (TERRAIN["Paving"], (0.15, 0.145, 0.14), 1.0, 4.0, 1.0, 0.0),
 }
 
 # Ablak is the local masonry of alternating black basalt and white limestone courses.
@@ -43,7 +48,6 @@ BANDS = {"Ablak": ((1.0, 0.92, 0.78), 0.45)}
 # Small or distant parts need no texture. Surface: (linear colour, roughness, metallic, glow)
 FLATS = {
     "Roof": ((0.19, 0.155, 0.115), 0.95, 0.0, 0.0),
-    "Street": ((0.16, 0.15, 0.14), 0.85, 0.0, 0.0),
     "LightWood": ((0.45, 0.3, 0.17), 0.7, 0.0, 0.0),
     "Tile": ((0.45, 0.16, 0.09), 0.8, 0.0, 0.0),
     "Kilim": ((0.45, 0.07, 0.06), 0.9, 0.0, 0.0),
@@ -108,16 +112,16 @@ t = Tex.SampleGrad(TexSampler, p.xz, px.xz, py.xz).xyz * 2 - 1; t.xy *= Strength
 return normalize(float3(t.xy + N.xz, abs(t.z) * N.y).xzy);
 """
 
-# The terrain blends these two sets: open ground, and the paving inside the walls
-TERRAIN = {"Ground": "cobblestone_02", "Paving": "cobblestone_floor_08"}
-# Side of the terrain mask in pixels; the terrain is 2016 m across, so a pixel is about 2 m
-MASK_SIZE = 1024
+# Side of the terrain mask in pixels; the terrain is 2016 m across, so a pixel is about 1 m
+MASK_SIZE = 2048
 
 # Mask: r = inside the walls, g = citadel, b = Hevsel gardens. Slopes turn to bare rock.
 TERRAIN_BLEND = """
 float2 uv = WP.xy / (Tile * 100);
 float3 mask = Mask.Sample(MaskSampler, WP.xy / Extent + 0.5).rgb;
-float paving = mask.r * (1 - mask.g);
+// Red is half inside the walls and full on the avenues
+float paving = saturate(mask.r * 2) * (1 - mask.g);
+float avenue = smoothstep(0.7, 0.8, mask.r);
 float grass = max(mask.g, mask.b);
 float rock = saturate((0.85 - N.z) * 4);
 """
@@ -129,7 +133,9 @@ float3 ground = Ground.Sample(GroundSampler, uv).rgb;
 float macro = dot(Ground.SampleLevel(GroundSampler, uv / 23, 5).rgb, 1.0 / 3) * 2;
 float3 tint = lerp(lerp(Earth, Grass, grass), Rock, rock);
 float3 open = dot(ground, 1.0 / 3) * tint * lerp(1, macro, 0.6) * 2;
-return lerp(open, Paving.Sample(PavingSampler, uv * 2).rgb * Stone, paving);
+// The avenues are laid in larger, darker basalt setts than the lanes
+float3 stone = lerp(Paving.Sample(PavingSampler, uv * 2).rgb, Paving.Sample(PavingSampler, uv).rgb * 0.5, avenue) * Stone;
+return lerp(open, stone, paving);
 """
 
 # The normal maps are stored as plain data (see texture()), so they are unpacked here
@@ -225,7 +231,7 @@ def spans(polygon, y):
 
 
 def terrain_mask():
-    """Paints the plan onto the terrain: red inside the walls, green in the citadel, blue for the Hevsel gardens."""
+    """Paints the plan onto the terrain: red inside the walls and brighter on the avenues, green in the citadel, blue for the Hevsel gardens."""
     project = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
     with open(os.path.join(project, "Veri", "harita.json"), encoding="utf-8") as f:
         plan = json.load(f)
@@ -233,6 +239,15 @@ def terrain_mask():
         terrain = json.load(f)
     extent = (terrain["boyut"] - 1) * terrain["aralikMetre"]
     river = [(p["z"], p["x"]) for p in plan["dicle"]]
+    roads = [((r["from"]["x"], r["from"]["z"]), (r["to"]["x"], r["to"]["z"]), r["width"] / 2) for r in plan["yollar"]]
+
+    def on_road(x, z):
+        for (ax, az), (bx, bz), half in roads:
+            dx, dz = bx - ax, bz - az
+            t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+            if math.hypot(x - ax - dx * t, z - az - dz * t) <= half:
+                return True
+        return False
 
     def metres(pixel):
         return (pixel + 0.5) / MASK_SIZE * extent - extent / 2
@@ -249,7 +264,7 @@ def terrain_mask():
         for channel, polygon in ((0, plan["disSur"]), (1, plan["ickaleAlani"])):
             for a, b in spans(polygon, z):
                 for i in pixels(a, b):
-                    row[i * 3 + channel] = 255
+                    row[i * 3 + channel] = 255 if channel or on_road(metres(i), z) else 128
                     walled.add(i)
         # The gardens lie on the river terrace east of the city: a band along the west bank, fading out at its edges
         bank = next((ax + (bx - ax) * (z - az) / (bz - az) for (az, ax), (bz, bx) in zip(river, river[1:]) if az <= z < bz), None)

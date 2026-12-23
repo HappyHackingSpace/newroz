@@ -76,7 +76,6 @@ def renk_ornegi(ad, r, g, b, puruz=0.85):
 
 ANA = ana_malzeme()
 BAZALT = renk_ornegi("Bazalt", 0.045, 0.042, 0.04)
-YOL = renk_ornegi("Yol", 0.18, 0.17, 0.16)
 SU = renk_ornegi("Su", 0.03, 0.12, 0.16, 0.1)
 
 
@@ -224,10 +223,6 @@ city.rebuild()
 for k in H["kapilar"]:
     etiket(k["id"], k["konum"]["x"], k["konum"]["z"], SUR_Y + 6, k["name"], "Sur/Kapilar")
 etiket("ickaleKapi", H["ickaleKapisi"]["x"], H["ickaleKapisi"]["z"], 14, "İçkale Kapısı")
-
-# Caddeler
-for i, r in enumerate(H["yollar"]):
-    duvar(f"Cadde_{i}", "Yollar", r["from"]["x"], r["from"]["z"], r["to"]["x"], r["to"]["z"], 0.06, r["width"], YOL)
 
 # Dicle: a strip of water at river level, a piece every 8 points. Wider than the channel so the banks cut its edge.
 d = H["dicle"]
