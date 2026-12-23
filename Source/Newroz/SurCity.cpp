@@ -710,12 +710,17 @@ void ASurCity::Rebuild()
 		}
 		if (bStreetTall)
 		{
+			const bool bBay = Rand() < 0.6;
 			for (const int32 S : {-1, 1})
 			{
 				HP.Box(0.6, 0.8, 0.12, Mat::Window, S * W * 0.3, H * 0.6, D / 2 + 0.02);
-				Grille(HP, 0.6, 0.8, S * W * 0.3, H * 0.6, D / 2 + 0.02, 1);
+				// The bay covers the window on its side
+				if (!bBay || S != Side)
+				{
+					Grille(HP, 0.6, 0.8, S * W * 0.3, H * 0.6, D / 2 + 0.02, 1);
+				}
 			}
-			if (Rand() < 0.6)
+			if (bBay)
 			{
 				// Wooden bay window over the lane
 				HP.Box(W * 0.42, 2, 1.1, Mat::LightWood, Side * W * 0.12, H * 0.48, D / 2 + 0.55);
