@@ -30,12 +30,12 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | | Klavye ve fare | Oyun kolu | Telefon |
 | --- | --- | --- | --- |
 | Yürü | `W A S D` / ok tuşları | Sol çubuk | Ekrandaki sol joystick |
-| Bak | Fare | Sağ çubuk | Ekrandaki sağ joystick |
-| Koş | `Shift` | Sol çubuğa bas | |
-| Zıpla | `Boşluk` | A / ✕ | |
-| Yuvarlan | `Q` | B / ○ | |
-| Çekiçle vur | Sol tık | X / □ | |
-| Etkileşim (konuş, kullan) | `E` | Y / △ | |
+| Bak | Fare | Sağ çubuk | Drag anywhere on the screen |
+| Koş | `Shift` | Sol çubuğa bas | Hold the » button |
+| Zıpla | `Boşluk` | A / ✕ | Arrow button |
+| Yuvarlan | `Q` | B / ○ | Turn button |
+| Çekiçle vur | Sol tık | X / □ | Hammer button |
+| Etkileşim (konuş, kullan) | `E` | Y / △ | Dot button |
 | Halay çek | `H` | Yön tuşu yukarı | |
 | Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
