@@ -579,7 +579,20 @@ void ASurCity::Rebuild()
 		HP.Box(3.6, H2, D - 5.2, Body, Side * (W / 2 - 1.8), 0, 0.4);
 		HP.Box(3.8, 0.35, D - 5, Mat::Roof, Side * (W / 2 - 1.8), H2, 0.4);
 		const bool bStreetTall = Rand() < 0.35;
-		HP.Box(W, bStreetTall ? H * 0.9 : 3.6, 0.7, Body, 0, 0, D / 2 - 0.35);
+		const double StreetH = bStreetTall ? H * 0.9 : 3.6;
+		HP.Box(W, StreetH, 0.7, Body, 0, 0, D / 2 - 0.35);
+		// The house turns blank walls to the lane: a pale course under each roof, a coping on the street
+		// wall and two small high windows at the back keep them from reading as bare boxes
+		if (Body == Mat::Basalt)
+		{
+			HP.Box(W + 0.08, 0.3, 4.48, Mat::Limestone, 0, H - 0.8, -D / 2 + 2.2);
+			HP.Box(3.68, 0.3, D - 5.12, Mat::Limestone, Side * (W / 2 - 1.8), H2 - 0.8, 0.4);
+		}
+		HP.Box(W + 0.1, 0.2, 0.9, Mat::Limestone, 0, StreetH, D / 2 - 0.35);
+		for (const int32 S : {-1, 1})
+		{
+			HP.Box(0.7, 0.9, 0.12, Mat::Window, S * W * 0.25, H * 0.66, -D / 2 - 0.02);
+		}
 		// Arched wooden street door
 		HP.Arches(2, 3, 0.3, 1.5, 2.7, 1, Mat::Limestone, -Side * W * 0.2, 0, D / 2 + 0.05);
 		HP.Box(1.5, 2.4, 0.12, Mat::Wood, -Side * W * 0.2, 0, D / 2 - 0.02);
@@ -653,11 +666,20 @@ void ASurCity::Rebuild()
 			const double D = 5.5 + Rand() * 2;
 			const double H = 3.6 + Rand() * 2.4;
 			const FSurPlace HP = Place(Lot, Rot + (Rand() < 0.5 ? 0 : UE_HALF_PI));
-			HP.Box(W, H, D, Rand() < 0.2 ? Mat::Plaster : Mat::Basalt, 0, 0, 0);
+			const FName Body = Rand() < 0.2 ? Mat::Plaster : Mat::Basalt;
+			HP.Box(W, H, D, Body, 0, 0, 0);
 			HP.Box(W + 0.2, 0.3, D + 0.2, Mat::Roof, 0, H, 0);
+			// A dark plinth and, on stone houses, one pale course under the roof: without them a house reads as a bare box
+			HP.Box(W + 0.16, 0.45, D + 0.16, Mat::DarkBasalt, 0, 0, 0);
+			if (Body == Mat::Basalt)
+			{
+				HP.Box(W + 0.08, 0.3, D + 0.08, Mat::Limestone, 0, H - 0.75, 0);
+			}
 			HP.Box(1.2, 2.2, 0.12, Mat::Wood, W * 0.2, 0, D / 2 + 0.02);
+			HP.Box(1.7, 0.28, 0.2, Mat::Limestone, W * 0.2, 2.2, D / 2 + 0.02);
 			Rand();
-			HP.Box(0.6, 0.7, 0.12, Mat::Window, -W * 0.25, H * 0.6, D / 2 + 0.02);
+			HP.Box(0.8, 1.0, 0.12, Mat::Window, -W * 0.25, H * 0.5, D / 2 + 0.02);
+			HP.Box(1.1, 0.14, 0.22, Mat::Limestone, -W * 0.25, H * 0.5 - 0.14, D / 2 + 0.02);
 			Occupied.Add({Lot, 4.6});
 		}
 	}
