@@ -371,7 +371,6 @@ void ASurCity::Rebuild()
 	const FSurPlace Ground = Place(FVector2D::ZeroVector);
 
 	const FVector2D DortYol = Spot(TEXT("dortYol"));
-	Ground.Cyl(15, 0.09, Mat::Street, DortYol.X, 0.05, DortYol.Y);
 	Reserve(DortYol, 20);
 
 	// ================= CITADEL =================
@@ -551,7 +550,6 @@ void ASurCity::Rebuild()
 		Ground.Cyl(0.15, 3.4, Mat::Wood, Well.X + S * 2.1, 0.4, Well.Y);
 	}
 	Ground.Box(4.6, 0.3, 0.3, Mat::Wood, Well.X, 3.55, Well.Y);
-	Ground.Cyl(9, 0.1, Mat::Street, Well.X, 0, Well.Y);
 	Reserve(Well, 14);
 
 	// ================= COURTYARD HOUSES AND NARROW LANES =================
