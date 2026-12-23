@@ -680,6 +680,11 @@ void ASurCity::Rebuild()
 				{
 					continue;
 				}
+				// Houses turned towards the avenue reach past their lot line into the stall row
+				if (Occupied.ContainsByPredicate([&At](const FReserved& O) { return FVector2D::Distance(At, O.At) < O.R + 1; }))
+				{
+					continue;
+				}
 				// The counter faces the avenue
 				const FVector2D Facing = -Normal * Side;
 				const FSurPlace S = Place(At, FMath::Atan2(Facing.X, Facing.Y));
