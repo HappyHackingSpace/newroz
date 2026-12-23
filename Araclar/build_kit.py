@@ -31,6 +31,7 @@ SURFACES = {
     "Limestone": ("castle_wall_slates", (1.0, 0.92, 0.78), 0.35, 2.0, 0.6, 0.35),
     "Wood": ("brown_planks_05", (0.45, 0.36, 0.28), 1.0, 2.0, 1.0, 1.2),
     "Ablak": ("castle_wall_slates", (0.075, 0.072, 0.07), 0.2, 3.0, 0.9, 0.5),
+    "Plaster": ("beige_wall_001", (0.85, 0.74, 0.56), 0.7, 3.0, 1.0, 0.5),
 }
 
 # Ablak is the local masonry of alternating black basalt and white limestone courses.
@@ -39,7 +40,6 @@ BANDS = {"Ablak": ((1.0, 0.92, 0.78), 0.45)}
 
 # Small or distant parts need no texture. Surface: (linear colour, roughness, metallic, glow)
 FLATS = {
-    "Plaster": ((0.46, 0.39, 0.28), 0.9, 0.0, 0.0),
     "Roof": ((0.19, 0.155, 0.115), 0.95, 0.0, 0.0),
     "Street": ((0.16, 0.15, 0.14), 0.85, 0.0, 0.0),
     "LightWood": ((0.45, 0.3, 0.17), 0.7, 0.0, 0.0),

@@ -25,3 +25,4 @@ Fabric, ablak stone, wood, kilim and the other textures are generated in code.
 | --- | --- | --- | --- |
 | `T_castle_wall_slates_*` | [castle_wall_slates](https://polyhaven.com/a/castle_wall_slates) | Rob Tuytel | Basalt and limestone of the walls |
 | `T_brown_planks_05_*` | [brown_planks_05](https://polyhaven.com/a/brown_planks_05) | Rob Tuytel | Gate doors |
+| `T_beige_wall_001_*` | [beige_wall_001](https://polyhaven.com/a/beige_wall_001) | Dimitrios Savva, Rico Cilliers | Plastered houses |
