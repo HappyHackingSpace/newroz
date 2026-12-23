@@ -124,8 +124,9 @@ float rock = saturate((0.85 - N.z) * 4);
 
 TERRAIN_COLOR = TERRAIN_BLEND + """
 float3 ground = Ground.Sample(GroundSampler, uv).rgb;
-// A much larger sample of the same texture breaks up the repeat over open country
-float macro = dot(Ground.Sample(GroundSampler, uv / 23).rgb, 1.0 / 3) * 2;
+// A much larger, blurred sample of the same texture breaks up the repeat over open country.
+// A small mip keeps it to soft patches: at full sharpness the stones show as boulders from the air.
+float macro = dot(Ground.SampleLevel(GroundSampler, uv / 23, 5).rgb, 1.0 / 3) * 2;
 float3 tint = lerp(lerp(Earth, Grass, grass), Rock, rock);
 float3 open = dot(ground, 1.0 / 3) * tint * lerp(1, macro, 0.6) * 2;
 return lerp(open, Paving.Sample(PavingSampler, uv * 2).rgb * Stone, paving);
