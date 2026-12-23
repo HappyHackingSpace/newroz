@@ -4,12 +4,16 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "AmbientAudio.generated.h"
 
+class ANewrozAtesi;
 class UAudioComponent;
+class USoundAttenuation;
 class USoundBase;
 
 /**
  * The world's own sounds: the player's footsteps, sharp on the stone inside the walls and dull on
- * the earth outside, over a bed of wind. The sounds are synthesised by Araclar/build_audio.py.
+ * the earth outside, over a bed of wind, and the places that can be heard before they are seen:
+ * lit Newroz fires, the smith's hammer at the Demirhane, the murmur of people nearby and the Dicle.
+ * The sounds are synthesised by Araclar/build_audio.py.
  * A subsystem rather than a part of the character, so any pawn the player controls is heard.
  */
 UCLASS()
@@ -34,6 +38,41 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UAudioComponent> Wind;
+
+	UPROPERTY()
+	TObjectPtr<USoundBase> FireSound;
+
+	UPROPERTY()
+	TObjectPtr<USoundBase> HammerSound;
+
+	/** One voice each, moved to where its sound comes from: the nearest stretch of river, the people around. */
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> Water;
+
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> Crowd;
+
+	UPROPERTY()
+	TMap<TObjectPtr<ANewrozAtesi>, TObjectPtr<UAudioComponent>> Fires;
+
+	UPROPERTY()
+	TObjectPtr<USoundAttenuation> Near;
+
+	UPROPERTY()
+	TObjectPtr<USoundAttenuation> Far;
+
+	/** The Dicle's course at water level and the smithy, in world centimetres. */
+	TArray<FVector> River;
+	TOptional<FVector> Smithy;
+
+	/** Seconds until the places are looked at again, and until the next hammer blow. */
+	float PlacesIn = 0.f;
+	float HammerIn = 0.f;
+	int32 Blow = 0;
+
+	void LoadPlaces();
+	void UpdatePlaces(const FVector& Listener, float DeltaSeconds);
+	USoundAttenuation* Falloff(float Inner, float Distance);
 
 	/** Outer wall in world centimetres; empty when the map has no walls, and then all ground is stone. */
 	TArray<FVector2D> Walls;
