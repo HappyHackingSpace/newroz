@@ -23,7 +23,6 @@ Unreal Z = y * 100
 
 ## Araziyi Unreal'a aktarma
 
-1. Landscape Mode → Manage → Import from File.
-2. Dosya olarak `arazi_1009.r16` seç. Boyut 1009 × 1009 olarak gelir.
-3. `arazi.json` içindeki `unrealIcin` değerlerini gir: Scale X/Y = 200, Scale Z = 25, Location Z = 2400.
-4. Surların içi 0 m yükseklikte düz bir bazalt plato olarak gelir; doğuda Hevsel'e inen yamaç ve Dicle yatağı var.
+`Araclar/haritayi_kur.py` imports the terrain itself: it reads `arazi.json`, creates the Landscape from `arazi_1009.r16` (every second sample, a 4 m grid) and gives it `M_Terrain`. Nothing has to be imported by hand. Run `Araclar/build_kit.py` first, which builds that material and its mask from `harita.json`.
+
+The ground inside the walls is a flat basalt plateau at 0 m; to the east it slopes down to Hevsel and the bed of the Dicle.
