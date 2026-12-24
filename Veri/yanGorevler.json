@@ -1,0 +1,43 @@
+{
+ "aciklama": "Halkın Kawa'dan istediği küçük işler. tur: haber (bir yere git), kayip (yere düşmüş emaneti bul, sahibine getir), yardim (istenen eşyadan sayi kadar getir). istek içindeki {yer} ve {sayi} oyunda doldurulur. Aynı şablon art arda iki kez gelmez.",
+ "sablonlar": [
+  {
+   "id": "haber",
+   "tur": "haber",
+   "baslik": "Haber götür",
+   "istek": "{yer} tarafına gidersen selamımı götür; soran olursa iyi olduğumu söyle.",
+   "bitis": "Selam yerine ulaştı.",
+   "yerler": [
+    "uluCami",
+    "hasanPasa",
+    "dortAyakli",
+    "dengbej",
+    "mesudiye",
+    "surpGiragos"
+   ]
+  },
+  {
+   "id": "kayip",
+   "tur": "kayip",
+   "baslik": "Kayıp emanet",
+   "istek": "{yer} yakınında bir emanet düşürdüm. Bulup getirir misin?",
+   "bitis": "Emanet sahibine döndü.",
+   "yerler": [
+    "dortYol",
+    "uluCami",
+    "demirhane",
+    "hasanPasa"
+   ],
+   "esya": "emanet"
+  },
+  {
+   "id": "odun",
+   "tur": "yardim",
+   "baslik": "Ocağa odun",
+   "istek": "Ocağım söndü. Hevsel'den {sayi} odun getirir misin?",
+   "bitis": "Ocak yeniden yandı.",
+   "esya": "odun",
+   "sayi": 2
+  }
+ ]
+}
