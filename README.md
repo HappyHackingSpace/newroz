@@ -39,6 +39,7 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Halay çek | `H` | Yön tuşu yukarı | |
 | Demir döv (Demirhane'deki örste, etkileşimden sonra) | Sol tık / `Boşluk` | X / □ ya da A / ✕ | Ekrana dokun |
 | Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
+| Çanta (envanter) | `I` | Sağ omuz tuşu (RB / R1) | Çanta düğmesine dokun |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
 
 ### Fotoğraf modu
