@@ -109,18 +109,18 @@ public:
 		Nehir(AcilisIci::Firat);
 
 		const TSharedRef<FSlateFontMeasure> Olcum = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-		const auto Yaz = [&](const TCHAR* Metin, const FVector2D& P, int32 Boy, FLinearColor Renk, float Bas)
+		const auto Yaz = [&](const FText& Metin, const FVector2D& P, int32 Boy, FLinearColor Renk, float Bas)
 		{
 			Renk.A *= FMath::Clamp((T - Bas) / 0.8f, 0.f, 1.f);
 			const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", Boy);
-			const FVector2D En(Olcum->Measure(FString(Metin), Font));
-			FSlateDrawElement::MakeText(Cizim, Kat + 2, Yer.ToPaintGeometry(FVector2f(En), FSlateLayoutTransform(FVector2f(P - En * 0.5))), FString(Metin), Font, ESlateDrawEffect::None, Renk * Ton);
+			const FVector2D En(Olcum->Measure(Metin, Font));
+			FSlateDrawElement::MakeText(Cizim, Kat + 2, Yer.ToPaintGeometry(FVector2f(En), FSlateLayoutTransform(FVector2f(P - En * 0.5))), Metin, Font, ESlateDrawEffect::None, Renk * Ton);
 		};
 		const float Sonuk = 1.f - FMath::Clamp((T - 4.6f) / 0.8f, 0.f, 1.f);
 		const FLinearColor Su(0.42f, 0.68f, 0.8f, Sonuk);
-		Yaz(TEXT("Dicle"), Nokta(FVector2D(44.35, 35.3)), 24, Su, 2.4f);
-		Yaz(TEXT("Fırat"), Nokta(FVector2D(40.5, 34.4)), 24, Su, 2.4f);
-		Yaz(TEXT("M E Z O P O T A M Y A"), Nokta(FVector2D(43.2, 30.6)), 40, FLinearColor(0.85f, 0.7f, 0.48f, Sonuk), 1.f);
+		Yaz(NSLOCTEXT("Acilis", "Dicle", "Dicle"), Nokta(FVector2D(44.35, 35.3)), 24, Su, 2.4f);
+		Yaz(NSLOCTEXT("Acilis", "Firat", "Fırat"), Nokta(FVector2D(40.5, 34.4)), 24, Su, 2.4f);
+		Yaz(NSLOCTEXT("Acilis", "Mezopotamya", "M E Z O P O T A M Y A"), Nokta(FVector2D(43.2, 30.6)), 40, FLinearColor(0.85f, 0.7f, 0.48f, Sonuk), 1.f);
 
 		const float Yanma = FMath::Clamp((T - 3.2f) / 0.6f, 0.f, 1.f);
 		if (Yanma > 0.f)
@@ -128,7 +128,7 @@ public:
 			const FVector2D P = Nokta(AcilisIci::Amed);
 			const double B = (9.0 + 2.5 * FMath::Sin(T * 5.0)) * Yanma;
 			Kutu(P - FVector2D(B), FVector2D(B * 2), AcilisIci::Altin);
-			Yaz(TEXT("Amed"), P - FVector2D(0, 40), 30, AcilisIci::Altin, 3.4f);
+			Yaz(INVTEXT("Amed"), P - FVector2D(0, 40), 30, AcilisIci::Altin, 3.4f);
 		}
 		return Kat + 3;
 	}
