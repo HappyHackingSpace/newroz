@@ -122,6 +122,8 @@ struct NEWROZ_API FSurPlace
 
 	/** Box standing on LY. */
 	void Box(double W, double H, double D, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
+	/** Box standing on LY that is walked on however high it is: a roof someone can climb to. */
+	void Deck(double W, double H, double D, FName Material, double LX, double LY, double LZ) const;
 	/** Cylinder standing on LY. */
 	void Cyl(double R, double H, FName Material, double LX, double LY, double LZ) const;
 	/** Round cone standing on LY. */
