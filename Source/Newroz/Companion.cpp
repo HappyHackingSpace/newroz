@@ -1,5 +1,7 @@
 #include "Companion.h"
 
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "AIController.h"
 #include "Animation/AnimSequence.h"
 #include "Combat.h"
@@ -23,6 +25,8 @@ namespace Friend
 	// Her place: a step behind Kawa and to his right (cm)
 	constexpr float Back = 180.f;
 	constexpr float Aside = 110.f;
+	// She rejoins this far behind the camera (cm)
+	constexpr double BehindEye = 160.0;
 	// Nearer than this to her place she stands
 	constexpr float Near = 90.f;
 	// She keeps Kawa's own pace and adds this much speed (cm/s) for every cm she is out of her place
@@ -123,8 +127,36 @@ void ACompanion::Go(const FVector& To, float Speed, float DeltaSeconds)
 
 void ACompanion::Rejoin(const AKawaCharacter& Kawa)
 {
-	// Behind him, so she is not seen to appear
-	const FVector At = Kawa.GetActorLocation() - Kawa.GetActorForwardVector() * Friend::Back + Kawa.GetActorRightVector() * Friend::Aside;
+	// Her place behind Kawa is in front of the camera that follows him, so she would be seen to appear there.
+	// Behind the camera first; her usual place only if nothing behind the camera is free ground.
+	const FVector Usual = Kawa.GetActorLocation() - Kawa.GetActorForwardVector() * Friend::Back + Kawa.GetActorRightVector() * Friend::Aside;
+	FVector At = Usual;
+	const APlayerController* Player = Cast<APlayerController>(Kawa.GetController());
+	if (Player && Player->PlayerCameraManager)
+	{
+		const FVector Eye = Player->PlayerCameraManager->GetCameraLocation();
+		const FVector Back = -Player->PlayerCameraManager->GetCameraRotation().Vector().GetSafeNormal2D();
+		const FVector Side = FVector::CrossProduct(FVector::UpVector, Back);
+		FCollisionQueryParams Skip;
+		Skip.AddIgnoredActor(this);
+		Skip.AddIgnoredActor(&Kawa);
+		const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		for (const FVector& Tried : { Eye + Back * Friend::BehindEye, Eye + Back * Friend::BehindEye + Side * 150.0, Eye + Back * Friend::BehindEye - Side * 150.0 })
+		{
+			FHitResult Ground;
+			const FVector Level(Tried.X, Tried.Y, Kawa.GetActorLocation().Z);
+			if (!GetWorld()->LineTraceSingleByChannel(Ground, Level + FVector(0, 0, 150), Level - FVector(0, 0, 400), ECC_WorldStatic, Skip))
+			{
+				continue;
+			}
+			const FVector Stand = Ground.ImpactPoint + FVector(0, 0, HalfHeight + 5.f);
+			if (!GetWorld()->OverlapBlockingTestByChannel(Stand, FQuat::Identity, ECC_Pawn, GetCapsuleComponent()->GetCollisionShape(), Skip))
+			{
+				At = Stand;
+				break;
+			}
+		}
+	}
 	SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
 	GetCharacterMovement()->StopMovementImmediately();
 	Stuck = 0.f;
@@ -209,7 +241,13 @@ void ACompanion::Tick(float DeltaSeconds)
 	}
 
 	UCombat* Fight = GetWorld()->GetSubsystem<UCombat>();
-	if (Fight && Fight->Health() < Friend::TendBelow && MendIn <= 0.f && Apart < 350.0)
+	// Not while any dêw is still after him, however far: a chasing dêw sees further than she fights
+	bool bHunted = false;
+	for (TActorIterator<ADewGuard> It(GetWorld()); It; ++It)
+	{
+		bHunted |= It->Alive() && It->Mind() == EDewMind::Chase;
+	}
+	if (Fight && Fight->Health() < Friend::TendBelow && MendIn <= 0.f && Apart < 350.0 && !bHunted)
 	{
 		Fight->Mend(Mending());
 		MendIn = Friend::BetweenMendings;
