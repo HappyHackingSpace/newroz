@@ -28,10 +28,15 @@ namespace TownTalk
 			{
 				for (const TSharedPtr<FJsonValue>& One : *Listed)
 				{
-					TArray<FString>& Lines = Talks.AddDefaulted_GetRef();
+					TArray<FString> Lines;
 					for (const TSharedPtr<FJsonValue>& Line : One->AsArray())
 					{
 						Lines.Add(Line->AsString());
+					}
+					// An empty list has no first line to say
+					if (!Lines.IsEmpty())
+					{
+						Talks.Add(MoveTemp(Lines));
 					}
 				}
 			}
