@@ -61,6 +61,8 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Sıfırla | `R` | |
 | Çık | `P` ya da `Esc` | B / ○ |
 
+Surların üstünde yürünebilir: Keçi, Yedi Kardeş ve Evli Beden burçlarının ve iki burcun daha yakınında, sur içinden sur üstüne çıkan taş merdivenler var. Yol köşe burçlarının tepesine çıkar, ara kuleleri ve kapıları basamaklarla aşar; dış kenardan düşülmez, sur içine doğru ise atlanabilir.
+
 ## Başlarken
 
 1. **Unreal Engine'i kur:** [Epic Games Launcher](https://store.epicgames.com/download) → Unreal Engine → Kitaplık → Motor Sürümleri → **+**. `Newroz.uproject` içindeki sürümü seç.

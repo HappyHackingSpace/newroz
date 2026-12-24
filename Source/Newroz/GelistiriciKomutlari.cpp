@@ -2,6 +2,8 @@
 //   newroz.AteseGit [n]    Kawa'yı en yakın (ya da yakından uzağa n'inci) Newroz ateşinin önüne götürür
 //   newroz.Etkiles [sn]    E'ye basmış gibi yapar
 //   newroz.Foto [sn]       ekran görüntüsü alır (Saved/Screenshots)
+//   newroz.SuraGit [n] [sn] Kawa'yı n'inci sur merdiveninin dibine götürür (0: Keçi Burcu);
+//                          merdivenlerden sonraki sıralar kapı kulelerinin önündeki sur üstü
 //   newroz.GoreveGit [sn]  Kawa'yı sıradaki görevin hedefine götürür
 //   newroz.GorevAtla [sn]  sıradaki görevi bitmiş sayar
 //   newroz.GorevSifirla    görevleri baştan başlatır (kaydı siler)
@@ -15,6 +17,7 @@
 #include "HAL/IConsoleManager.h"
 #include "KawaCharacter.h"
 #include "NewrozAtesi.h"
+#include "SurYolu.h"
 #include "TimerManager.h"
 
 namespace
@@ -30,6 +33,25 @@ namespace
 		FTimerHandle Sayac;
 		Dunya->GetTimerManager().SetTimer(Sayac, FTimerDelegate::CreateLambda(MoveTemp(Is)), FMath::Max(0.05f, Arg.Num() ? FCString::Atof(*Arg[0]) : 0.f), false);
 	}
+
+	FAutoConsoleCommandWithWorldAndArgs KomutSur(TEXT("newroz.SuraGit"), TEXT("Kawa'yı n'inci sur merdiveninin dibine götürür (kaç saniye sonra)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Arg, UWorld* Dunya)
+		{
+			const int32 Sira = Arg.Num() ? FCString::Atoi(*Arg[0]) : 0;
+			TWeakObjectPtr<UWorld> W = Dunya;
+			Sonra(Arg.Num() > 1 ? TArray<FString>{ Arg[1] } : TArray<FString>(), Dunya, [W, Sira]()
+			{
+				AKawaCharacter* K = Kawa(W.Get());
+				TActorIterator<ASurYolu> It(W.Get());
+				if (!K || !It) return;
+				TArray<FTransform> Yerler = It->MerdivenBaslari;
+				Yerler.Append(It->KapiUstleri);
+				if (Yerler.IsEmpty()) return;
+				const FTransform& Yer = Yerler[FMath::Abs(Sira) % Yerler.Num()];
+				K->TeleportTo(Yer.GetLocation(), Yer.Rotator());
+				if (AController* C = K->GetController()) C->SetControlRotation(Yer.Rotator() + FRotator(-10.f, 0.f, 0.f));
+			});
+		}));
 
 	FAutoConsoleCommandWithWorldAndArgs KomutGit(TEXT("newroz.AteseGit"), TEXT("Kawa'yı en yakın Newroz ateşinin önüne götürür"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Arg, UWorld* Dunya)

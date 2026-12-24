@@ -17,13 +17,13 @@ namespace
 	{
 		Ground.Cyl(R, H, Basalt, At.X, 0, At.Y);
 		// Splayed foot and the white inscription band
-		Ground.Cyl(R * 1.2, 1.6, DarkBasalt, At.X, 0, At.Y);
+		Ground.Cyl(R * SurWall::TowerFootScale, 1.6, DarkBasalt, At.X, 0, At.Y);
 		Ground.Cyl(R + 0.12, 0.6, Limestone, At.X, H - 1.7, At.Y);
 		const int32 Merlons = FMath::Max(8, FMath::RoundToInt32(R * UE_TWO_PI / 2.2));
 		for (int32 I = 0; I < Merlons; ++I)
 		{
 			const double Angle = I * UE_TWO_PI / Merlons;
-			Ground.Box(1.15, SurWall::MerlonHeight, 0.75, Basalt, At.X + FMath::Sin(Angle) * (R - 0.3), H, At.Y + FMath::Cos(Angle) * (R - 0.3), Angle);
+			Ground.Box(1.15, SurWall::MerlonHeight, SurWall::ParapetThickness, Basalt, At.X + FMath::Sin(Angle) * (R - SurWall::TowerMerlonInset), H, At.Y + FMath::Cos(Angle) * (R - SurWall::TowerMerlonInset), Angle);
 		}
 	}
 
@@ -51,12 +51,12 @@ namespace
 		// Merlons stand on the outer edge, which is local +Z or -Z depending on how the wall runs
 		const double OutSide = FVector2D::DotProduct(Stretch.Ground(0, 1) - Mid, Out) > 0 ? 1 : -1;
 		const int32 Merlons = FMath::FloorToInt32(Length / SurWall::MerlonStep);
-		const double Edge = OutSide * (T / 2 - 0.35);
+		const double Edge = OutSide * (T / 2 - SurWall::ParapetInset);
 		// The gaps between merlons are wide enough to walk through, so a parapet closes them
-		Stretch.Box(Length, SurWall::ParapetHeight, 0.75, Basalt, 0, H, Edge);
+		Stretch.Box(Length, SurWall::ParapetHeight, SurWall::ParapetThickness, Basalt, 0, H, Edge);
 		for (int32 I = 0; I < Merlons; ++I)
 		{
-			Stretch.Box(1.15, SurWall::MerlonHeight, 0.75, Basalt, ((I + 0.5) / Merlons - 0.5) * Length, H + SurWall::ParapetHeight, Edge);
+			Stretch.Box(1.15, SurWall::MerlonHeight, SurWall::ParapetThickness, Basalt, ((I + 0.5) / Merlons - 0.5) * Length, H + SurWall::ParapetHeight, Edge);
 		}
 		return Out;
 	}
@@ -65,11 +65,11 @@ namespace
 	void Gate(FSurKit& Kit, const FVector2D& Centre, const FVector2D& Along, double Width, double H, double T)
 	{
 		const FSurPlace Gate{Kit, Centre.X, Centre.Y, YawOf(Along)};
-		Gate.Arches(Width, H, T + 1.6, SurWall::GateArchWidth, SurWall::GateArchHeight, 1, Basalt, 0, 0, 0);
+		Gate.Arches(Width, H, T + SurWall::GatehouseExtraDepth, SurWall::GateArchWidth, SurWall::GateArchHeight, 1, Basalt, 0, 0, 0);
 		// Inscription panel over the arch, on both faces
 		for (const int32 Side : {-1, 1})
 		{
-			Gate.Box(4.2, 1.1, 0.3, Limestone, 0, SurWall::GateArchHeight + 0.5, Side * (T / 2 + 0.85));
+			Gate.Box(4.2, 1.1, 0.3, Limestone, 0, SurWall::GateArchHeight + 0.5, Side * ((T + SurWall::GatehouseExtraDepth) / 2 + 0.05));
 		}
 		// The wooden leaves stand open, swung back into the city
 		for (const int32 Side : {-1, 1})
