@@ -23,3 +23,6 @@ jobs:
 
       - name: Üretilen klasörler repoya girmiş mi?
         run: python3 .github/scripts/kontrol.py klasor
+
+      - name: Çeviri dosyası oyunu bozar mı? (eksik çeviriler uyarı olarak listelenir)
+        run: python3 Araclar/check_translations.py --ci
