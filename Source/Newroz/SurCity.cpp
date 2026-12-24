@@ -777,12 +777,15 @@ void ASurCity::Rebuild()
 				HP.Box(W * 0.42, 2, 1.1, Mat::LightWood, Side * W * 0.12, H * 0.48, D / 2 + 0.55);
 			}
 		}
-		// A mulberry in the courtyard, its crown over the roofs
+		// A mulberry in the courtyard
 		if (Rand() < 0.7)
 		{
-			const double TX = -Side * 1.8 + (Rand() - 0.5) * 2;
-			const double TZ = 1 + (Rand() - 0.5) * 2;
-			const double Grown = 0.9 + Leafy() * 0.8;
+			// In the middle of the court and no wider than it: most crowns sit below the roofs around them,
+			// and one grown past the court would stand inside the back wing
+			const double Court = D - 5.3;
+			const double TX = -Side * 1.8 + (Rand() - 0.5);
+			const double TZ = 1.95 + (Rand() - 0.5) * 0.6;
+			const double Grown = FMath::Min(0.9 + Leafy() * 0.8, (Court + 0.6) / 4.4);
 			HP.Cyl(0.16 * Grown, 2.6 * Grown, Mat::Wood, TX, 0, TZ);
 			HP.Crown(4.4 * Grown, 3.4 * Grown, 4.4 * Grown, Mat::Leaf, TX, 4.0 * Grown, TZ, Leafy() * UE_TWO_PI);
 			++Trees;
