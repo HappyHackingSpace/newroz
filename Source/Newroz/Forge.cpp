@@ -25,7 +25,8 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogForge, Log, All);
 
-namespace
+// Named, not anonymous: the game target compiles this file together with others, whose constants share these names
+namespace Smithing
 {
 	// Edge to edge of the bar: a blow each sweep is a smith's steady pace
 	constexpr float Sweep = 0.85f;
@@ -76,13 +77,13 @@ AForge::AForge()
 	};
 	Stump = Part(TEXT("Stump"), Cylinder.Object, FVector(0, 0, 30), FVector(0.92, 0.92, 0.6));
 	Anvil = Part(TEXT("Anvil"), Cube.Object, FVector(0, 0, 76.5), FVector(0.92, 0.4, 0.33));
-	Iron = Part(TEXT("Iron"), Cube.Object, FVector(0, 0, AnvilTop + 2.5), FVector(0.36, 0.07, 0.05));
+	Iron = Part(TEXT("Iron"), Cube.Object, FVector(0, 0, Smithing::AnvilTop + 2.5), FVector(0.36, 0.07, 0.05));
 	Iron->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Iron->SetVisibility(false);
 
 	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
 	Glow->SetupAttachment(RootComponent);
-	Glow->SetRelativeLocation(FVector(0, 0, AnvilTop + 25));
+	Glow->SetRelativeLocation(FVector(0, 0, Smithing::AnvilTop + 25));
 	Glow->SetLightColor(FLinearColor(1.f, 0.45f, 0.12f));
 	Glow->SetAttenuationRadius(450.f);
 	Glow->SetIntensity(0.f);
@@ -117,8 +118,8 @@ void AForge::BeginPlay()
 	}
 	HammerSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Sesler/S_Hammer.S_Hammer"));
 
-	Flying.SetNum(SparkCount);
-	for (int32 I = 0; I < SparkCount; ++I)
+	Flying.SetNum(Smithing::SparkCount);
+	for (int32 I = 0; I < Smithing::SparkCount; ++I)
 	{
 		Sparks->AddInstance(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector::ZeroVector));
 	}
@@ -154,7 +155,7 @@ float AForge::Marker() const
 
 float AForge::Shaped() const
 {
-	return FMath::Clamp(Work / WorkNeeded, 0.f, 1.f);
+	return FMath::Clamp(Work / Smithing::WorkNeeded, 0.f, 1.f);
 }
 
 void AForge::Hush(bool bHush) const
@@ -178,7 +179,7 @@ void AForge::Etkiles(AKawaCharacter* Kawa)
 	Blows = 0;
 	Trueness = 0.f;
 	// Short enough that a blow struck at once lands off the mark, as a blind one should
-	Rest = BlowRest * 0.5f;
+	Rest = Smithing::BlowRest * 0.5f;
 	ResultIn = 0.f;
 	Phase = 0.f;
 	Last = EForgeBlow::None;
@@ -196,7 +197,7 @@ void AForge::Etkiles(AKawaCharacter* Kawa)
 	Kawa->SetActorLocationAndRotation(Stand, (-Away).Rotation());
 	// Off to one side of him and above, so his arm does not cover the iron
 	const FVector Eye = GetActorLocation() + Away.RotateAngleAxis(62.f, FVector::UpVector) * 290.f + FVector(0, 0, 215);
-	const FVector Mark = GetActorLocation() + FVector(0, 0, AnvilTop + 30.f);
+	const FVector Mark = GetActorLocation() + FVector(0, 0, Smithing::AnvilTop + 30.f);
 	Camera->SetWorldLocationAndRotation(Eye, (Mark - Eye).Rotation());
 	Player->SetViewTargetWithBlend(this, 0.6f, VTBlend_Cubic);
 	Hush(true);
@@ -229,7 +230,7 @@ void AForge::Strike()
 	{
 		return;
 	}
-	Rest = BlowRest;
+	Rest = Smithing::BlowRest;
 	++Blows;
 	if (AKawaCharacter* Kawa = Smith.Get())
 	{
@@ -237,16 +238,16 @@ void AForge::Strike()
 	}
 	const float Off = FMath::Abs(Marker() - 0.5f);
 	Last = Off <= PerfectReach ? EForgeBlow::Perfect : Off <= GoodReach ? EForgeBlow::Good : EForgeBlow::Missed;
-	const float Gain = Last == EForgeBlow::Perfect ? 1.f : Last == EForgeBlow::Good ? GoodWork : 0.f;
+	const float Gain = Last == EForgeBlow::Perfect ? 1.f : Last == EForgeBlow::Good ? Smithing::GoodWork : 0.f;
 	Work += Gain;
 	Trueness += Gain;
 	if (Last == EForgeBlow::Missed)
 	{
-		Warmth -= MissChill;
+		Warmth -= Smithing::MissChill;
 	}
 	else
 	{
-		Burst(Last == EForgeBlow::Perfect ? SparkCount : SparkCount / 2);
+		Burst(Last == EForgeBlow::Perfect ? Smithing::SparkCount : Smithing::SparkCount / 2);
 	}
 	if (HammerSound)
 	{
@@ -258,7 +259,7 @@ void AForge::Strike()
 
 void AForge::Finish(bool bDone)
 {
-	ResultIn = ResultTime;
+	ResultIn = Smithing::ResultTime;
 	if (!bDone)
 	{
 		Piece = TEXT("Demir soğudu, yarım kaldı");
@@ -276,7 +277,7 @@ void AForge::Burst(int32 Count)
 	for (int32 I = 0; I < FMath::Min(Count, Flying.Num()); ++I)
 	{
 		FSpark& Spark = Flying[I];
-		Spark.Place = FVector(FMath::FRandRange(-14.f, 14.f), FMath::FRandRange(-3.f, 3.f), AnvilTop + 5.f);
+		Spark.Place = FVector(FMath::FRandRange(-14.f, 14.f), FMath::FRandRange(-3.f, 3.f), Smithing::AnvilTop + 5.f);
 		Spark.Speed = FVector(FMath::FRandRange(-170.f, 170.f), FMath::FRandRange(-170.f, 170.f), FMath::FRandRange(120.f, 330.f));
 		Spark.Left = FMath::FRandRange(0.35f, 0.8f);
 	}
@@ -357,13 +358,13 @@ void AForge::Tick(float DeltaSeconds)
 		return;
 	}
 	Rest -= DeltaSeconds;
-	Phase += DeltaSeconds / Sweep;
-	Warmth -= DeltaSeconds / CoolTime;
+	Phase += DeltaSeconds / Smithing::Sweep;
+	Warmth -= DeltaSeconds / Smithing::CoolTime;
 	if (Pressed({EKeys::LeftMouseButton, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_FaceButton_Bottom}))
 	{
 		Strike();
 	}
-	if (Work >= WorkNeeded)
+	if (Work >= Smithing::WorkNeeded)
 	{
 		Finish(true);
 	}
@@ -382,7 +383,7 @@ TSharedRef<SWidget> AForge::Build()
 	const auto Fill = [White](const FLinearColor& Colour) { return SNew(SBorder).BorderImage(White).BorderBackgroundColor(Colour); };
 	const auto Zone = [&Fill](float Reach, const FLinearColor& Colour)
 	{
-		return SNew(SBox).WidthOverride(BarWidth * Reach * 2.f).HAlign(HAlign_Fill)[Fill(Colour)];
+		return SNew(SBox).WidthOverride(Smithing::BarWidth * Reach * 2.f).HAlign(HAlign_Fill)[Fill(Colour)];
 	};
 #if PLATFORM_ANDROID || PLATFORM_IOS
 	const TCHAR* Keys = TEXT("Vurmak için dokun");
@@ -411,25 +412,25 @@ TSharedRef<SWidget> AForge::Build()
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).ColorAndOpacity(Gold).Font(FCoreStyle::GetDefaultFontStyle("Bold", 22))
+					SNew(STextBlock).ColorAndOpacity(Smithing::Gold).Font(FCoreStyle::GetDefaultFontStyle("Bold", 22))
 					.Text_Lambda([Self]
 					{
 						const bool bOver = Self.IsValid() && Self->Finished();
-						return FText::FromString(bOver ? Self->Made() : Self.IsValid() ? Word(Self->LastBlow()) : TEXT(""));
+						return FText::FromString(bOver ? Self->Made() : Self.IsValid() ? Smithing::Word(Self->LastBlow()) : TEXT(""));
 					})
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
 				[
-					SNew(SBox).WidthOverride(BarWidth).HeightOverride(28)
+					SNew(SBox).WidthOverride(Smithing::BarWidth).HeightOverride(28)
 					[
 						SNew(SOverlay)
 						+ SOverlay::Slot()[Fill(FLinearColor(1.f, 1.f, 1.f, 0.12f))]
 						+ SOverlay::Slot().HAlign(HAlign_Center)[Zone(GoodReach, FLinearColor(1.f, 0.78f, 0.3f, 0.35f))]
-						+ SOverlay::Slot().HAlign(HAlign_Center)[Zone(PerfectReach, Gold)]
+						+ SOverlay::Slot().HAlign(HAlign_Center)[Zone(PerfectReach, Smithing::Gold)]
 						+ SOverlay::Slot().HAlign(HAlign_Left)
 						.Padding(TAttribute<FMargin>::CreateLambda([Self]
 						{
-							return FMargin((Self.IsValid() ? Self->Marker() : 0.f) * BarWidth - 3.f, -5, 0, -5);
+							return FMargin((Self.IsValid() ? Self->Marker() : 0.f) * Smithing::BarWidth - 3.f, -5, 0, -5);
 						}))
 						[
 							SNew(SBox).WidthOverride(6)[Fill(FLinearColor::White)]
@@ -474,7 +475,7 @@ TSharedRef<SWidget> AForge::Build()
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0).HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Text(FText::FromString(Keys)).ColorAndOpacity(Dim).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
+					SNew(STextBlock).Text(FText::FromString(Keys)).ColorAndOpacity(Smithing::Dim).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
 				]
 			]
 		];
