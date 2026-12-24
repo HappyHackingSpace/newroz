@@ -191,8 +191,8 @@ void UWeather::Fall()
 	}
 	const FVector Eye = Player->PlayerCameraManager->GetCameraLocation();
 	const FVector Corner = Eye - FVector(Sky::BoxWide / 2, Sky::BoxWide / 2, Sky::BoxTall * 0.45);
-	// Leaning the way it falls, so a streak points along its own path
-	const FQuat Lean = FRotationMatrix::MakeFromZ(FVector(Sky::Slant.X, Sky::Slant.Y, 1.0)).ToQuat();
+	// Up along the path it came down: a drop moves by (Slant, -1), so its tail points to (-Slant, 1)
+	const FQuat Lean = FRotationMatrix::MakeFromZ(FVector(-Sky::Slant.X, -Sky::Slant.Y, 1.0)).ToQuat();
 	const FVector Thin(0.005, 0.005, Sky::StreakLong / 100.0);
 	for (int32 I = 0; I < Seeds.Num(); ++I)
 	{
