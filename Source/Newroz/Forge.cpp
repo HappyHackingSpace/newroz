@@ -8,10 +8,13 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "FotografModu.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "KawaCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "NewrozHUD.h"
 #include "PlanData.h"
 #include "Sound/SoundBase.h"
 #include "Styling/CoreStyle.h"
@@ -34,7 +37,8 @@ namespace Smithing
 	constexpr float CoolTime = 16.f;
 	constexpr float MissChill = 0.05f;
 	constexpr float WorkNeeded = 8.f;
-	constexpr float GoodWork = 0.6f;
+	constexpr int32 GoodTenths = 6;
+	constexpr float GoodWork = GoodTenths / 10.f;
 	// Shorter than a sweep, so every pass can be struck, but long enough that mashing the key does nothing
 	constexpr float BlowRest = 0.4f;
 	constexpr float ResultTime = 3.5f;
@@ -169,7 +173,8 @@ void AForge::Hush(bool bHush) const
 void AForge::Etkiles(AKawaCharacter* Kawa)
 {
 	APlayerController* Player = Kawa ? Cast<APlayerController>(Kawa->GetController()) : nullptr;
-	if (!Player || Playing())
+	// A blow needs his feet on the ground, so a round cannot start in the middle of a jump
+	if (!Player || Playing() || Kawa->GetCharacterMovement()->IsFalling())
 	{
 		return;
 	}
@@ -177,7 +182,8 @@ void AForge::Etkiles(AKawaCharacter* Kawa)
 	Warmth = 1.f;
 	Work = 0.f;
 	Blows = 0;
-	Trueness = 0.f;
+	Perfect = 0;
+	Good = 0;
 	// Short enough that a blow struck at once lands off the mark, as a blind one should
 	Rest = Smithing::BlowRest * 0.5f;
 	ResultIn = 0.f;
@@ -238,9 +244,9 @@ void AForge::Strike()
 	}
 	const float Off = FMath::Abs(Marker() - 0.5f);
 	Last = Off <= PerfectReach ? EForgeBlow::Perfect : Off <= GoodReach ? EForgeBlow::Good : EForgeBlow::Missed;
-	const float Gain = Last == EForgeBlow::Perfect ? 1.f : Last == EForgeBlow::Good ? Smithing::GoodWork : 0.f;
-	Work += Gain;
-	Trueness += Gain;
+	Perfect += Last == EForgeBlow::Perfect;
+	Good += Last == EForgeBlow::Good;
+	Work += Last == EForgeBlow::Perfect ? 1.f : Last == EForgeBlow::Good ? Smithing::GoodWork : 0.f;
 	if (Last == EForgeBlow::Missed)
 	{
 		Warmth -= Smithing::MissChill;
@@ -265,11 +271,12 @@ void AForge::Finish(bool bDone)
 		Piece = TEXT("Demir soğudu, yarım kaldı");
 		return;
 	}
-	const float Share = Blows > 0 ? Trueness / Blows : 0.f;
-	const TCHAR* Name = Share >= 0.85f ? TEXT("Sancak ucu") : Share >= 0.6f ? TEXT("Ok ucu") : TEXT("Çekiç başı");
+	// Counted in tenths of a blow: as floats, fourteen good blows average a hair under the 0.6 they are worth
+	const int32 Tenths = 10 * Perfect + Smithing::GoodTenths * Good;
+	const TCHAR* Name = 2 * Tenths >= 17 * Blows ? TEXT("Sancak ucu") : Tenths >= 6 * Blows ? TEXT("Ok ucu") : TEXT("Çekiç başı");
 	const int32 Count = ++Pieces.FindOrAdd(Name);
 	Piece = FString::Printf(TEXT("%s dövdün (%d. kez)"), Name, Count);
-	UE_LOG(LogForge, Log, TEXT("Forged %s with %d blows, %.0f%% true"), Name, Blows, Share * 100.f);
+	UE_LOG(LogForge, Log, TEXT("Forged %s with %d blows: %d perfect, %d good"), Name, Blows, Perfect, Good);
 }
 
 void AForge::Burst(int32 Count)
@@ -332,6 +339,18 @@ void AForge::Tick(float DeltaSeconds)
 		}
 		return;
 	}
+	const ANewrozHUD* Hud = Cast<ANewrozHUD>(Player->GetHUD());
+	if (Hud && Hud->GetFotografModu() && Hud->GetFotografModu()->Acik())
+	{
+		// Photo mode reads the same keys, and gives Kawa his own back when it closes
+		bPhoto = true;
+		return;
+	}
+	if (bPhoto)
+	{
+		bPhoto = false;
+		Kawa->TuslariAc(false);
+	}
 	const auto Pressed = [Player](std::initializer_list<FKey> Keys)
 	{
 		for (const FKey& Key : Keys)
@@ -360,6 +379,13 @@ void AForge::Tick(float DeltaSeconds)
 	Rest -= DeltaSeconds;
 	Phase += DeltaSeconds / Smithing::Sweep;
 	Warmth -= DeltaSeconds / Smithing::CoolTime;
+	// Cold comes first: a blow on iron that has just gone cold shapes nothing
+	if (Warmth <= 0.f)
+	{
+		Warmth = 0.f;
+		Finish(false);
+		return;
+	}
 	if (Pressed({EKeys::LeftMouseButton, EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Left, EKeys::Gamepad_FaceButton_Bottom}))
 	{
 		Strike();
@@ -367,11 +393,6 @@ void AForge::Tick(float DeltaSeconds)
 	if (Work >= Smithing::WorkNeeded)
 	{
 		Finish(true);
-	}
-	else if (Warmth <= 0.f)
-	{
-		Warmth = 0.f;
-		Finish(false);
 	}
 }
 

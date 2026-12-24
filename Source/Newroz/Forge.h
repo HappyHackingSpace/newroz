@@ -102,7 +102,10 @@ private:
 	float Rest = 0.f;
 	float ResultIn = 0.f;
 	int32 Blows = 0;
-	float Trueness = 0.f;
+	int32 Perfect = 0;
+	int32 Good = 0;
+	/** Photo mode was open on the last tick. */
+	bool bPhoto = false;
 
 	void Finish(bool bDone);
 	void Burst(int32 Count);
