@@ -149,11 +149,14 @@ void UCombat::Land()
 	const FVector Here = Smith->GetActorLocation();
 	const FVector Ahead = Smith->GetActorForwardVector();
 	const float Edge = FMath::Cos(FMath::DegreesToRadians(HalfArc));
+	// The step into the blow can carry Kawa over a refuge's edge, and a dêw can be knocked onto it
+	const UDewPatrols* Patrols = GetWorld()->GetSubsystem<UDewPatrols>();
+	const auto Sheltered = [Patrols](const FVector& At) { return Patrols && Patrols->Sheltered(At); };
 	int32 Struck = 0;
 	for (TActorIterator<ADewGuard> It(GetWorld()); It; ++It)
 	{
 		const FVector To = It->GetActorLocation() - Here;
-		if (It->Alive() && To.Size2D() < Reach && FMath::Abs(To.Z) < 160.0 && FVector::DotProduct(Ahead, To.GetSafeNormal2D()) > Edge)
+		if (It->Alive() && !Sheltered(Here) && !Sheltered(It->GetActorLocation()) && To.Size2D() < Reach && FMath::Abs(To.Z) < 160.0 && FVector::DotProduct(Ahead, To.GetSafeNormal2D()) > Edge)
 		{
 			It->Hurt(bHeavy ? HeavyDamage : LightDamage, *Smith, bHeavy);
 			++Struck;

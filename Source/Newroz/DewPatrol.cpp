@@ -237,12 +237,14 @@ void ADewGuard::Tick(float DeltaSeconds)
 	}
 	const FVector Here = GetActorLocation();
 	const bool bSafe = Patrols && Patrols->Sheltered(Kawa->GetActorLocation());
+	// Pushed or fallen onto a refuge's ground itself, where it does not strike either
+	const bool bHallowed = bSafe || (Patrols && Patrols->Sheltered(Here));
 	Rest -= DeltaSeconds;
 	if (LandIn >= 0.f && (LandIn -= DeltaSeconds) < 0.f)
 	{
 		const FVector To = Kawa->GetActorLocation() - Here;
 		UCombat* Fight = GetWorld()->GetSubsystem<UCombat>();
-		if (Fight && !bSafe && To.Size2D() < Sentry::BlowReach && FMath::Abs(To.Z) < 150.0
+		if (Fight && !bHallowed && To.Size2D() < Sentry::BlowReach && FMath::Abs(To.Z) < 150.0
 			&& FVector::DotProduct(GetActorForwardVector(), To.GetSafeNormal2D()) > FMath::Cos(FMath::DegreesToRadians(Sentry::BlowHalfArc)))
 		{
 			Fight->Hurt(StrikeDamage, *this);
@@ -315,7 +317,7 @@ void ADewGuard::Tick(float DeltaSeconds)
 	case EDewMind::Chase:
 	{
 		const FVector Gap = Kawa->GetActorLocation() - Here;
-		if (bSeen && Gap.Size2D() < StrikeReach && FMath::Abs(Gap.Z) < 150.0)
+		if (!bHallowed && bSeen && Gap.Size2D() < StrikeReach && FMath::Abs(Gap.Z) < 150.0)
 		{
 			Face(Kawa->GetActorLocation(), DeltaSeconds * 3.f);
 			if (Rest <= 0.f)
@@ -330,7 +332,7 @@ void ADewGuard::Tick(float DeltaSeconds)
 		}
 		const double Strayed = FVector::Dist2D(Here, Points[FMath::Clamp(Next, 0, Points.Num() - 1)]);
 		// It turns back at the threshold: it follows nobody into a place of worship and does not cross one
-		if (Unseen > Sentry::GiveUp || Strayed > Sentry::Leash || bSafe || (Patrols && Patrols->Sheltered(Here)))
+		if (Unseen > Sentry::GiveUp || Strayed > Sentry::Leash || bHallowed)
 		{
 			Doubt = 0.f;
 			Become(EDewMind::Return);
@@ -437,17 +439,22 @@ FVector UDewPatrols::Around(const FVector& From, const FVector& To) const
 	for (const TPair<FVector2D, double>& One : Refuges)
 	{
 		const double Clear = One.Value + Sentry::Berth;
-		// Already inside, which only a fall or a push does: straight out by the shortest way
-		const FVector2D Nearest = FVector2D::Distance(Origin, One.Key) < Clear ? Origin : FMath::ClosestPointOnSegment2D(One.Key, Origin, Goal);
-		if (FVector2D::Distance(Nearest, One.Key) < Clear)
+		const FVector2D Closest = FMath::ClosestPointOnSegment2D(One.Key, Origin, Goal);
+		const double Pass = FVector2D::Distance(Closest, One.Key);
+		const double Off = FVector2D::Distance(Origin, One.Key);
+		// Someone standing right beside the edge has taken no refuge: the berth is for passing by, not for reaching him
+		const bool bBeside = FVector2D::Distance(Goal, One.Key) < Clear + Sentry::Berth;
+		if (Off >= One.Value && Pass >= One.Value && (Pass >= Clear || bBeside))
 		{
-			FVector2D Side = (Nearest - One.Key).GetSafeNormal();
-			if (Side.IsNearlyZero())
-			{
-				Side = (Goal - Origin).GetSafeNormal().GetRotated(90.f);
-			}
-			return FVector(One.Key + Side * (Clear + Sentry::Berth), From.Z);
+			continue;
 		}
+		// From inside, which only a fall or a push does, straight out by the shortest way
+		FVector2D Side = ((Off < Clear ? Origin : Closest) - One.Key).GetSafeNormal();
+		if (Side.IsNearlyZero())
+		{
+			Side = (Goal - Origin).GetSafeNormal().GetRotated(90.f);
+		}
+		return FVector(One.Key + Side * (Clear + Sentry::Berth), From.Z);
 	}
 	return To;
 }
