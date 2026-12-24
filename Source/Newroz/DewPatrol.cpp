@@ -33,6 +33,8 @@ namespace Sentry
 	// A chase is given up this long after Kawa was last seen, or this far from the route (cm)
 	constexpr float GiveUp = 5.f;
 	constexpr double Leash = 7000.0;
+	// On the way home it heeds Kawa again once inside this share of the leash
+	constexpr double HeedAgain = 0.7;
 	// Once chasing, a dêw sees farther and all around: it is looking for him now
 	constexpr float ChaseSight = 2400.f;
 	constexpr float RunHeard = 480.f;
@@ -330,7 +332,9 @@ void ADewGuard::Tick(float DeltaSeconds)
 	case EDewMind::Down:
 		break;
 	case EDewMind::Return:
-		if (bSeen)
+		// Not until it is well back inside its leash: at the very end of it, seeing Kawa would start a chase
+		// that the leash ends at once, over and over
+		if (bSeen && FVector::Dist2D(Here, Points[Next]) < Sentry::Leash * Sentry::HeedAgain)
 		{
 			Become(EDewMind::Wary);
 		}
