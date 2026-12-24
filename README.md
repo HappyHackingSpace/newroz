@@ -64,6 +64,10 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Sıfırla | `R` | |
 | Çık | `P` ya da `Esc` | B / ○ |
 
+### Dêw patrols
+
+Dêws keep watch in front of the citadel wall and at its gate until the last quest is done. They see 50° to either side out to 15 m, and not through walls; a `?` over one means it has noticed something, a `!` that it is coming. Walk behind them, or run and break their line of sight. Caught, Kawa is back where he finished his last quest. The routes are in `Veri/harita.json` under `devriye`.
+
 ### Weather
 
 The weather changes by itself: mostly clear, with rain, mist and dust in between. In the console (`~`), `newroz.Hava acik|yagmur|sis|toz` turns it by hand. How long a weather lasts and how slowly it turns are set in `Config/DefaultGame.ini` under `[/Script/Newroz.Weather]` (`ChangeMinutes`, `TurnSeconds`; `ChangeMinutes=0` keeps it as it is).

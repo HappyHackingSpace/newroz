@@ -1982,5 +1982,47 @@
   }
  ],
  "kopruZ": 420,
- "suSeviyesi": -15.5
+ "suSeviyesi": -15.5,
+ "devriye": {
+  "aciklama": "Dêw devriyeleri. rotalar: her biri [x, z] noktaları; nöbetçiler iki ucundan başlayıp gidip gelir. nobetciler: yerinde duran, [x, z, bakış açısı (derece, 0 = doğu, 90 = güney)].",
+  "rotalar": [
+   [
+    [
+     58,
+     -138
+    ],
+    [
+     62,
+     -96
+    ],
+    [
+     65,
+     -52
+    ],
+    [
+     100,
+     -50
+    ],
+    [
+     128,
+     -48
+    ],
+    [
+     160,
+     -47
+    ],
+    [
+     182,
+     -46
+    ]
+   ]
+  ],
+  "nobetciler": [
+   [
+    130,
+    -52,
+    90
+   ]
+  ]
+ }
 }
