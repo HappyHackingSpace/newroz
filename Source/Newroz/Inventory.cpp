@@ -52,6 +52,7 @@ void UInventory::Initialize(FSubsystemCollectionBase& Collection)
 	if (Quests)
 	{
 		QuestHook = Quests->GorevBitti.AddUObject(this, &UInventory::QuestDone);
+		RestartHook = Quests->StartedOver.AddUObject(this, &UInventory::StartOver);
 	}
 	UE_LOG(LogInventory, Log, TEXT("%d kinds of item, %d of them carried from the save"), All.Num(), Counts.Num());
 }
@@ -61,6 +62,7 @@ void UInventory::Deinitialize()
 	if (UGorevYoneticisi* Quests = GetGameInstance()->GetSubsystem<UGorevYoneticisi>())
 	{
 		Quests->GorevBitti.Remove(QuestHook);
+		Quests->StartedOver.Remove(RestartHook);
 	}
 	Super::Deinitialize();
 }
@@ -172,6 +174,14 @@ void UInventory::QuestDone(const FGorevSatiri& Quest)
 	{
 		Announce(*Reward);
 	}
+}
+
+void UInventory::StartOver()
+{
+	// A new game starts with empty hands: what was forged or gathered belonged to the old one
+	Counts.Reset();
+	UGameplayStatics::DeleteGameInSlot(Slot, 0);
+	++Changes;
 }
 
 void UInventory::Save() const

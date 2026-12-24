@@ -35,6 +35,7 @@ public:
  * What Kawa carries (#29). Things that are made or found are counted and saved. A quest's reward is
  * not stored at all: Kawa has it exactly when that quest is finished, so restarting the quests or
  * loading a save from before the inventory existed can never leave the two out of step.
+ * Starting the quests over empties the rest as well.
  * Reached from anywhere with GetGameInstance()->GetSubsystem<UInventory>().
  */
 UCLASS()
@@ -73,11 +74,13 @@ private:
 	double NewestAt = -1000.0;
 	int32 Changes = 0;
 	FDelegateHandle QuestHook;
+	FDelegateHandle RestartHook;
 
 	void LoadKinds();
 	void Save() const;
 	void Announce(const FItemKind& Item);
 	void QuestDone(const FGorevSatiri& Quest);
+	void StartOver();
 };
 
 /** The inventory on screen: I (right shoulder on a gamepad, the bag button on phones) opens the grid. */
