@@ -15,7 +15,7 @@ class USoundBase;
  * rolls. His health comes back on its own once he has been left alone; when it runs out the
  * patrols send him back to where he finished his last quest.
  */
-UCLASS()
+UCLASS(Config = Game)
 class NEWROZ_API UCombat : public UTickableWorldSubsystem
 {
 	GENERATED_BODY()
@@ -31,6 +31,10 @@ public:
 	static constexpr float HalfArc = 50.f;
 	/** The share of a blow that still gets through a raised guard. */
 	static constexpr float GuardLetsThrough = 0.25f;
+
+	/** The camera shakes and the screen flashes red with a blow; off for players who cannot have that ([/Script/Newroz.Combat] in DefaultGame.ini, and the settings screen once it is in). */
+	UPROPERTY(Config)
+	bool bShakeAndFlash = true;
 
 	virtual void OnWorldBeginPlay(UWorld& World) override;
 	virtual void Deinitialize() override;
@@ -49,6 +53,7 @@ public:
 	float Health() const { return Life; }
 	bool Rolling() const { return RollLeft > 0.f; }
 	int32 Landed() const { return Hits; }
+	float Reddened() const { return Flash; }
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override;
@@ -69,6 +74,9 @@ private:
 	float RollLeft = 0.f;
 	float Quiet = 0.f;
 	float Shake = 0.f;
+	/** Real seconds the world still stands nearly still after the hammer lands, and how red the screen is from a blow taken (0 to 1). */
+	float Freeze = 0.f;
+	float Flash = 0.f;
 	FVector ArmRest = FVector::ZeroVector;
 	bool bArmKnown = false;
 	bool bShown = false;

@@ -10,6 +10,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "KawaCharacter.h"
+#include "Misc/App.h"
 #include "Kismet/GameplayStatics.h"
 #include "NewrozHUD.h"
 #include "Sound/SoundBase.h"
@@ -36,6 +37,14 @@ namespace Fight
 	constexpr float RollSafe = 0.75f;
 	constexpr float StepIn = 650.f;
 	constexpr float ShakeCm = 9.f;
+	// The hammer landing holds the world almost still for a moment, the heavy blow for longer (real seconds)
+	constexpr float FreezeLight = 0.05f;
+	constexpr float FreezeHeavy = 0.11f;
+	constexpr float FreezeRate = 0.08f;
+	// How red the screen goes with a blow that gets through, and how fast that clears (per second)
+	constexpr float FlashOpen = 0.3f;
+	constexpr float FlashGuarded = 0.1f;
+	constexpr float FlashFade = 1.6f;
 	constexpr float BarWidth = 240.f;
 	const FLinearColor Blood(0.72f, 0.1f, 0.08f, 1.f);
 	const FLinearColor Gold(1.f, 0.82f, 0.4f, 1.f);
@@ -61,6 +70,10 @@ void UCombat::OnWorldBeginPlay(UWorld& World)
 
 void UCombat::Deinitialize()
 {
+	if (GetWorld() && FMath::IsNearlyEqual(UGameplayStatics::GetGlobalTimeDilation(this), Fight::FreezeRate))
+	{
+		UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
+	}
 	UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
 	if (Widget && Viewport)
 	{
@@ -144,6 +157,8 @@ void UCombat::Land()
 	{
 		Hits += Struck;
 		Shake = bHeavy ? 1.f : 0.55f;
+		Freeze = bHeavy ? Fight::FreezeHeavy : Fight::FreezeLight;
+		UGameplayStatics::SetGlobalTimeDilation(this, Fight::FreezeRate);
 		if (Ring)
 		{
 			UGameplayStatics::PlaySoundAtLocation(this, Ring, Here + Ahead * 120.f, bHeavy ? 1.f : 0.75f, bHeavy ? 0.8f : 1.15f);
@@ -164,6 +179,7 @@ float UCombat::Hurt(float Damage, const AActor& From)
 	Life = FMath::Max(0.f, Life - Taken);
 	Quiet = 0.f;
 	Shake = bGuarded ? 0.35f : 0.9f;
+	Flash = bGuarded ? Fight::FlashGuarded : Fight::FlashOpen;
 	if (USoundBase* Sound = bGuarded ? Clank : Thud)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this, Sound, Smith->GetActorLocation(), 1.f, bGuarded ? 0.9f : 0.7f);
@@ -202,12 +218,21 @@ void UCombat::Rattle(float DeltaTime)
 		bArmKnown = true;
 	}
 	Shake = FMath::Max(0.f, Shake - DeltaTime * 3.5f);
-	Arm->SocketOffset = ArmRest + (Shake > 0.f ? FMath::VRand() * Shake * Shake * Fight::ShakeCm : FVector::ZeroVector);
+	Arm->SocketOffset = ArmRest + (Shake > 0.f && bShakeAndFlash ? FMath::VRand() * Shake * Shake * Fight::ShakeCm : FVector::ZeroVector);
 }
 
 void UCombat::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	// Counted in real time: DeltaTime is itself slowed while the world stands still
+	Freeze -= FApp::GetDeltaTime();
+	// Photo mode stops time itself and puts back what it found: only a rate that is still this one is undone,
+	// and one that photo mode put back after the moment had passed is undone as well
+	if (Freeze <= 0.f && FMath::IsNearlyEqual(UGameplayStatics::GetGlobalTimeDilation(this), Fight::FreezeRate))
+	{
+		UGameplayStatics::SetGlobalTimeDilation(this, 1.f);
+	}
+	Flash = FMath::Max(0.f, Flash - DeltaTime * Fight::FlashFade);
 	AKawaCharacter* Smith = Kawa();
 	if (!Smith)
 	{
@@ -258,6 +283,12 @@ TSharedRef<SWidget> UCombat::Build()
 	TWeakObjectPtr<UCombat> Self(this);
 	return SNew(SOverlay)
 		.Visibility_Lambda([Self] { return Self.IsValid() && Self->bShown && !Self->bHidden ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder).BorderImage(White)
+			.Visibility_Lambda([Self] { return Self.IsValid() && Self->bShakeAndFlash && Self->Flash > 0.f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			.BorderBackgroundColor_Lambda([Self] { return FSlateColor(FLinearColor(0.55f, 0.f, 0.f, Self.IsValid() ? Self->Flash : 0.f)); })
+		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(28, 0, 0, 96))
 		[
 			SNew(SBorder).BorderImage(White).BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.55f)).Padding(FMargin(12, 8))
