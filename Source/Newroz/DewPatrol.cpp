@@ -373,6 +373,7 @@ void UDewPatrols::OnWorldBeginPlay(UWorld& World)
 	if (Quests)
 	{
 		QuestHook = Quests->GorevBitti.AddUObject(this, &UDewPatrols::QuestDone);
+		ResetHook = Quests->StartedOver.AddUObject(this, &UDewPatrols::StartOver);
 	}
 	// Kawa is not in the world yet on this call; his starting place is the first place to be sent back to
 	World.GetTimerManager().SetTimer(Start, this, &UDewPatrols::Remember, 0.5f, false);
@@ -380,7 +381,27 @@ void UDewPatrols::OnWorldBeginPlay(UWorld& World)
 	{
 		return;
 	}
+	SetOut();
+}
 
+void UDewPatrols::StartOver()
+{
+	// The story begins again, and so does Dehak's watch: also after the last quest sent the dêws away
+	for (const TWeakObjectPtr<ADewGuard>& One : Watch)
+	{
+		if (One.IsValid())
+		{
+			One->Destroy();
+		}
+	}
+	Watch.Reset();
+	SetOut();
+	Remember();
+}
+
+void UDewPatrols::SetOut()
+{
+	UWorld& World = *GetWorld();
 	const TSharedPtr<FJsonObject> Plan = PlanData::Read(TEXT("harita.json"));
 	const TSharedPtr<FJsonObject>* Duty = nullptr;
 	if (!Plan || !Plan->TryGetObjectField(TEXT("devriye"), Duty))
@@ -463,6 +484,7 @@ void UDewPatrols::Deinitialize()
 	if (Quests)
 	{
 		Quests->GorevBitti.Remove(QuestHook);
+		Quests->StartedOver.Remove(ResetHook);
 	}
 	Super::Deinitialize();
 }

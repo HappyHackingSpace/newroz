@@ -113,6 +113,11 @@ private:
 	FVector SafePlace = FVector::ZeroVector;
 	FRotator SafeFacing = FRotator::ZeroRotator;
 	FDelegateHandle QuestHook;
+	FDelegateHandle ResetHook;
+
+	/** Posts the guards the plan names. */
+	void SetOut();
+	void StartOver();
 	FTimerHandle Dark;
 	FTimerHandle Start;
 	int32 Caught = 0;
