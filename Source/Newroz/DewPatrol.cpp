@@ -231,6 +231,8 @@ void ADewGuard::Tick(float DeltaSeconds)
 	AKawaCharacter* Kawa = Cast<AKawaCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Kawa || Points.IsEmpty() || (Patrols && Patrols->Busy()))
 	{
+		// Its swing plays on while it is held, so a blow kept for later would land with no swing to see
+		LandIn = -1.f;
 		return;
 	}
 	const FVector Here = GetActorLocation();
