@@ -13,7 +13,8 @@ class UInputMappingContext;
 /**
  * Demirci Kawa: üçüncü şahıs kamerayla oynanan karakter.
  * Yürür, koşar, zıplar, yuvarlanır, çekiçle vurur, halay çeker ve yakındaki şeylerle etkileşir.
- * Tuşlar kodda tanımlı; klavye/fare, oyun kolu ve telefondaki ekran joystickleri desteklenir.
+ * Klavye tuşları ayarlardan (UNewrozAyarlar) okunur ve menüden değiştirilebilir;
+ * oyun kolu ve telefondaki ekran joystickleri de desteklenir.
  */
 UCLASS()
 class NEWROZ_API AKawaCharacter : public AKitKarakter
@@ -43,6 +44,9 @@ public:
 	const FText& GetKonusma() const { return Konusma; }
 	bool KonusmaVar() const { return KonusmaSure > 0.f; }
 	bool HalayCekiyor() const { return DonguVar(); }
+
+	/** Ayarlarda tuşlar değişince tuş eşlemelerini baştan kurar. */
+	void TuslariYenile();
 
 protected:
 	virtual void BeginPlay() override;
@@ -74,6 +78,7 @@ private:
 	float KonusmaSure = 0.f;
 
 	void TuslariHazirla();
+	UInputMappingContext* EslemeleriKur();
 	void Yuru(const FInputActionValue& Deger);
 	void Bak(const FInputActionValue& Deger);
 	void KosmayaBasla();

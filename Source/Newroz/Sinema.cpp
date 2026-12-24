@@ -17,6 +17,7 @@
 #include "KawaCharacter.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "NewrozAyarlar.h"
 #include "NewrozHUD.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -391,7 +392,7 @@ TSharedRef<SWidget> USinema::PencereKur()
 		SNew(SBox).Visibility_Lambda(Gorunur)
 		[
 			SNew(STextBlock)
-			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 26))
+			.Font(FCoreStyle::GetDefaultFontStyle("Regular", FMath::RoundToInt32(26 * UNewrozAyarlar::AltyaziOlcegi())))
 			.Justification(ETextJustify::Center)
 			.WrapTextAt(1250.f)
 			.ShadowOffset(FVector2D(2, 2))
