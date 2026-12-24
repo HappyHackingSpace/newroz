@@ -8,10 +8,12 @@
 #include "Components/TextRenderComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "FotografModu.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GorevYoneticisi.h"
 #include "KawaCharacter.h"
+#include "NewrozHUD.h"
 #include "Kismet/GameplayStatics.h"
 #include "PlanData.h"
 #include "Sound/SoundBase.h"
@@ -551,7 +553,13 @@ void UDewPatrols::SendHome()
 		return;
 	}
 	Kawa->SetActorLocationAndRotation(SafePlace, SafeFacing, false, nullptr, ETeleportType::TeleportPhysics);
-	Kawa->TuslariAc(true);
+	// Photo mode holds his keys too while it is open, and gives them back itself when it closes
+	const APlayerController* Holder = Cast<APlayerController>(Kawa->GetController());
+	const ANewrozHUD* Hud = Holder ? Cast<ANewrozHUD>(Holder->GetHUD()) : nullptr;
+	if (!(Hud && Hud->GetFotografModu() && Hud->GetFotografModu()->Acik()))
+	{
+		Kawa->TuslariAc(true);
+	}
 	if (APlayerController* Player = Cast<APlayerController>(Kawa->GetController()))
 	{
 		Player->SetControlRotation(SafeFacing);
