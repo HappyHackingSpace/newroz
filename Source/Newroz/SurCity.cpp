@@ -145,7 +145,8 @@ namespace
 		{
 			// Two centimetres into the passage, so the wall never shares a face with the house behind it
 			P.Box(0.3, Clear, Depth, Mat::Basalt, S * (Gap / 2 + 0.13), 0, LZ);
-			P.Arches(Gap + 0.1, Clear, 0.4, Gap - 0.5, 2.6, 1, Mat::Limestone, 0, 0, LZ + S * (Depth / 2 - 0.2));
+			// Between the side walls, not through them: the arch's pale stone would flicker against their ends
+			P.Arches(Gap - 0.04, Clear, 0.4, Gap - 0.5, 2.6, 1, Mat::Limestone, 0, 0, LZ + S * (Depth / 2 - 0.2));
 			// Beam ends show under the room, as the timber floor they carry would
 			P.Box(Gap + 0.3, 0.16, 0.16, Mat::Wood, 0, Clear - 0.16, LZ + S * 0.9);
 		}
@@ -830,8 +831,8 @@ void ASurCity::Rebuild()
 				{
 					continue;
 				}
-				// At the lane end of the passage, flush with the shorter of the two fronts
-				Kabalti(Place(Edge + Right * (Gap / 2), Rot + (Row ? 0 : UE_PI)), Gap, FMath::Min(A->D, B->D) / 2 - 1.8);
+				// At the lane end of the passage, a hand behind the shorter of the two fronts so no face is shared with it
+				Kabalti(Place(Edge + Right * (Gap / 2), Rot + (Row ? 0 : UE_PI)), Gap, FMath::Min(A->D, B->D) / 2 - 1.85);
 				++Kabaltis;
 			}
 		}
@@ -929,21 +930,31 @@ void ASurCity::Rebuild()
 	}
 
 	// ================= FOUNTAINS =================
-	// Only where the plan already keeps houses away, so a fountain never moves one: two on the
-	// crossroads, one on the well square, and one inside each gate, off the road and off the wall
+	// After the houses, so a fountain never moves one: two on the crossroads, one on the well square,
+	// and one inside each gate, off the road, the wall, the monuments and the houses
 	TArray<TPair<FVector2D, FVector2D>> Fountains = {
 		{DortYol + FVector2D(9.2, -9.2), DortYol}, {DortYol + FVector2D(-9.2, 9.2), DortYol}, {Well + FVector2D(6, 5.5), Well}};
 	for (const int32 EdgeIndex : Plan.GateEdges)
 	{
+		// The plan is edited by hand in the editor; a gate on an edge that is not there builds nothing
+		if (!Plan.OuterWall.IsValidIndex(EdgeIndex))
+		{
+			continue;
+		}
 		const FVector2D& From = Plan.OuterWall[EdgeIndex];
 		const FVector2D& To = Plan.OuterWall[(EdgeIndex + 1) % Plan.OuterWall.Num()];
 		const FVector2D Mid = (From + To) / 2;
 		const FVector2D Along = (To - From).GetSafeNormal();
 		const FVector2D In = FVector2D(-Along.Y, Along.X) * (InPolygon(Mid + FVector2D(-Along.Y, Along.X) * 6, Plan.OuterWall) ? 1 : -1);
-		const FVector2D At = Mid + In * 7 + Along * 11;
-		if (InPolygon(At, Plan.OuterWall) && !NearRoad(At, 2))
+		// On whichever side of the gate has room: a monument or a house may already stand on the other
+		for (const int32 Side : {1, -1})
 		{
-			Fountains.Add({At, At + In});
+			const FVector2D At = Mid + In * 7 + Along * Side * 11;
+			if (InPolygon(At, Plan.OuterWall) && !NearRoad(At, 2) && Clear(At, 2) && !Filled(At))
+			{
+				Fountains.Add({At, At + In});
+				break;
+			}
 		}
 	}
 	for (const TPair<FVector2D, FVector2D>& F : Fountains)
