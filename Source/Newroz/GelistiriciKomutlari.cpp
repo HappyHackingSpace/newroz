@@ -5,8 +5,11 @@
 //   newroz.GoreveGit [sn]  Kawa'yı sıradaki görevin hedefine götürür
 //   newroz.GorevAtla [sn]  sıradaki görevi bitmiş sayar
 //   newroz.GorevSifirla    görevleri baştan başlatır (kaydı siler)
+//   newroz.Basarimlar      başarımları ve ilerlemeyi günlüğe yazar
+//   newroz.BasarimSifirla  başarımları ve gezilen yerleri siler
 #if !UE_BUILD_SHIPPING
 
+#include "Basarimlar.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -96,6 +99,30 @@ namespace
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Arg, UWorld* Dunya)
 	{
 		if (UGorevYoneticisi* G = Gorevler(Dunya)) G->Sifirla();
+	}));
+
+	UBasarimlar* Basarimlar(UWorld* Dunya)
+	{
+		return Dunya && Dunya->GetGameInstance() ? Dunya->GetGameInstance()->GetSubsystem<UBasarimlar>() : nullptr;
+	}
+
+	FAutoConsoleCommandWithWorld KomutBasarimlar(TEXT("newroz.Basarimlar"), TEXT("Başarımları ve ilerlemeyi günlüğe yazar"),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* Dunya)
+	{
+		const UBasarimlar* B = Basarimlar(Dunya);
+		if (!B) return;
+		for (const FBasarim& Satir : B->Hepsi())
+		{
+			int32 Var = 0, Gereken = 0;
+			B->Ilerleme(Satir, Var, Gereken);
+			UE_LOG(LogTemp, Display, TEXT("[%s] %s: %s (%d/%d)"), B->Kazanildi(Satir.Id) ? TEXT("x") : TEXT(" "), *Satir.Ad.ToString(), *Satir.Aciklama.ToString(), Var, Gereken);
+		}
+	}));
+
+	FAutoConsoleCommandWithWorld KomutBasarimSifirla(TEXT("newroz.BasarimSifirla"), TEXT("Başarımları ve gezilen yerleri siler"),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* Dunya)
+	{
+		if (UBasarimlar* B = Basarimlar(Dunya)) B->Sifirla();
 	}));
 }
 

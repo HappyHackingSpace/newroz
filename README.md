@@ -37,8 +37,12 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Çekiçle vur | Sol tık | X / □ | |
 | Etkileşim (konuş, kullan) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
-| Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
+| Görevler, başarımlar (sırayla açılır, sonra kapanır) | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
+
+### Başarımlar
+
+Sur İçi'ni gezerek, görevleri bitirerek, Newroz ateşini yakarak ve halay çekerek 10 başarım kazanılır. Gezilen yerler ve kazanılanlar `Saved/SaveGames/Basarimlar.sav` dosyasına kaydedilir. Liste `Source/Newroz/Basarimlar.cpp` içindeki `ListeyiKur()`'da; yeni bir gezme başarımı için yerin `Veri/hikaye.json`'daki kimliğini yazmak yeter.
 
 ### Fotoğraf modu
 

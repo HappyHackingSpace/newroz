@@ -148,6 +148,8 @@ void UGorevYoneticisi::Tamamla()
 	BildirimUstu = FText::Format(NSLOCTEXT("Gorev", "Bitti", "Görev tamamlandı · {0}/{1}"), SiraNo + 1, Satirlar.Num());
 	BildirimYazisi = Biten.BitisMesaji;
 	BildirimZamani = FPlatformTime::Seconds();
+	// Başarım listesi görev mesajını gizler; mesaj kaçmasın
+	if (BasarimListesiAcik()) AcikListe = EListe::Kapali;
 	SirayiBul();
 	Kaydet();
 	UE_LOG(LogGorev, Log, TEXT("Görev bitti: %s"), *Biten.Baslik.ToString());

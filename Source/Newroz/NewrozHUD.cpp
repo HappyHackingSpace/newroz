@@ -1,5 +1,6 @@
 #include "NewrozHUD.h"
 
+#include "Basarimlar.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -16,7 +17,7 @@ void ANewrozHUD::Yaz(const FString& Metin, float X, float Y, const FLinearColor&
 	FCanvasTextItem Oge(FVector2D(X, Y), FText::FromString(Metin), Yazi, Renk);
 	Oge.Scale = FVector2D(Olcek);
 	Oge.bCentreX = bOrtala;
-	Oge.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.8f));
+	Oge.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.8f * Renk.A));
 	Canvas->DrawItem(Oge);
 }
 
@@ -99,6 +100,7 @@ void ANewrozHUD::DrawHUD()
 #endif
 
 	GoreviCiz(Olcek);
+	BasarimiCiz(Olcek);
 }
 
 float ANewrozHUD::SatirYuksekligi(UFont* Yazi, float Olcek) const
@@ -136,7 +138,8 @@ TArray<FString> ANewrozHUD::Sar(const FString& Metin, UFont* Yazi, float Olcek, 
 void ANewrozHUD::GoreviCiz(float Olcek)
 {
 	const UGorevYoneticisi* Gorevler = GetGameInstance() ? GetGameInstance()->GetSubsystem<UGorevYoneticisi>() : nullptr;
-	if (!Gorevler || Gorevler->Sayi() == 0) return;
+	// Başarım listesi uzun: görev kutusu ve mesajıyla üst üste binmesin
+	if (!Gorevler || Gorevler->Sayi() == 0 || Gorevler->BasarimListesiAcik()) return;
 
 	const float G = Canvas->ClipX;
 	const float Y = Canvas->ClipY;
@@ -213,7 +216,7 @@ void ANewrozHUD::GoreviCiz(float Olcek)
 		Yaz(Alt, X + Ic, Satir, Altin, Kucuk, YaziOlcek, false);
 		Satir += YaziSatiri;
 	}
-	Yaz(TEXT("J: bütün görevler"), X + Ic, Satir, FLinearColor(1.f, 1.f, 1.f, 0.5f), Kucuk, YaziOlcek * 0.9f, false);
+	Yaz(TEXT("J: görevler ve başarımlar"), X + Ic, Satir, FLinearColor(1.f, 1.f, 1.f, 0.5f), Kucuk, YaziOlcek * 0.9f, false);
 
 	// Görev bitince ortada mesaj (6 sn, sonra 1 sn'de söner)
 	const double Yas = Gorevler->BildirimYasi();
@@ -325,7 +328,107 @@ void ANewrozHUD::GorevListesi(float Olcek)
 		if (bBitti) Yaz(TEXT("bitti"), X + Genislik - 70.f * Olcek, SY, Renk, Kucuk, SatirOlcek, false);
 		SY += Satir;
 	}
-	Yaz(TEXT("J: kapat"), G * 0.5f, Ust + Yukseklik - 40.f * Olcek, FLinearColor(1.f, 1.f, 1.f, 0.6f), Kucuk, 1.3f * Olcek, true);
+#if PLATFORM_ANDROID || PLATFORM_IOS
+	const TCHAR* Ipucu = TEXT("Dokun: başarımlar");
+#else
+	const TCHAR* Ipucu = TEXT("J: başarımlar");
+#endif
+	Yaz(Ipucu, G * 0.5f, Ust + Yukseklik - 40.f * Olcek, FLinearColor(1.f, 1.f, 1.f, 0.6f), Kucuk, 1.3f * Olcek, true);
+	// Listenin kendisine dokununca da geçilir
+	AddHitBox(FVector2D(X, Ust), FVector2D(Genislik, Yukseklik), TEXT("Gorevler"), true);
+}
+
+void ANewrozHUD::BasarimiCiz(float Olcek)
+{
+	UBasarimlar* Basarimlar = GetGameInstance() ? GetGameInstance()->GetSubsystem<UBasarimlar>() : nullptr;
+	const UGorevYoneticisi* Gorevler = GetGameInstance() ? GetGameInstance()->GetSubsystem<UGorevYoneticisi>() : nullptr;
+	// Liste açıkken bildirim bekler; dar ekranda üst üste binmesinler
+	if (Gorevler && Gorevler->BasarimListesiAcik())
+	{
+		BasarimListesi(Olcek);
+		return;
+	}
+	if (Gorevler && Gorevler->ListeAcik()) return;
+	const FBasarim* B = Basarimlar ? Basarimlar->Bildirim() : nullptr;
+	if (!B) return;
+
+	// Belirir, durur, son saniyede söner
+	const float Yas = Basarimlar->BildirimYasi();
+	const float Saydamlik = FMath::Clamp(FMath::Min(Yas / 0.3f, UBasarimlar::BildirimBoyu - Yas), 0.f, 1.f);
+	UFont* Kucuk = GEngine->GetSmallFont();
+	const FLinearColor Altin(1.f, 0.78f, 0.3f, Saydamlik);
+
+	// Sol üstte; ortadaki görev mesajına ve sağdaki görev kutusuna değmez. Üstünde tuşlar, saat (#155)
+	// ve telefonda düğmeler (#152, #157) için yer kalır
+	const float X = 20.f * Olcek;
+	const float Ust = 140.f * Olcek;
+	const float Ic = 14.f * Olcek;
+	const float Genislik = 400.f * Olcek;
+	const float AdOlcek = 1.6f * Olcek;
+	const float YaziOlcek = 1.3f * Olcek;
+	const float AdSatiri = SatirYuksekligi(Kucuk, AdOlcek);
+	const float YaziSatiri = SatirYuksekligi(Kucuk, YaziOlcek);
+	const TArray<FString> Aciklama = Sar(B->Aciklama.ToString(), Kucuk, YaziOlcek, Genislik - 2.f * Ic);
+	const float Yukseklik = 2.f * Ic + YaziSatiri + AdSatiri + Aciklama.Num() * YaziSatiri;
+	Kutu(X, Ust, Genislik, Yukseklik, FLinearColor(0.f, 0.f, 0.f, 0.55f * Saydamlik));
+	Kutu(X, Ust, 4.f * Olcek, Yukseklik, Altin);
+
+	float Satir = Ust + Ic;
+	Yaz(FString::Printf(TEXT("BAŞARIM  ·  %d/%d"), Basarimlar->KazanilanSayisi(), Basarimlar->Hepsi().Num()), X + Ic, Satir, Altin, Kucuk, YaziOlcek, false);
+	Satir += YaziSatiri;
+	Yaz(B->Ad.ToString(), X + Ic, Satir, FLinearColor(1.f, 1.f, 1.f, Saydamlik), Kucuk, AdOlcek, false);
+	Satir += AdSatiri;
+	for (const FString& S : Aciklama)
+	{
+		Yaz(S, X + Ic, Satir, FLinearColor(0.85f, 0.85f, 0.85f, Saydamlik), Kucuk, YaziOlcek, false);
+		Satir += YaziSatiri;
+	}
+	Basarimlar->BildirimCizildi(GetWorld()->GetDeltaSeconds());
+}
+
+void ANewrozHUD::BasarimListesi(float Olcek)
+{
+	const UBasarimlar* Basarimlar = GetGameInstance()->GetSubsystem<UBasarimlar>();
+	if (!Basarimlar) return;
+	const float G = Canvas->ClipX;
+	const float Y = Canvas->ClipY;
+	UFont* Kucuk = GEngine->GetSmallFont();
+	const FLinearColor Altin(1.f, 0.78f, 0.3f);
+
+	const float Genislik = 760.f * Olcek;
+	const float AdOlcek = 1.45f * Olcek;
+	const float YaziOlcek = 1.2f * Olcek;
+	const float AdSatiri = SatirYuksekligi(Kucuk, AdOlcek);
+	const float Satir = AdSatiri + SatirYuksekligi(Kucuk, YaziOlcek) + 14.f * Olcek;
+	const float Yukseklik = 130.f * Olcek + Basarimlar->Hepsi().Num() * Satir;
+	const float X = (G - Genislik) * 0.5f;
+	const float Ust = (Y - Yukseklik) * 0.5f;
+	Kutu(X, Ust, Genislik, Yukseklik, FLinearColor(0.f, 0.f, 0.f, 0.85f));
+	Kutu(X, Ust, Genislik, 4.f * Olcek, Altin);
+	Yaz(FString::Printf(TEXT("BAŞARIMLAR  %d/%d"), Basarimlar->KazanilanSayisi(), Basarimlar->Hepsi().Num()), G * 0.5f, Ust + 20.f * Olcek, Altin, Kucuk, 1.8f * Olcek, true);
+
+	float SY = Ust + 70.f * Olcek;
+	for (const FBasarim& B : Basarimlar->Hepsi())
+	{
+		const bool bKazanildi = Basarimlar->Kazanildi(B.Id);
+		int32 Var = 0, Gereken = 0;
+		Basarimlar->Ilerleme(B, Var, Gereken);
+		const FLinearColor Renk = bKazanildi ? Altin : FLinearColor(1.f, 1.f, 1.f, 0.7f);
+		const FString Durum = bKazanildi ? FString(TEXT("kazanıldı")) : FString::Printf(TEXT("%d/%d"), Var, Gereken);
+		float W = 0.f, H = 0.f;
+		Canvas->TextSize(Kucuk, Durum, W, H, AdOlcek, AdOlcek);
+		Yaz(B.Ad.ToString(), X + 24.f * Olcek, SY, Renk, Kucuk, AdOlcek, false);
+		Yaz(Durum, X + Genislik - 24.f * Olcek - W, SY, Renk, Kucuk, AdOlcek, false);
+		Yaz(B.Aciklama.ToString(), X + 24.f * Olcek, SY + AdSatiri, FLinearColor(1.f, 1.f, 1.f, 0.55f), Kucuk, YaziOlcek, false);
+		SY += Satir;
+	}
+#if PLATFORM_ANDROID || PLATFORM_IOS
+	const TCHAR* Ipucu = TEXT("Dokun: kapat");
+#else
+	const TCHAR* Ipucu = TEXT("J: kapat");
+#endif
+	Yaz(Ipucu, G * 0.5f, Ust + Yukseklik - 40.f * Olcek, FLinearColor(1.f, 1.f, 1.f, 0.6f), Kucuk, 1.3f * Olcek, true);
+	AddHitBox(FVector2D(X, Ust), FVector2D(Genislik, Yukseklik), TEXT("Gorevler"), true);
 }
 
 void ANewrozHUD::NotifyHitBoxClick(FName BoxName)

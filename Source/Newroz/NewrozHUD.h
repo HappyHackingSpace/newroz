@@ -41,4 +41,8 @@ private:
 	void GoreviCiz(float Olcek);
 	void HedefIsareti(const FVector& Yer, const FString& Ad, float Olcek);
 	void GorevListesi(float Olcek);
+	/** Kazanılan başarım, sol üstte birkaç saniye. */
+	void BasarimiCiz(float Olcek);
+	/** Bütün başarımlar ve ne kadarının tamamlandığı. */
+	void BasarimListesi(float Olcek);
 };

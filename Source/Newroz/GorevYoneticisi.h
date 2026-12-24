@@ -52,9 +52,10 @@ public:
 	/** Baştan başlat (kaydı da siler). */
 	void Sifirla();
 
-	/** Görev listesi (J / dokunmatikte görev kutusuna dokun). */
-	void ListeyiAcKapat() { bListe = !bListe; }
-	bool ListeAcik() const { return bListe; }
+	/** Ortadaki liste (J / dokunmatikte görev kutusuna dokun): görevler → başarımlar → kapalı. */
+	void ListeyiAcKapat() { AcikListe = AcikListe == EListe::Kapali ? EListe::Gorevler : AcikListe == EListe::Gorevler ? EListe::Basarimlar : EListe::Kapali; }
+	bool ListeAcik() const { return AcikListe == EListe::Gorevler; }
+	bool BasarimListesiAcik() const { return AcikListe == EListe::Basarimlar; }
 
 	/** Son biten görevin mesajı ve üzerinden geçen gerçek süre (sn). */
 	const FText& Bildirim() const { return BildirimYazisi; }
@@ -75,7 +76,8 @@ private:
 	int32 SiraNo = 0;
 
 	TWeakObjectPtr<AGorevHedefi> Hedef;
-	bool bListe = false;
+	enum class EListe : uint8 { Kapali, Gorevler, Basarimlar };
+	EListe AcikListe = EListe::Kapali;
 
 	FText BildirimYazisi;
 	FText BildirimUstu;

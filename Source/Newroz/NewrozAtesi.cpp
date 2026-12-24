@@ -1,5 +1,6 @@
 #include "NewrozAtesi.h"
 
+#include "Basarimlar.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -307,5 +308,6 @@ void ANewrozAtesi::Etkiles(AKawaCharacter* Kawa)
 		return;
 	}
 	Yak();
+	if (UBasarimlar* Basarimlar = GetGameInstance() ? GetGameInstance()->GetSubsystem<UBasarimlar>() : nullptr) Basarimlar->AtesYakildi();
 	if (Kawa) Kawa->Soyle(FText::FromString(TEXT("Kawa")), FText::FromString(TEXT("Newroz pîroz be! (Newroz kutlu olsun!)")), 6.f);
 }
