@@ -21,6 +21,8 @@ namespace SurPart
 	inline const FName Pyramid("Pyramid");
 	inline const FName Dome("Dome");
 	inline const FName Gable("Gable");
+	/** Tree crown: a ball roughened by noise, its origin at its centre. */
+	inline const FName Crown("Crown");
 
 	/** Height of the arch head over its width. */
 	constexpr double ArchRise = 0.625;
@@ -132,6 +134,8 @@ struct NEWROZ_API FSurPlace
 	void Gable(double Span, double H, double Length, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
 	/** Ellipsoid centred on LY. */
 	void Ball(double W, double H, double D, FName Material, double LX, double LY, double LZ) const;
+	/** Tree crown centred on LY. */
+	void Crown(double W, double H, double D, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
 	/**
 	 * Wall pierced by Count pointed arches, centred on LX/LZ, standing on LY and running
 	 * along local X (turned by Ry). Each opening is ArchW wide and ArchH high.

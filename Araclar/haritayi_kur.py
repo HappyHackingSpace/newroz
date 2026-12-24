@@ -199,7 +199,7 @@ plan.set_editor_property("places", {ad: unreal.Vector2D(p["x"], p["z"]) for ad, 
 kit = unreal.SurKitSettings()
 parts = {"Cube": KUP, "Cylinder": SILINDIR, "Cone": unreal.load_asset("/Engine/BasicShapes/Cone.Cone"),
          "Sphere": unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")}
-parts.update({name: unreal.load_asset(f"/Game/Modeller/Kit/SM_{name}") for name in ("ArchHead", "Pyramid", "Dome", "Gable")})
+parts.update({name: unreal.load_asset(f"/Game/Modeller/Kit/SM_{name}") for name in ("ArchHead", "Pyramid", "Dome", "Gable", "Crown")})
 kit.set_editor_property("parts", parts)
 # Every surface build_kit.py made, by the name the builders ask for
 surfaces = unreal.EditorAssetLibrary.list_assets("/Game/Malzemeler", recursive=False)
