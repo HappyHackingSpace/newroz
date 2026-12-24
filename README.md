@@ -38,7 +38,10 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Etkileşim (konuş, kullan) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
 | Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
+| Harita, hızlı seyahat | `M` | Yön tuşu sağ | Sol üstteki **Harita** düğmesi |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
+
+Dört ana kapı ve İçkale Kapısı, yürüyerek gidilince hızlı seyahat noktası olarak açılır (kaydedilir). Haritada açık bir kapıyı seçip `E` ile (ya da tıklayarak) oraya gidilir; gidilmemiş kapılar kilitli görünür.
 
 ### Fotoğraf modu
 
