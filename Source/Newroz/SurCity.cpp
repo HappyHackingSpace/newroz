@@ -789,9 +789,10 @@ void ASurCity::Rebuild()
 			{
 				HP.Box(W + 0.08, 0.3, D + 0.08, Mat::Limestone, 0, H - 0.75, 0);
 			}
-			HP.Box(1.2, 2.2, 0.12, Mat::Wood, W * 0.2, 0, D / 2 + 0.02);
-			HP.Box(1.7, 0.28, 0.2, Mat::Limestone, W * 0.2, 2.2, D / 2 + 0.02);
-			DoorIron(HP, 1.2, W * 0.2, 0, D / 2 + 0.02, 1);
+			// Proud of the plinth: at the same depth the two flicker along the bottom of the door
+			HP.Box(1.2, 2.2, 0.12, Mat::Wood, W * 0.2, 0, D / 2 + 0.05);
+			HP.Box(1.7, 0.28, 0.2, Mat::Limestone, W * 0.2, 2.2, D / 2 + 0.05);
+			DoorIron(HP, 1.2, W * 0.2, 0, D / 2 + 0.05, 1);
 			Rand();
 			HP.Box(0.8, 1.0, 0.12, Mat::Window, -W * 0.25, H * 0.5, D / 2 + 0.02);
 			HP.Box(1.1, 0.14, 0.22, Mat::Limestone, -W * 0.25, H * 0.5 - 0.14, D / 2 + 0.02);
