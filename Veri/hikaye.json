@@ -666,7 +666,19 @@
    "metin": [
     "Bakırcılar Çarşısı’ndaki demirhanede Demirci Kawa örse her çekiç indirdiğinde öfkesi biraz daha büyüyordu. Oğullarının çoğunu Dehak’ın yılanlarına kurban vermişti.",
     "Yanındaki Deri Ustası ise direnişin sembolü olacak deri önlüğü hazırlıyordu."
-   ]
+   ],
+   "geriDonus": {
+    "baslik": "Kawa’nın Oğulları",
+    "uyarlama": true,
+    "metin": [
+     "Kawa’nın evi bir zamanlar kalabalıktı. Oğulları ocağın başında büyüdü.",
+     "Çoğu birer birer İçkale’ye götürüldü. Elinde kalan oğlu “Bir gün o çekiç benim olacak,” derdi.",
+     "Bir sabah Dêw’ler çarşıya geldi. Yılanlar yine aç uyanmıştı.",
+     "Kawa önlerine geçti. Demiri büken kolları o gün yetmedi.",
+     "Oğlunun arkasından bağırdı. Çarşıda kimse başını kaldıramadı.",
+     "O günden sonra ocağı hiç söndürmedi. Çekici her indirdiğinde aynı sözü verdi: Bu son olacak."
+    ]
+   }
   },
   {
    "sira": 4,
