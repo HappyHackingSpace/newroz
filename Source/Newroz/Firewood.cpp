@@ -104,11 +104,14 @@ void UFirewood::OnWorldBeginPlay(UWorld& World)
 	double Water = -15.5;
 	Plan->TryGetNumberField(TEXT("suSeviyesi"), Water);
 
+	// Wood already carried came from these same piles, so a restart does not grow the gardens' supply
+	const UInventory* Bag = World.GetGameInstance() ? World.GetGameInstance()->GetSubsystem<UInventory>() : nullptr;
+	const int32 Left = Piles - FMath::Min(Piles, Bag ? Bag->Count(Item) : 0);
 	const FVector Middle = PlanData::Point(**Gardens, 0.0);
 	FRandomStream Random(Woodland::Seed);
 	TArray<FVector> Taken;
 	// A fixed number of tries, so a map with no ground there ends with fewer piles instead of hanging
-	for (int32 Try = 0; Try < 200 && Placed < Piles; ++Try)
+	for (int32 Try = 0; Try < 200 && Placed < Left; ++Try)
 	{
 		const double Angle = Random.FRandRange(0.f, 2.f * UE_PI);
 		const double Far = Random.FRandRange(Woodland::Nearest, Woodland::Farthest) * 100.0;
