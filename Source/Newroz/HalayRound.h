@@ -7,6 +7,7 @@
 class AActor;
 class AKawaCharacter;
 class ANewrozAtesi;
+class APlayerController;
 class SWidget;
 class USoundBase;
 
@@ -58,6 +59,8 @@ private:
 	TSharedPtr<SWidget> Widget;
 	TWeakObjectPtr<AKawaCharacter> Dancer;
 	TWeakObjectPtr<ANewrozAtesi> Fire;
+	/** Whose walking the round holds still, so it is given back to the same player. */
+	TWeakObjectPtr<APlayerController> Held;
 	/** Everyone whose pace the round changed, to give it back at the end. */
 	TArray<TWeakObjectPtr<AActor>> Paced;
 	/** People the joy brought in from beyond the fire's own call. */

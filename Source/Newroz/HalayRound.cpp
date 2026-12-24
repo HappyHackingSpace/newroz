@@ -29,6 +29,8 @@ namespace Govend
 	constexpr double FireReach = 3000.0;
 	// The fire calls people itself up to its own radius; joy reaches from there to this far (cm)
 	constexpr double FarCall = 9000.0;
+	// The fire gathers only people on its own level, so the tower's fire leaves the street below alone (cm)
+	constexpr double SameLevel = 400.0;
 	constexpr float StartJoy = 0.3f;
 	constexpr float PerfectJoy = 0.06f;
 	constexpr float GoodJoy = 0.035f;
@@ -119,6 +121,12 @@ void UHalayRound::Begin(AKawaCharacter& Kawa, ANewrozAtesi& At)
 	Run = 0;
 	Marks.Reset();
 	Called.Reset();
+	// The arrow keys that take the steps also walk Kawa, and a walking Kawa has left the dance
+	if (APlayerController* Player = Cast<APlayerController>(Kawa.GetController()))
+	{
+		Player->SetIgnoreMoveInput(true);
+		Held = Player;
+	}
 	UE_LOG(LogHalay, Log, TEXT("The halay round begins"));
 }
 
@@ -129,6 +137,11 @@ void UHalayRound::End()
 		return;
 	}
 	bDancing = false;
+	if (Held.IsValid())
+	{
+		Held->SetIgnoreMoveInput(false);
+	}
+	Held.Reset();
 	for (const TWeakObjectPtr<AActor>& One : Paced)
 	{
 		if (One.IsValid())
@@ -142,6 +155,8 @@ void UHalayRound::End()
 	{
 		if (AHalkKarakteri* Person = Cast<AHalkKarakteri>(One.Get()))
 		{
+			// Leaving only works from the dance itself, so one still on the way is stood in it first
+			Person->HalayaKatil(true, nullptr);
 			Person->HalayaKatil(false, nullptr);
 		}
 	}
@@ -178,16 +193,25 @@ void UHalayRound::SetPace()
 {
 	const float Pace = FMath::Lerp(Govend::SlowPace, Govend::FastPace, Mood);
 	const FVector Middle = Fire->GetActorLocation();
-	Paced.RemoveAll([](const TWeakObjectPtr<AActor>& One) { return !One.IsValid(); });
+	TArray<TWeakObjectPtr<AActor>> Ring;
 	for (TActorIterator<AHalkKarakteri> It(GetWorld()); It; ++It)
 	{
-		const bool bNear = FVector::Dist2D(It->GetActorLocation(), Middle) < Fire->CagirmaYaricapi;
-		if (bNear || Called.Contains(*It))
+		// The same ground the fire itself gathers from: its radius, and its own level
+		const FVector Away = It->GetActorLocation() - Middle;
+		if ((Away.Size2D() < Fire->CagirmaYaricapi && FMath::Abs(Away.Z) < Govend::SameLevel) || Called.Contains(*It))
 		{
-			Paced.AddUnique(*It);
+			Ring.Add(*It);
 		}
 	}
-	Paced.AddUnique(Dancer.Get());
+	Ring.Add(Dancer.Get());
+	for (const TWeakObjectPtr<AActor>& One : Paced)
+	{
+		if (One.IsValid() && !Ring.Contains(One))
+		{
+			One->CustomTimeDilation = 1.f;
+		}
+	}
+	Paced = MoveTemp(Ring);
 	for (const TWeakObjectPtr<AActor>& One : Paced)
 	{
 		One->CustomTimeDilation = Pace;
@@ -202,7 +226,7 @@ void UHalayRound::CallMore()
 	for (TActorIterator<AHalkKarakteri> It(GetWorld()); It; ++It)
 	{
 		const FVector Away = It->GetActorLocation() - Middle;
-		if (Called.Contains(*It) || Away.Size2D() <= Fire->CagirmaYaricapi || Away.Size2D() > Reach || FMath::Abs(Away.Z) > 400.0)
+		if (Called.Contains(*It) || Away.Size2D() <= Fire->CagirmaYaricapi || Away.Size2D() > Reach || FMath::Abs(Away.Z) >= Govend::SameLevel)
 		{
 			continue;
 		}
@@ -228,7 +252,8 @@ void UHalayRound::Tick(float DeltaTime)
 		}
 		return;
 	}
-	if (!Kawa || Kawa != Dancer || !Kawa->HalayCekiyor() || !Fire.IsValid() || !Fire->bYanik)
+	if (!Kawa || Kawa != Dancer || !Kawa->HalayCekiyor() || !Fire.IsValid() || !Fire->bYanik
+		|| FVector::Dist(Kawa->GetActorLocation(), Fire->GetActorLocation()) >= Govend::FireReach)
 	{
 		End();
 		return;
