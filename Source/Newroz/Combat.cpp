@@ -91,6 +91,7 @@ AKawaCharacter* UCombat::Kawa() const
 void UCombat::Press()
 {
 	HeldFor = 0.f;
+	UpTicks = 0;
 }
 
 void UCombat::Release()
@@ -246,7 +247,10 @@ void UCombat::Tick(float DeltaTime)
 	{
 		// His keys can be switched off under a held button (photo mode, the anvil, a catch): then no release ever comes
 		const bool bStillDown = Player && (Player->IsInputKeyDown(EKeys::LeftMouseButton) || Player->IsInputKeyDown(EKeys::Gamepad_FaceButton_Left));
-		HeldFor = bStillDown ? HeldFor + DeltaTime : -1.f;
+		// A press and its release in one frame: the button already reads up here, and the release only arrives
+		// next frame. One tick of patience, or the quickest clicks would never swing.
+		UpTicks = bStillDown ? 0 : UpTicks + 1;
+		HeldFor = UpTicks > 1 ? -1.f : HeldFor + DeltaTime;
 		if (HeldFor >= HeavyHold)
 		{
 			HeldFor = -1.f;

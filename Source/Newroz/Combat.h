@@ -76,6 +76,8 @@ private:
 	float Shake = 0.f;
 	/** Real seconds the world still stands nearly still after the hammer lands, and how red the screen is from a blow taken (0 to 1). */
 	float Freeze = 0.f;
+	/** Ticks in a row the strike button has been seen up while a press is still open. */
+	int32 UpTicks = 0;
 	float Flash = 0.f;
 	FVector ArmRest = FVector::ZeroVector;
 	bool bArmKnown = false;
