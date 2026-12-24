@@ -25,7 +25,9 @@ CACHE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.pro
 MAPS = {"Diffuse": "diff", "nor_dx": "nor", "arm": "arm"}
 
 # The terrain blends these two sets: open ground, and the paving inside the walls
-TERRAIN = {"Ground": "cobblestone_02", "Paving": "cobblestone_floor_08"}
+TERRAIN = {"Ground": "sparse_grass", "Paving": "cobblestone_floor_08"}
+# Only the brightness of the ground texture is used, under a tint. The set is a dark one: this brings its average to mid grey.
+GROUND_GAIN = 3.6
 
 # Diyarbakir basalt is close to black and its limestone bands are bright: the contrast the walls are known for.
 # Surface: (Poly Haven set, linear tint, saturation, tile size in metres, normal strength, macro variation)
@@ -127,16 +129,16 @@ float rock = saturate((0.85 - N.z) * 4);
 """
 
 TERRAIN_COLOR = TERRAIN_BLEND + """
-float3 ground = Ground.Sample(GroundSampler, uv).rgb;
+float3 ground = Ground.Sample(GroundSampler, uv).rgb * GAIN;
 // A much larger, blurred sample of the same texture breaks up the repeat over open country.
-// A small mip keeps it to soft patches: at full sharpness the stones show as boulders from the air.
-float macro = dot(Ground.SampleLevel(GroundSampler, uv / 23, 5).rgb, 1.0 / 3) * 2;
+// A small mip keeps it to soft patches: at full sharpness its clumps show as boulders from the air.
+float macro = dot(Ground.SampleLevel(GroundSampler, uv / 23, 5).rgb, 1.0 / 3) * GAIN * 2;
 float3 tint = lerp(lerp(Earth, Grass, grass), Rock, rock);
 float3 open = dot(ground, 1.0 / 3) * tint * lerp(1, macro, 0.6) * 2;
 // The avenues are laid in larger, darker basalt setts than the lanes
 float3 stone = lerp(Paving.Sample(PavingSampler, uv * 2).rgb, Paving.Sample(PavingSampler, uv).rgb * 0.5, avenue) * Stone;
 return lerp(open, stone, paving);
-"""
+""".replace("GAIN", str(GROUND_GAIN))
 
 # The normal maps are stored as plain data (see texture()), so they are unpacked here
 TERRAIN_NORMAL = TERRAIN_BLEND + """
