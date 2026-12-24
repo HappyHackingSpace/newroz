@@ -116,6 +116,11 @@ void UCombat::Strike(bool bHard)
 	{
 		return;
 	}
+	// The hammer stays down in a mosque or a church, as the dêws' swords do
+	if (const UDewPatrols* Patrols = GetWorld()->GetSubsystem<UDewPatrols>(); Patrols && Patrols->Sheltered(Smith->GetActorLocation()))
+	{
+		return;
+	}
 	float Rate = 1.1f;
 	if (bHard)
 	{
