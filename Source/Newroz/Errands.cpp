@@ -18,6 +18,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "NewrozHUD.h"
 #include "PlanData.h"
+#include "Senlik.h"
 #include "Styling/CoreStyle.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Widgets/Layout/SBorder.h"
@@ -207,6 +208,11 @@ void UErrands::Offer(AKawaCharacter& Kawa)
 	double Best = AskWithin;
 	for (TActorIterator<AHalkKarakteri> It(GetWorld()); It; ++It)
 	{
+		// Şenliğe gelenler iş vermez, şenlik bitince gidiyorlar
+		if (It->IsA<ASenlikKisisi>())
+		{
+			continue;
+		}
 		const double Away = FVector::Dist2D(It->GetActorLocation(), Kawa.GetActorLocation());
 		if (Away < AskWithin && *It == LastAsker.Get())
 		{
@@ -270,6 +276,7 @@ void UErrands::Offer(AKawaCharacter& Kawa)
 	Sign->SetupAttachment(Nearest->GetRootComponent());
 	Sign->SetRelativeLocation(FVector(0.f, 0.f, 104.f));
 	Sign->SetHorizontalAlignment(EHTA_Center);
+	Sign->SetText(FText::FromString(TEXT("!")));
 	Sign->SetWorldSize(64.f);
 	Sign->SetTextRenderColor(Errand::MarkColour);
 	Sign->SetCollisionEnabled(ECollisionEnabled::NoCollision);

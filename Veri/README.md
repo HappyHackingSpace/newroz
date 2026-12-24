@@ -6,6 +6,7 @@ Bu klasördeki dosyalar Three.js web sürümünün (`web-son-surum` etiketi) kod
 | --- | --- |
 | `harita.json` | Dış sur köşeleri, büyük burçlar, dört kapı, İçkale suru ve kapısı, Amida Höyük, caddeler, önemli yapıların konumları, Dicle'nin yolu, köprü, su seviyesi, dêw devriye yolları (#12) |
 | `hikaye.json` | 37 önemli yer, 7 görev, karakterler ve 8 bölümün metinleri |
+| `senlik.json` | Newroz şenliğindeki yemek tezgâhları |
 | `arazi_1009.r16` | Arazi yükseklik haritası (16 bit RAW, 1009×1009, 2 m aralık, merkez 0,0) |
 | `arazi.json` | Yükseklik haritasının ölçüleri ve Unreal'a aktarma değerleri |
 | `isimler.json` | 73 Kurmancî ad (37 kadın, 36 erkek) ve anlamları; karakter oluşturma ve ad önerici (#93) için. Listeyi Bawer hazırladı (#130). |
