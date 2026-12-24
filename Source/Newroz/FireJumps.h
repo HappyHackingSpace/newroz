@@ -44,6 +44,8 @@ private:
 	TWeakObjectPtr<ANewrozAtesi> Over;
 	FVector TookOff = FVector::ZeroVector;
 	bool bInAir = false;
+	/** In the air because the fire threw him: that flight is not a jump. */
+	bool bThrown = false;
 	int32 Run = 0;
 	int32 Top = 0;
 	int32 Burns = 0;

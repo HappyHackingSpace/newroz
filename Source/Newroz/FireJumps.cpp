@@ -195,6 +195,13 @@ void UFireJumps::Tick(float DeltaTime)
 
 void UFireJumps::Landed(AKawaCharacter& Kawa)
 {
+	if (bThrown)
+	{
+		// He starts that flight inside the fire and comes down beyond it, which would read as a clean jump
+		bThrown = false;
+		Over.Reset();
+		return;
+	}
 	const FVector Here = Kawa.GetActorLocation();
 	for (const TWeakObjectPtr<ANewrozAtesi>& Fire : Fires)
 	{
@@ -215,7 +222,7 @@ void UFireJumps::Landed(AKawaCharacter& Kawa)
 		}
 		Run = 0;
 		++Burns;
-		// Launched: in the air again, but not a jump of his own
+		bThrown = true;
 		Over.Reset();
 		Say(FText::FromString(TEXT("Ateş yaktı!")));
 		return;
