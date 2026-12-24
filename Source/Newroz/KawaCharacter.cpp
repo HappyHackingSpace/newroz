@@ -14,6 +14,7 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "NewrozAyarlar.h"
 
 AKawaCharacter::AKawaCharacter()
 {
@@ -75,52 +76,80 @@ void AKawaCharacter::TuslariHazirla()
 	EtkilesimEylemi = Eylem(TEXT("Etkilesim"), EInputActionValueType::Boolean);
 	GorevEylemi = Eylem(TEXT("Gorev"), EInputActionValueType::Boolean);
 
-	Tuslar = NewObject<UInputMappingContext>(this, TEXT("KawaTuslari"));
+	Tuslar = EslemeleriKur();
+}
 
-	// Yürüme: X = sağ/sol, Y = ileri/geri. W ve S'nin tek eksenli değeri Y'ye çevrilir.
-	auto Ekle = [this](const FKey& Tus, bool bYEkseni, bool bTers)
+UInputMappingContext* AKawaCharacter::EslemeleriKur()
+{
+	UInputMappingContext* Esleme = NewObject<UInputMappingContext>(this);
+	const UNewrozAyarlar* Ayarlar = UNewrozAyarlar::Get();
+	auto Tus = [Ayarlar](ETusEylemi E) { return Ayarlar ? Ayarlar->Tus(E) : UNewrozAyarlar::VarsayilanTus(E); };
+
+	// Yürüme: X = sağ/sol, Y = ileri/geri. İleri ve geri tuşlarının tek eksenli değeri Y'ye çevrilir.
+	auto Ekle = [this, Esleme](const FKey& Anahtar, bool bYEkseni, bool bTers)
 	{
-		FEnhancedActionKeyMapping& Baglanti = Tuslar->MapKey(YurumeEylemi, Tus);
-		if (bYEkseni) Baglanti.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Tuslar));
-		if (bTers) Baglanti.Modifiers.Add(NewObject<UInputModifierNegate>(Tuslar));
+		FEnhancedActionKeyMapping& Baglanti = Esleme->MapKey(YurumeEylemi, Anahtar);
+		if (bYEkseni) Baglanti.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Esleme));
+		if (bTers) Baglanti.Modifiers.Add(NewObject<UInputModifierNegate>(Esleme));
 	};
-	Ekle(EKeys::W, true, false);
+	Ekle(Tus(ETusEylemi::Ileri), true, false);
+	Ekle(Tus(ETusEylemi::Geri), true, true);
+	Ekle(Tus(ETusEylemi::Sag), false, false);
+	Ekle(Tus(ETusEylemi::Sol), false, true);
+	// Ok tuşları her zaman yürür (atanamaz)
 	Ekle(EKeys::Up, true, false);
-	Ekle(EKeys::S, true, true);
 	Ekle(EKeys::Down, true, true);
-	Ekle(EKeys::D, false, false);
 	Ekle(EKeys::Right, false, false);
-	Ekle(EKeys::A, false, true);
 	Ekle(EKeys::Left, false, true);
 
-	Tuslar->MapKey(BakmaEylemi, EKeys::Mouse2D);
-	Tuslar->MapKey(ZiplamaEylemi, EKeys::SpaceBar);
-	Tuslar->MapKey(KosmaEylemi, EKeys::LeftShift);
-	Tuslar->MapKey(YuvarlanmaEylemi, EKeys::Q);
-	Tuslar->MapKey(VurusEylemi, EKeys::LeftMouseButton);
-	Tuslar->MapKey(HalayEylemi, EKeys::H);
-	Tuslar->MapKey(EtkilesimEylemi, EKeys::E);
-	Tuslar->MapKey(GorevEylemi, EKeys::J);
+	Esleme->MapKey(BakmaEylemi, EKeys::Mouse2D);
+	Esleme->MapKey(ZiplamaEylemi, Tus(ETusEylemi::Zipla));
+	Esleme->MapKey(KosmaEylemi, Tus(ETusEylemi::Kos));
+	Esleme->MapKey(YuvarlanmaEylemi, Tus(ETusEylemi::Yuvarlan));
+	Esleme->MapKey(VurusEylemi, Tus(ETusEylemi::Vur));
+	Esleme->MapKey(HalayEylemi, Tus(ETusEylemi::Halay));
+	Esleme->MapKey(EtkilesimEylemi, Tus(ETusEylemi::Etkilesim));
+	// Görev listesi sabit tuşta (J); ayarlardan atanamaz
+	Esleme->MapKey(GorevEylemi, EKeys::J);
 
 	// Oyun kolu ve telefon: ekrandaki sanal joystickler oyun kolu çubukları gibi davranır
 	// (Config/DefaultInput.ini → DefaultTouchInterface). Sol çubuk yürür, sağ çubuk bakar.
-	FEnhancedActionKeyMapping& SolCubukY = Tuslar->MapKey(YurumeEylemi, EKeys::Gamepad_LeftY);
-	SolCubukY.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Tuslar));
-	Tuslar->MapKey(YurumeEylemi, EKeys::Gamepad_LeftX);
-	UInputModifierScalar* BakisHizi = NewObject<UInputModifierScalar>(Tuslar);
+	FEnhancedActionKeyMapping& SolCubukY = Esleme->MapKey(YurumeEylemi, EKeys::Gamepad_LeftY);
+	SolCubukY.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Esleme));
+	Esleme->MapKey(YurumeEylemi, EKeys::Gamepad_LeftX);
+	UInputModifierScalar* BakisHizi = NewObject<UInputModifierScalar>(Esleme);
 	BakisHizi->Scalar = FVector(2.5, -2.5, 1.0);
-	FEnhancedActionKeyMapping& SagCubukX = Tuslar->MapKey(BakmaEylemi, EKeys::Gamepad_RightX);
+	FEnhancedActionKeyMapping& SagCubukX = Esleme->MapKey(BakmaEylemi, EKeys::Gamepad_RightX);
 	SagCubukX.Modifiers.Add(BakisHizi);
-	FEnhancedActionKeyMapping& SagCubukY = Tuslar->MapKey(BakmaEylemi, EKeys::Gamepad_RightY);
-	SagCubukY.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Tuslar));
+	FEnhancedActionKeyMapping& SagCubukY = Esleme->MapKey(BakmaEylemi, EKeys::Gamepad_RightY);
+	SagCubukY.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Esleme));
 	SagCubukY.Modifiers.Add(BakisHizi);
-	Tuslar->MapKey(ZiplamaEylemi, EKeys::Gamepad_FaceButton_Bottom);
-	Tuslar->MapKey(KosmaEylemi, EKeys::Gamepad_LeftThumbstick);
-	Tuslar->MapKey(YuvarlanmaEylemi, EKeys::Gamepad_FaceButton_Right);
-	Tuslar->MapKey(VurusEylemi, EKeys::Gamepad_FaceButton_Left);
-	Tuslar->MapKey(EtkilesimEylemi, EKeys::Gamepad_FaceButton_Top);
-	Tuslar->MapKey(HalayEylemi, EKeys::Gamepad_DPad_Up);
-	Tuslar->MapKey(GorevEylemi, EKeys::Gamepad_DPad_Down);
+	Esleme->MapKey(ZiplamaEylemi, EKeys::Gamepad_FaceButton_Bottom);
+	Esleme->MapKey(KosmaEylemi, EKeys::Gamepad_LeftThumbstick);
+	Esleme->MapKey(YuvarlanmaEylemi, EKeys::Gamepad_FaceButton_Right);
+	Esleme->MapKey(VurusEylemi, EKeys::Gamepad_FaceButton_Left);
+	Esleme->MapKey(EtkilesimEylemi, EKeys::Gamepad_FaceButton_Top);
+	Esleme->MapKey(HalayEylemi, EKeys::Gamepad_DPad_Up);
+	Esleme->MapKey(GorevEylemi, EKeys::Gamepad_DPad_Down);
+	return Esleme;
+}
+
+void AKawaCharacter::TuslariYenile()
+{
+	TuslariHazirla();
+	const APlayerController* Oyuncu = Cast<APlayerController>(GetController());
+	UEnhancedInputLocalPlayerSubsystem* Girdi = Oyuncu
+		? ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(Oyuncu->GetLocalPlayer()) : nullptr;
+	if (!Girdi) return;
+
+	// Fotoğraf modu gibi bir ekran Kawa'nın tuşlarını kapattıysa yeni eşleme de kapalı kalır;
+	// o ekran kapanınca TuslariAc(true) yeni eşlemeyi ekler.
+	const bool bAcikti = Tuslar && Girdi->HasMappingContext(Tuslar);
+	if (bAcikti) Girdi->RemoveMappingContext(Tuslar);
+	Tuslar = EslemeleriKur();
+	if (bAcikti) Girdi->AddMappingContext(Tuslar, 0);
+	// Koşu tuşu değişirken basılıysa koşu takılı kalmasın
+	KosmayiBirak();
 }
 
 void AKawaCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -158,8 +187,11 @@ void AKawaCharacter::Yuru(const FInputActionValue& Deger)
 void AKawaCharacter::Bak(const FInputActionValue& Deger)
 {
 	const FVector2D Fare = Deger.Get<FVector2D>();
-	AddControllerYawInput(Fare.X);
-	AddControllerPitchInput(-Fare.Y);
+	const UNewrozAyarlar* Ayarlar = UNewrozAyarlar::Get();
+	const float Hassasiyet = Ayarlar ? Ayarlar->FareHassasiyeti : 1.f;
+	const float Y = (Ayarlar && Ayarlar->bTersY) ? Fare.Y : -Fare.Y;
+	AddControllerYawInput(Fare.X * Hassasiyet);
+	AddControllerPitchInput(Y * Hassasiyet);
 }
 
 void AKawaCharacter::KosmayaBasla()

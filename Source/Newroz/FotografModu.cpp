@@ -125,6 +125,10 @@ bool AFotografModu::TuslariKur()
 
 	T->MapKey(KapatEylemi, EKeys::Escape);
 	T->MapKey(KapatEylemi, EKeys::Gamepad_FaceButton_Right);
+	// Menü tuşları (oyun kolunda Start, Android'de geri) de fotoğraf modunu kapatır;
+	// bu bağlam onları tüketmezse alttaki menü bağlamı fotoğraf modunun üstüne menüyü açar.
+	T->MapKey(KapatEylemi, EKeys::Gamepad_Special_Right);
+	T->MapKey(KapatEylemi, EKeys::Android_Back);
 	T->MapKey(CekEylemi, EKeys::SpaceBar);
 	T->MapKey(CekEylemi, EKeys::Enter);
 	T->MapKey(CekEylemi, EKeys::LeftMouseButton);

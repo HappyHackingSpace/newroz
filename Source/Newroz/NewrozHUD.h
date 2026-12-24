@@ -8,7 +8,7 @@ class AFotografModu;
 
 /**
  * Ekran yazıları: sol üstte tuşlar, altta etkileşim ("E: Rojîn ile konuş") ve konuşma satırı.
- * Şimdilik Canvas ile çiziliyor; ana menü ve ayarlar gelince UMG'ye taşınabilir (#140).
+ * Canvas ile çiziliyor; ana menü ve ayarlar UMG ile (AnaMenu). Menü açıkken bu yazılar gizlenir.
  */
 UCLASS()
 class NEWROZ_API ANewrozHUD : public AHUD
@@ -17,7 +17,7 @@ class NEWROZ_API ANewrozHUD : public AHUD
 
 public:
 	virtual void DrawHUD() override;
-	/** Telefonda görev kutusuna dokununca görev listesi açılır. */
+	/** Telefondaki dokunma düğmeleri: Menü düğmesi menüyü, görev kutusu görev listesini açar, Etkileşim düğmesi E gibi. */
 	virtual void NotifyHitBoxClick(FName BoxName) override;
 
 	/** Bu oyuncunun fotoğraf modu (P). */
@@ -34,6 +34,8 @@ private:
 	void FotoPaneli(float Olcek);
 	void Kutu(float X, float Y, float G, float Y2, const FLinearColor& Renk);
 	void Yaz(const FString& Metin, float X, float Y, const FLinearColor& Renk, UFont* Yazi, float Olcek, bool bOrtala);
+	/** Ayarlardaki etkileşim tuşunun adı (ekrandaki "[E]" ipuçları tuş değişince doğru kalsın). */
+	static FString EtkilesimTusAdi();
 	/** Metni verilen genişliğe sığacak satırlara böler. */
 	TArray<FString> Sar(const FString& Metin, UFont* Yazi, float Olcek, float Genislik) const;
 	float SatirYuksekligi(UFont* Yazi, float Olcek) const;
