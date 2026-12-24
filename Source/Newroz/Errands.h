@@ -124,7 +124,8 @@ private:
 	bool bHidden = false;
 
 	void Offer(AKawaCharacter& Kawa);
-	void Begin(AKawaCharacter& Kawa);
+	/** False when the errand had to be withdrawn (nowhere to put the lost thing). */
+	bool Begin(AKawaCharacter& Kawa);
 	void Finish(AKawaCharacter& Kawa);
 	void Drop();
 	void StartOver();

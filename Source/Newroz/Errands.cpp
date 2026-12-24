@@ -279,7 +279,7 @@ void UErrands::Offer(AKawaCharacter& Kawa)
 	UE_LOG(LogErrands, Log, TEXT("%s has an errand: %s"), *Nearest->Ad, *Kind.Id.ToString());
 }
 
-void UErrands::Begin(AKawaCharacter& Kawa)
+bool UErrands::Begin(AKawaCharacter& Kawa)
 {
 	const FErrandKind& Kind = Kinds[Current];
 	Now = EErrandStage::Active;
@@ -292,22 +292,40 @@ void UErrands::Begin(AKawaCharacter& Kawa)
 			Bag->Remove(Kind.Item, Bag->Count(Kind.Item));
 		}
 		// Somewhere near the place that is not inside a wall: the places are monuments, and solid
-		FVector At = Where;
+		TArray<FVector> Tried;
+		double Street = TNumericLimits<double>::Max();
 		for (int32 Try = 0; Try < 24; ++Try)
 		{
-			const FVector Tried = Where + FVector(WhereRadius + FMath::FRandRange(Errand::DropNear, Errand::DropFar), 0.f, 0.f).RotateAngleAxis(FMath::FRandRange(0.f, 360.f), FVector::UpVector);
+			const FVector Over = Where + FVector(WhereRadius + FMath::FRandRange(Errand::DropNear, Errand::DropFar), 0.f, 0.f).RotateAngleAxis(FMath::FRandRange(0.f, 360.f), FVector::UpVector);
 			FHitResult Ground;
-			if (!GetWorld()->LineTraceSingleByChannel(Ground, Tried + FVector(0, 0, 6000), Tried - FVector(0, 0, 6000), ECC_WorldStatic))
+			if (GetWorld()->LineTraceSingleByChannel(Ground, Over + FVector(0, 0, 6000), Over - FVector(0, 0, 6000), ECC_WorldStatic))
 			{
-				continue;
+				Tried.Add(Ground.ImpactPoint);
+				Street = FMath::Min(Street, Ground.ImpactPoint.Z);
 			}
-			At = Ground.ImpactPoint;
-			// Under open sky, on ground Kawa can stand on: the trace from above must not have stopped on a roof
-			if (Ground.ImpactPoint.Z < Kawa.GetActorLocation().Z + 300.0
-				&& !GetWorld()->OverlapBlockingTestByChannel(At + FVector(0, 0, 130), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(60.f, 110.f)))
+		}
+		// Under open sky, on ground Kawa can stand on. The lowest point found around the place is its street:
+		// anything a storey above that is a roof the trace from above stopped on. (Not Kawa's own height: he may
+		// have been asked down in the gardens.)
+		FVector At = Where;
+		bool bFound = false;
+		for (const FVector& Point : Tried)
+		{
+			if (Point.Z < Street + 300.0
+				&& !GetWorld()->OverlapBlockingTestByChannel(Point + FVector(0, 0, 130), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(60.f, 110.f)))
 			{
+				At = Point;
+				bFound = true;
 				break;
 			}
+		}
+		if (!bFound)
+		{
+			// Nowhere to put it: better no errand than one that cannot be finished
+			UE_LOG(LogErrands, Warning, TEXT("No open ground near %s for a lost thing; the errand is withdrawn"), *WhereName);
+			Drop();
+			Wait = 5.f;
+			return false;
 		}
 		if (AErrandItem* Thing = GetWorld()->SpawnActor<AErrandItem>(AErrandItem::StaticClass(), At + FVector(0, 0, 14), FRotator::ZeroRotator))
 		{
@@ -316,6 +334,7 @@ void UErrands::Begin(AKawaCharacter& Kawa)
 		}
 	}
 	UE_LOG(LogErrands, Log, TEXT("Kawa takes on %s"), *Kind.Id.ToString());
+	return true;
 }
 
 void UErrands::Finish(AKawaCharacter& Kawa)
@@ -349,7 +368,10 @@ bool UErrands::Talk(AHalkKarakteri& Person, AKawaCharacter& Kawa)
 	const FText Who = FText::FromString(Person.Ad);
 	if (Now == EErrandStage::Offered)
 	{
-		Begin(Kawa);
+		if (!Begin(Kawa))
+		{
+			return false;
+		}
 		Kawa.Soyle(Who, FText::FromString(Line), 7.f);
 	}
 	else if (Now == EErrandStage::Return)
