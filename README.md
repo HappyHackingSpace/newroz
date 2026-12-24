@@ -46,6 +46,8 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Çanta (envanter) | `I` | Sağ omuz tuşu (RB / R1) | Çanta düğmesine dokun |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
 
+Ekrandaki tuş ipuçları kullanılan aygıta göre değişir: oyun kolunda bir tuşa basınca ya da çubuğu itince kol tuşlarını (Xbox harfleriyle: A, B, X, Y), klavye ya da fareye dönünce klavye tuşlarını gösterir.
+
 ### Fotoğraf modu
 
 `P` ile zaman durur, arayüz kalkar ve kamera serbest kalır. Çekilen fotoğraf ekranın iki katı çözünürlükte (en çok 4K) PNG olarak `Saved/Screenshots/` klasörüne kaydedilir.
