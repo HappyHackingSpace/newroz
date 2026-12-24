@@ -50,6 +50,9 @@ public:
 	/** A blow aimed at Kawa. Returns what it took from him. */
 	float Hurt(float Damage, const AActor& From);
 
+	/** A companion tends his wounds. */
+	void Mend(float Amount) { Life = FMath::Min(FullHealth, Life + Amount); }
+
 	float Health() const { return Life; }
 	bool Rolling() const { return RollLeft > 0.f; }
 	int32 Landed() const { return Hits; }
