@@ -37,6 +37,7 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Çekiçle vur | Sol tık | X / □ | |
 | Etkileşim (konuş, kullan) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
+| Halayda adım (yanan ateşin yanında) | Yön tuşları: sol, yukarı (vur), sağ | `LT`, `LB`, `RT` | Ekrandaki SOL / VUR / SAĞ |
 | Demir döv (Demirhane'deki örste, etkileşimden sonra) | Sol tık / `Boşluk` | X / □ ya da A / ✕ | Ekrana dokun |
 | Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
 | Çanta (envanter) | `I` | Sağ omuz tuşu (RB / R1) | Çanta düğmesine dokun |
