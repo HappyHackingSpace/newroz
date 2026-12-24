@@ -248,16 +248,46 @@ namespace
 		RoundMinaret(P, W / 2 + 2.6, -W / 2 + 2.2, 1.4, MinaretH);
 	}
 
-	/** The Great Mosque: gabled prayer hall to the south, two-storey arcaded court, square minaret, two fountains. */
+	/**
+	 * The Great Mosque: a prayer hall to the south with its raised central hall, a court with two-storey
+	 * columned fronts to east and west, the square minaret behind the hall, two fountains.
+	 */
 	void UluCami(const FSurPlace& P)
 	{
 		constexpr double W = 60;
 		P.Box(W, 13, 16, Mat::Basalt, 0, 0, 22);
 		P.Gable(17.2, 5.4, W + 0.6, Mat::DarkBasalt, 0, 13, 22, UE_HALF_PI);
-		// Prayer hall facade: ablak arcade with the tall transept in the middle
-		P.Arches(W, 12, 1, 3.6, 8.2, 9, Mat::Ablak, 0, 0, 13.6);
-		P.Box(14, 17, 2.5, Mat::Ablak, 0, 0, 13.4);
+		// Prayer hall facade: ablak arcade with the raised central hall in the middle
+		constexpr int32 Bays = 9;
+		constexpr double Nave = 14, NaveH = 17;
+		P.Arches(W, 12, 1, 3.6, 8.2, Bays, Mat::Ablak, 0, 0, 13.6);
+		P.Box(Nave, NaveH, 2.5, Mat::Ablak, 0, 0, 13.4);
 		P.Arches(10, 14, 0.6, 6, 11, 1, Mat::Limestone, 0, 0, 12);
+		// The central hall stands above the wings and carries its own roof across theirs
+		P.Box(Nave, NaveH, 16.4, Mat::Basalt, 0, 0, 22);
+		P.Gable(Nave + 0.8, 4.6, 19.6, Mat::DarkBasalt, 0, NaveH, 21.4);
+		P.Box(3.2, 6.4, 0.25, Mat::Wood, 0, 0, 13.95);
+		// A door and a window in each bay of the wings, and the two inscription bands that run along the front
+		for (int32 Bay = 0; Bay < Bays; ++Bay)
+		{
+			const double X = (Bay + 0.5 - Bays / 2.0) * W / Bays;
+			if (FMath::Abs(X) < Nave / 2 + 1.8)
+			{
+				continue;
+			}
+			P.Box(2.0, 3.3, 0.2, Mat::Wood, X, 0, 13.98);
+			P.Box(2.5, 0.3, 0.3, Mat::Limestone, X, 3.3, 13.95);
+			P.Box(1.7, 2.1, 0.12, Mat::Limestone, X, 4.9, 13.98);
+			P.Box(1.3, 1.7, 0.12, Mat::Window, X, 5.1, 13.94);
+		}
+		for (const int32 S : {-1, 1})
+		{
+			const double Wing = (W - Nave) / 2;
+			for (const double Y : {9.1, 11.2})
+			{
+				P.Box(Wing, 0.45, 0.14, Mat::Limestone, S * (Nave / 2 + Wing / 2), Y, 13.06);
+			}
+		}
 		for (const int32 S : {-1, 1})
 		{
 			const double X = S * (W / 2 - 1);
@@ -266,11 +296,25 @@ namespace
 			P.Box(5, 12.5, 34, Mat::Basalt, X + S * 3.2, 0, -6);
 			P.Box(1.4, 0.6, 34, Mat::Limestone, X, 12.5, -6);
 			P.Box(0.6, 6.5, 34, Mat::Basalt, X - S * 0.2, 0, -6);
+			// The columns of the court fronts: one before each pier on both storeys, with a capital
+			const double Front = X - S * 1.05;
+			const struct { int32 Count; double Base, Shaft, R; } Storeys[] = {{7, 0, 4.9, 0.3}, {9, 6.5, 4.3, 0.24}};
+			for (const auto& Storey : Storeys)
+			{
+				for (int32 I = 0; I <= Storey.Count; ++I)
+				{
+					const double Z = -6 - 17 + 34.0 * I / Storey.Count;
+					P.Cyl(Storey.R, Storey.Shaft, Mat::Limestone, Front, Storey.Base, Z);
+					P.Box(Storey.R * 3, 0.4, Storey.R * 3, Mat::Limestone, Front, Storey.Base + Storey.Shaft, Z);
+				}
+			}
+			P.Box(0.7, 0.35, 34.6, Mat::Limestone, Front, 5.75, -6);
 		}
 		// North wall and main gate
 		P.Arches(W, 9, 1.6, 5, 7.4, 1, Mat::Basalt, 0, 0, -24);
 		P.Box(8, 3, 2, Mat::Limestone, 0, 8.5, -24);
-		SquareMinaret(P, W / 2 + 3, 20, 5, 30);
+		// The minaret stands against the hall's south wall
+		SquareMinaret(P, W / 2 - 9, 30 + 2.5, 5, 30);
 		for (const int32 S : {-1, 1})
 		{
 			const double X = S * 12;
