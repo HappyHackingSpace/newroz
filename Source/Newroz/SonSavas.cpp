@@ -829,14 +829,17 @@ void USonSavas::KapiyiKur()
 {
 	KapiYeriniBul();
 	NoktaKoy(ESavasNoktasi::TasKapi, KapiYeri, 0.f);
-	for (int32 i = 0; i < SozSayisi; ++i)
-	{
-		const FVector P = KapiYeri + FVector(i % 2 ? -170 : 190, (i - 2) * 105.0 + (i == 2 ? 230 : 0), 0);
-		TOptional<FVector> Z = BosYer::Zemin(*GetWorld(), P, 40.f);
-		if (!Z) Z = EnYakin(P, 40.f, [this](const FVector& Y) { return FVector::Dist2D(Y, KapiYeri) > 220.0 && ArkadasUzak(Y); });
-		if (Z) Arkadaslar.Add(ArkadasKoy(*Z, KapiYeri, i, Sozler.IsValidIndex(i) ? Sozler[i] : FString()));
-	}
-	UE_LOG(LogSonSavas, Log, TEXT("Taş kapı açıldı: %s, yanında %d arkadaş"), *KapiYeri.ToCompactString(), Arkadaslar.Num());
+	Siradaki = 0;
+	UE_LOG(LogSonSavas, Log, TEXT("Taş kapı açıldı: %s"), *KapiYeri.ToCompactString());
+}
+
+void USonSavas::ArkadasGetir()
+{
+	const int32 i = Siradaki++;
+	const FVector P = KapiYeri + FVector(i % 2 ? -170 : 190, (i - 2) * 105.0 + (i == 2 ? 230 : 0), 0);
+	TOptional<FVector> Z = BosYer::Zemin(*GetWorld(), P, 40.f);
+	if (!Z) Z = EnYakin(P, 40.f, [this](const FVector& Y) { return FVector::Dist2D(Y, KapiYeri) > 220.0 && ArkadasUzak(Y); });
+	if (Z) Arkadaslar.Add(ArkadasKoy(*Z, KapiYeri, i, Sozler.IsValidIndex(i) ? Sozler[i] : FString()));
 }
 
 void USonSavas::SavasiKur()
@@ -1135,9 +1138,23 @@ void USonSavas::Tick(float DeltaTime)
 	if (Dehak.IsValid() && !bBitti) SavasTick(DeltaTime);
 	IsikAyarla(DeltaTime);
 
+	// Beşi aynı karede doğunca oyun takılıyor, sırayla gelirler
+	if (Siradaki < SozSayisi)
+	{
+		if (!GetNokta(ESavasNoktasi::TasKapi)) Siradaki = SozSayisi;
+		else if ((ArkadasSuresi -= DeltaTime) <= 0.f)
+		{
+			ArkadasSuresi = 0.12f;
+			ArkadasGetir();
+		}
+	}
+
 	if ((Kontrol -= DeltaTime) > 0.f || bGecis) return;
 	Kontrol = 0.5f;
-	if (!Gorevler->HepsiBitti() || bBitti) return;
+	if (bBitti) return;
+	// Yer aramak uzun sürüyor: oyun açılırken yapılır, kapı ve meydan kurulurken takılmasın
+	SavasYeriniBul();
+	if (!Gorevler->HepsiBitti()) return;
 	if (!Tapinakta())
 	{
 		// Haritadan başka yere gidildiyse boş oda kalmasın

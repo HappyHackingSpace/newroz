@@ -264,6 +264,9 @@ private:
 	FVector SavasYeri = FVector::ZeroVector;
 	bool bKapiYeri = false;
 	bool bSavasYeri = false;
+	/** Taş kapının yanına gelecek sıradaki arkadaş; hepsi geldiyse SozSayisi. */
+	int32 Siradaki = SozSayisi;
+	float ArkadasSuresi = 0.f;
 
 	float YaziSuresi = 0.f;
 	FText Yazi;
@@ -283,6 +286,7 @@ private:
 	TOptional<FVector> EnYakin(const FVector& Aranan, float Yaricap, TFunctionRef<bool(const FVector&)> Uygun) const;
 	/** Orada başka bir arkadaş durmuyor. */
 	bool ArkadasUzak(const FVector& P) const;
+	void ArkadasGetir();
 	void KapiYeriniBul();
 	void SavasYeriniBul();
 	/** hikaye.json'daki yer. */
