@@ -17,7 +17,7 @@ namespace
 	{
 		Ground.Cyl(R, H, Basalt, At.X, 0, At.Y);
 		// Splayed foot and the white inscription band
-		Ground.Cyl(R * SurWall::TowerFootSplay, 1.6, DarkBasalt, At.X, 0, At.Y);
+		Ground.Cyl(R * SurWall::TowerFootScale, 1.6, DarkBasalt, At.X, 0, At.Y);
 		Ground.Cyl(R + 0.12, 0.6, Limestone, At.X, H - 1.7, At.Y);
 		const int32 Merlons = FMath::Max(8, FMath::RoundToInt32(R * UE_TWO_PI / 2.2));
 		for (int32 I = 0; I < Merlons; ++I)

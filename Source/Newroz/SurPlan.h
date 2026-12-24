@@ -14,12 +14,12 @@ namespace SurWall
 	/** Solid course under the merlons along the outer edge of the wall walk. */
 	inline constexpr double ParapetHeight = 1.0;
 
-	/** Every tower stands on a splayed foot this much wider than its shaft. */
-	inline constexpr double TowerFootSplay = 1.2;
 	inline constexpr double CornerTowerRadius = 6.0;
 	inline constexpr double CornerTowerHeight = 15.0;
 	inline constexpr double MajorTowerRadius = 9.5;
 	inline constexpr double MajorTowerHeight = 19.0;
+	/** The splayed foot is this many times the tower's radius. */
+	inline constexpr double TowerFootScale = 1.2;
 	/** Stretches longer than MidTowerSpacing get evenly spaced smaller towers, set MidTowerOffset outside the wall line. */
 	inline constexpr double MidTowerSpacing = 30.0;
 	inline constexpr double MidTowerRadius = 4.4;

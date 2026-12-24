@@ -590,7 +590,7 @@ void ASurCity::Rebuild()
 	{
 		for (int32 I = 0; I < Plan.OuterWall.Num(); ++I)
 		{
-			const double Foot = (Plan.MajorTowers.Contains(I) ? SurWall::MajorTowerRadius : SurWall::CornerTowerRadius) * SurWall::TowerFootSplay;
+			const double Foot = (Plan.MajorTowers.Contains(I) ? SurWall::MajorTowerRadius : SurWall::CornerTowerRadius) * SurWall::TowerFootScale;
 			if (FVector2D::Distance(P, Plan.OuterWall[I]) < Foot + R + 2.5)
 			{
 				return false;
