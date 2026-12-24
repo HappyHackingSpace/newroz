@@ -35,6 +35,8 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Zıpla | `Boşluk` | A / ✕ | |
 | Yuvarlan | `Q` | B / ○ | |
 | Çekiçle vur | Sol tık | X / □ | |
+| Ağır vuruş | Sol tık (basılı tut) | X / □ (basılı tut) | |
+| Savunma | Sağ tık (basılı tut) | LT / L2 | |
 | Etkileşim (konuş, kullan) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
 | Halayda adım (yanan ateşin yanında) | Yön tuşları: sol, yukarı (vur), sağ | `LT`, `LB`, `RT` | Ekrandaki SOL / VUR / SAĞ |
@@ -63,6 +65,10 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Paneli gizle | `H` | X / □ |
 | Sıfırla | `R` | |
 | Çık | `P` ya da `Esc` | B / ○ |
+
+### Fighting
+
+A dêw that reaches Kawa strikes at him, and he can strike back with the hammer: a short press is a light blow, holding the button a heavy one that staggers. Holding the guard up takes most of a blow from the front, and a roll cannot be hit at all. Kawa's health shows at the bottom left while it matters and comes back on its own after a quiet moment; at zero he is back where he finished his last quest.
 
 ### Dêw patrols
 

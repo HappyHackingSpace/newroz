@@ -1,4 +1,5 @@
 ﻿#include "KawaCharacter.h"
+#include "Combat.h"
 
 #include "Camera/CameraComponent.h"
 #include "Engine/LocalPlayer.h"
@@ -71,6 +72,7 @@ void AKawaCharacter::TuslariHazirla()
 	KosmaEylemi = Eylem(TEXT("Kosma"), EInputActionValueType::Boolean);
 	YuvarlanmaEylemi = Eylem(TEXT("Yuvarlanma"), EInputActionValueType::Boolean);
 	VurusEylemi = Eylem(TEXT("Vurus"), EInputActionValueType::Boolean);
+	SavunmaEylemi = Eylem(TEXT("Savunma"), EInputActionValueType::Boolean);
 	HalayEylemi = Eylem(TEXT("Halay"), EInputActionValueType::Boolean);
 	EtkilesimEylemi = Eylem(TEXT("Etkilesim"), EInputActionValueType::Boolean);
 	GorevEylemi = Eylem(TEXT("Gorev"), EInputActionValueType::Boolean);
@@ -98,6 +100,7 @@ void AKawaCharacter::TuslariHazirla()
 	Tuslar->MapKey(KosmaEylemi, EKeys::LeftShift);
 	Tuslar->MapKey(YuvarlanmaEylemi, EKeys::Q);
 	Tuslar->MapKey(VurusEylemi, EKeys::LeftMouseButton);
+	Tuslar->MapKey(SavunmaEylemi, EKeys::RightMouseButton);
 	Tuslar->MapKey(HalayEylemi, EKeys::H);
 	Tuslar->MapKey(EtkilesimEylemi, EKeys::E);
 	Tuslar->MapKey(GorevEylemi, EKeys::J);
@@ -118,6 +121,7 @@ void AKawaCharacter::TuslariHazirla()
 	Tuslar->MapKey(KosmaEylemi, EKeys::Gamepad_LeftThumbstick);
 	Tuslar->MapKey(YuvarlanmaEylemi, EKeys::Gamepad_FaceButton_Right);
 	Tuslar->MapKey(VurusEylemi, EKeys::Gamepad_FaceButton_Left);
+	Tuslar->MapKey(SavunmaEylemi, EKeys::Gamepad_LeftTrigger);
 	Tuslar->MapKey(EtkilesimEylemi, EKeys::Gamepad_FaceButton_Top);
 	Tuslar->MapKey(HalayEylemi, EKeys::Gamepad_DPad_Up);
 	Tuslar->MapKey(GorevEylemi, EKeys::Gamepad_DPad_Down);
@@ -137,7 +141,11 @@ void AKawaCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 		Girdi->BindAction(KosmaEylemi, ETriggerEvent::Started, this, &AKawaCharacter::KosmayaBasla);
 		Girdi->BindAction(KosmaEylemi, ETriggerEvent::Completed, this, &AKawaCharacter::KosmayiBirak);
 		Girdi->BindAction(YuvarlanmaEylemi, ETriggerEvent::Started, this, &AKawaCharacter::Yuvarlan);
-		Girdi->BindAction(VurusEylemi, ETriggerEvent::Started, this, &AKawaCharacter::Vur);
+		// A short press is a light strike, a held one a heavy strike: UCombat tells them apart
+		Girdi->BindAction(VurusEylemi, ETriggerEvent::Started, this, &AKawaCharacter::VurusBasti);
+		Girdi->BindAction(VurusEylemi, ETriggerEvent::Completed, this, &AKawaCharacter::VurusBirakti);
+		Girdi->BindAction(SavunmaEylemi, ETriggerEvent::Started, this, &AKawaCharacter::SavunmaBasti);
+		Girdi->BindAction(SavunmaEylemi, ETriggerEvent::Completed, this, &AKawaCharacter::SavunmaBirakti);
 		Girdi->BindAction(HalayEylemi, ETriggerEvent::Started, this, &AKawaCharacter::Halay);
 		Girdi->BindAction(EtkilesimEylemi, ETriggerEvent::Started, this, &AKawaCharacter::Etkiles);
 		Girdi->BindAction(GorevEylemi, ETriggerEvent::Started, this, &AKawaCharacter::GorevListesi);
@@ -164,7 +172,24 @@ void AKawaCharacter::Bak(const FInputActionValue& Deger)
 
 void AKawaCharacter::KosmayaBasla()
 {
-	GetCharacterMovement()->MaxWalkSpeed = KosmaHizi;
+	if (!bSavunuyor) GetCharacterMovement()->MaxWalkSpeed = KosmaHizi;
+}
+
+void AKawaCharacter::Savun(bool bKaldir)
+{
+	bSavunuyor = bKaldir;
+	GetCharacterMovement()->MaxWalkSpeed = bKaldir ? YurumeHizi * 0.45f : YurumeHizi;
+}
+
+void AKawaCharacter::VurusBasti()
+{
+	if (UCombat* Fight = GetWorld()->GetSubsystem<UCombat>()) Fight->Press();
+	else Vur();
+}
+
+void AKawaCharacter::VurusBirakti()
+{
+	if (UCombat* Fight = GetWorld()->GetSubsystem<UCombat>()) Fight->Release();
 }
 
 void AKawaCharacter::KosmayiBirak()
@@ -186,6 +211,7 @@ void AKawaCharacter::Yuvarlan()
 	SetActorRotation(Yon.Rotation());
 	LaunchCharacter(Yon * 750.f, true, false);
 	TekSeferlik(TEXT("Roll"), 1.2f);
+	if (UCombat* Fight = GetWorld()->GetSubsystem<UCombat>()) Fight->Rolled();
 }
 
 void AKawaCharacter::Vur()
@@ -304,6 +330,8 @@ void AKawaCharacter::TuslariAc(bool bAcik)
 	{
 		Girdi->RemoveMappingContext(Tuslar);
 		// Kapatılırken basılı kalan koşu bırakılsın
+		Savun(false);
+		if (UCombat* Fight = GetWorld()->GetSubsystem<UCombat>()) Fight->Cancel();
 		KosmayiBirak();
 	}
 }

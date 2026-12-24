@@ -1,8 +1,10 @@
 #include "DewPatrol.h"
 
 #include "AIController.h"
+#include "Animation/AnimSequence.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
+#include "Combat.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -39,6 +41,15 @@ namespace Sentry
 	const FColor WaryColour(255, 200, 40);
 	const FColor SureColour(230, 40, 30);
 	// Seconds the screen takes to go dark and to clear again around a catch
+	// Seconds between two of its blows, and where in its swing the blow comes down
+	constexpr float BetweenBlows = 1.7f;
+	constexpr float Impact = 0.45f;
+	// Seconds after a blow of the hammer before it can strike again
+	constexpr float ReelLight = 0.9f;
+	constexpr float ReelHeavy = 2.2f;
+	// Its blow reaches a little past where it stopped, so stepping straight back does not save Kawa; rolling does
+	constexpr float BlowReach = 215.f;
+	constexpr float BlowHalfArc = 60.f;
 	constexpr float FadeOut = 0.35f;
 	constexpr float FadeIn = 0.7f;
 }
@@ -62,6 +73,16 @@ ADewGuard::ADewGuard()
 	Mark->SetCastShadow(false);
 	Mark->SetVisibility(false);
 
+	Pips = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Pips"));
+	Pips->SetupAttachment(RootComponent);
+	Pips->SetRelativeLocation(FVector(0.f, 0.f, 104.f));
+	Pips->SetHorizontalAlignment(EHTA_Center);
+	Pips->SetWorldSize(34.f);
+	Pips->SetTextRenderColor(Sentry::SureColour);
+	Pips->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Pips->SetCastShadow(false);
+	Pips->SetVisibility(false);
+
 	static ConstructorHelpers::FObjectFinder<USoundBase> Stroke(TEXT("/Game/Sesler/S_Dum.S_Dum"));
 	Alarm = Stroke.Object;
 }
@@ -75,8 +96,49 @@ void ADewGuard::Watch(const TArray<FVector>& Route, int32 StartAt, float Yaw)
 	SetActorRotation(FRotator(0.f, Yaw, 0.f));
 }
 
+void ADewGuard::Hurt(float Damage, const AActor& From, bool bHeavy)
+{
+	if (!Alive())
+	{
+		return;
+	}
+	Life = FMath::Max(0.f, Life - Damage);
+	LandIn = -1.f;
+	LastSeen = From.GetActorLocation();
+	Unseen = 0.f;
+	Doubt = 1.f;
+	const FVector Away = (GetActorLocation() - LastSeen).GetSafeNormal2D();
+	UE_LOG(LogDewPatrol, Log, TEXT("%s takes %.0f, %.0f left"), *GetName(), Damage, Life);
+	if (Life <= 0.f)
+	{
+		State = EDewMind::Down;
+		Mark->SetVisibility(false);
+		Pips->SetVisibility(false);
+		GetCharacterMovement()->DisableMovement();
+		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		TekSeferlik(TEXT("Death01"), 1.f);
+		// Its own tick would stand it up again once the fall has played
+		SetActorTickEnabled(false);
+		SetLifeSpan(6.f);
+		return;
+	}
+	if (State != EDewMind::Chase)
+	{
+		Become(EDewMind::Chase);
+	}
+	LaunchCharacter(Away * (bHeavy ? 520.f : 240.f) + FVector(0.f, 0.f, 110.f), true, true);
+	TekSeferlik(TEXT("Hit_Chest"), bHeavy ? 0.6f : 1.2f);
+	// A heavy blow leaves it reeling long enough for Kawa to recover his own swing and strike again
+	Rest = FMath::Max(Rest, bHeavy ? Sentry::ReelHeavy : Sentry::ReelLight);
+}
+
 void ADewGuard::StandDown()
 {
+	if (!Alive())
+	{
+		return;
+	}
+	LandIn = -1.f;
 	Doubt = 0.f;
 	Unseen = 0.f;
 	Become(State == EDewMind::Patrol ? EDewMind::Patrol : EDewMind::Return);
@@ -141,10 +203,15 @@ void ADewGuard::ShowMark() const
 	Mark->SetVisibility(bSure || Doubt > 0.05f);
 	Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
 	Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	// One stroke for each fifth of its health left, shown once it has been hit
+	Pips->SetVisibility(Life < FullHealth);
+	Pips->SetText(FText::FromString(FString::ChrN(FMath::CeilToInt32(Life / FullHealth * 5.f), TEXT('I'))));
 	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		// Text reads from its +X side, so it is turned to look back at the camera
-		Mark->SetWorldRotation(FRotator(0.f, (Camera->GetCameraLocation() - Mark->GetComponentLocation()).Rotation().Yaw, 0.f));
+		const FRotator Back(0.f, (Camera->GetCameraLocation() - Mark->GetComponentLocation()).Rotation().Yaw, 0.f);
+		Mark->SetWorldRotation(Back);
+		Pips->SetWorldRotation(Back);
 	}
 }
 
@@ -158,6 +225,23 @@ void ADewGuard::Tick(float DeltaSeconds)
 		return;
 	}
 	const FVector Here = GetActorLocation();
+	Rest -= DeltaSeconds;
+	if (LandIn >= 0.f && (LandIn -= DeltaSeconds) < 0.f)
+	{
+		const FVector To = Kawa->GetActorLocation() - Here;
+		UCombat* Fight = GetWorld()->GetSubsystem<UCombat>();
+		if (Fight && To.Size2D() < Sentry::BlowReach && FMath::Abs(To.Z) < 150.0
+			&& FVector::DotProduct(GetActorForwardVector(), To.GetSafeNormal2D()) > FMath::Cos(FMath::DegreesToRadians(Sentry::BlowHalfArc)))
+		{
+			Fight->Hurt(StrikeDamage, *this);
+		}
+	}
+	if (Mesgul())
+	{
+		// Mid-swing or staggering from a blow: it neither walks nor thinks until that is over
+		ShowMark();
+		return;
+	}
 	const bool bSeen = Sees(*Kawa);
 	if (bSeen)
 	{
@@ -219,11 +303,16 @@ void ADewGuard::Tick(float DeltaSeconds)
 	case EDewMind::Chase:
 	{
 		const FVector Gap = Kawa->GetActorLocation() - Here;
-		if (bSeen && Gap.Size2D() < CatchReach * GetActorScale3D().X && FMath::Abs(Gap.Z) < 150.0)
+		if (bSeen && Gap.Size2D() < StrikeReach && FMath::Abs(Gap.Z) < 150.0)
 		{
-			if (Patrols)
+			Face(Kawa->GetActorLocation(), DeltaSeconds * 3.f);
+			if (Rest <= 0.f)
 			{
-				Patrols->Catch(*Kawa);
+				GetCharacterMovement()->StopMovementImmediately();
+				TekSeferlik(TEXT("Sword_Attack"), 1.f);
+				const UAnimSequence* Swing = Anim(TEXT("Sword_Attack"));
+				LandIn = (Swing ? Swing->GetPlayLength() : 1.f) * Sentry::Impact;
+				Rest = Sentry::BetweenBlows;
 			}
 			break;
 		}
@@ -238,6 +327,8 @@ void ADewGuard::Tick(float DeltaSeconds)
 		Go(LastSeen, Sentry::ChaseSpeed, DeltaSeconds);
 		break;
 	}
+	case EDewMind::Down:
+		break;
 	case EDewMind::Return:
 		if (bSeen)
 		{
@@ -266,7 +357,7 @@ int32 UDewPatrols::Guards() const
 	int32 Standing = 0;
 	for (const TWeakObjectPtr<ADewGuard>& One : Watch)
 	{
-		Standing += One.IsValid();
+		Standing += One.IsValid() && One->Alive();
 	}
 	return Standing;
 }
@@ -443,5 +534,5 @@ void UDewPatrols::SendHome()
 			Player->PlayerCameraManager->StartCameraFade(1.f, 0.f, Sentry::FadeIn, FLinearColor::Black, false, false);
 		}
 	}
-	Kawa->Soyle(FText::FromString(TEXT("Dêw")), FText::FromString(TEXT("Bisekine! (Dur!) · Dêwler seni yakaladı; son güvenli yere döndün.")), 5.f);
+	Kawa->Soyle(FText::FromString(TEXT("Dêw")), FText::FromString(TEXT("Bisekine! (Dur!) · Dêwler seni alt etti; son güvenli yere döndün.")), 5.f);
 }
