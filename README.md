@@ -61,6 +61,17 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Sıfırla | `R` | |
 | Çık | `P` ya da `Esc` | B / ○ |
 
+### Tavla
+
+Townspeople wait at tavla tables (set out from `tavla` in `Veri/harita.json`). `E` at a table sits down to a game with the full rules: entering from the bar, hits, bearing off, both dice played whenever they can be, mars. Getting up keeps the game on the board for next time.
+
+| | Keyboard and mouse | Gamepad | Phone |
+| --- | --- | --- | --- |
+| Roll, new game | `Space`, `Enter` or a click | A / ✕ | Tap |
+| Move | Click a checker, then where it goes | | Tap a checker, then where it goes |
+| Choose a move, play it | `A` / `D`, then `Space` | D-pad left / right, then A / ✕ | |
+| Get up | `E` or `Esc` | B / ○ | The Kalk button |
+
 ## Başlarken
 
 1. **Unreal Engine'i kur:** [Epic Games Launcher](https://store.epicgames.com/download) → Unreal Engine → Kitaplık → Motor Sürümleri → **+**. `Newroz.uproject` içindeki sürümü seç.

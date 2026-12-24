@@ -2,6 +2,7 @@
 
 #include "Misc/AutomationTest.h"
 #include "Tavla.h"
+#include "TavlaTable.h"
 
 // Named, not anonymous: file-local names of different files must not meet when the module is compiled as one unit
 namespace TavlaTest
@@ -347,6 +348,42 @@ bool FTavlaChooserTest::RunTest(const FString&)
 	AddInfo(FString::Printf(TEXT("choosing a turn of four 2s from the start took %.1f ms"), Took * 1000.0));
 	TestEqual(TEXT("uses all four"), Turn.Num(), 4);
 	TestTrue(TEXT("in under a quarter of a second"), Took < 0.25);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTavlaTableTest, "Newroz.Tavla.Table", TavlaTest::Flags)
+bool FTavlaTableTest::RunTest(const FString&)
+{
+	using namespace TavlaTest;
+	// A press on any checker is read as the place that checker lies on, for both sides and every depth of pile
+	for (int32 Place = 0; Place <= FTavlaBoard::Bar; ++Place)
+	{
+		for (int32 Index = 0; Index < FTavlaBoard::Checkers; ++Index)
+		{
+			const FVector Mine = ATavlaTable::Slot(Me, Place, Index);
+			const FVector Theirs = ATavlaTable::Slot(Them, Place, Index);
+			const bool bPoint = Place >= 1 && Place <= FTavlaBoard::Points;
+			TestEqual(FString::Printf(TEXT("my checker %d on %d"), Index, Place), ATavlaTable::Pick(FVector2D(Mine.Y, Mine.X)), Place);
+			TestEqual(FString::Printf(TEXT("their checker %d on %d"), Index, Place), ATavlaTable::Pick(FVector2D(Theirs.Y, Theirs.X)), bPoint ? FTavlaBoard::Across(Place) : Place);
+		}
+	}
+	// No two checkers of a full point, a full bar or a full tray lie in the same spot
+	for (int32 Place = 0; Place <= FTavlaBoard::Bar; ++Place)
+	{
+		for (int32 One = 0; One < FTavlaBoard::Checkers; ++One)
+		{
+			for (int32 Two = One + 1; Two < FTavlaBoard::Checkers; ++Two)
+			{
+				const double Apart = FVector::Dist(ATavlaTable::Slot(Me, Place, One), ATavlaTable::Slot(Me, Place, Two));
+				if (Apart < 1.0)
+				{
+					AddError(FString::Printf(TEXT("checkers %d and %d on %d lie %.2f cm apart"), One, Two, Place, Apart));
+				}
+			}
+		}
+	}
+	TestEqual(TEXT("off the board"), ATavlaTable::Pick(FVector2D(0, 80)), int32(INDEX_NONE));
+	TestEqual(TEXT("beside the board"), ATavlaTable::Pick(FVector2D(-70, 0)), int32(INDEX_NONE));
 	return true;
 }
 

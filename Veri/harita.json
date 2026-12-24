@@ -1982,5 +1982,20 @@
   }
  ],
  "kopruZ": 420,
- "suSeviyesi": -15.5
+ "suSeviyesi": -15.5,
+ "tavla": {
+  "aciklama": "Tavla masaları (#107). x, z: plan metresi; yon: masanın dönüşü (derece, 0 = oyuncu batıda oturur, doğuya bakar). Masa bu noktaya en yakın açık, düz zemine kurulur; başında halktan biri bekler.",
+  "masalar": [
+   {
+    "x": -16,
+    "z": -12,
+    "yon": 0
+   },
+   {
+    "x": -44,
+    "z": 12,
+    "yon": 90
+   }
+  ]
+ }
 }
