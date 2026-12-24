@@ -180,8 +180,10 @@ FText ASenlikTezgahi::EtkilesimYazisi() const
 
 void ASenlikTezgahi::Etkiles(AKawaCharacter* Kawa)
 {
+	// Can bir kere dolar, yoksa tezgâh bedava şifa yeri oluyor
+	UCombat* Can = GetWorld()->GetSubsystem<UCombat>();
+	if (Can && !bTadildi) Can->Mend(25.f);
 	bTadildi = true;
-	if (UCombat* Can = GetWorld()->GetSubsystem<UCombat>()) Can->Mend(25.f);
 	if (Kawa) Kawa->Soyle(FText::FromString(Satici), FText::FromString(Soz), 5.f);
 	if (USenlik* S = GetWorld()->GetSubsystem<USenlik>()) S->Tadildi(*this);
 }
@@ -368,10 +370,15 @@ void USenlik::Baslat()
 	const TArray<TSharedPtr<FJsonValue>>* Liste = nullptr;
 	if (Veri && Veri->TryGetArrayField(TEXT("tezgahlar"), Liste))
 	{
-		const auto Renk = [](const FJsonObject& O, const TCHAR* Ad)
+		const auto Renk = [](const FJsonObject& O, const TCHAR* Ad, const FLinearColor& Yoksa)
 		{
-			const TArray<TSharedPtr<FJsonValue>>& R = O.GetArrayField(Ad);
-			return FLinearColor(R[0]->AsNumber(), R[1]->AsNumber(), R[2]->AsNumber());
+			const TArray<TSharedPtr<FJsonValue>>* R = nullptr;
+			if (!O.TryGetArrayField(Ad, R) || R->Num() < 3)
+			{
+				UE_LOG(LogSenlik, Warning, TEXT("senlik.json: \"%s\" üç sayı olmalı, varsayılan renk kullanılıyor"), Ad);
+				return Yoksa;
+			}
+			return FLinearColor((*R)[0]->AsNumber(), (*R)[1]->AsNumber(), (*R)[2]->AsNumber());
 		};
 		for (int32 i = 0; i < Liste->Num(); ++i)
 		{
@@ -397,8 +404,8 @@ void USenlik::Baslat()
 			Tezgah->Yemek = O.GetStringField(TEXT("yemek"));
 			Tezgah->Satici = O.GetStringField(TEXT("satici"));
 			Tezgah->Soz = O.GetStringField(TEXT("soz"));
-			Tezgah->TenteRengi = Renk(O, TEXT("tente"));
-			Tezgah->YemekRengi = Renk(O, TEXT("renk"));
+			Tezgah->TenteRengi = Renk(O, TEXT("tente"), Tezgah->TenteRengi);
+			Tezgah->YemekRengi = Renk(O, TEXT("renk"), Tezgah->YemekRengi);
 			Tezgah->FinishSpawning(T);
 			Tezgahlar.Add(Tezgah);
 			Kurulan.Add(Tezgah);
@@ -479,11 +486,12 @@ void USenlik::Cal(float DeltaTime)
 void USenlik::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	YaziSuresi = FMath::Max(0.f, YaziSuresi - DeltaTime);
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const AKawaCharacter* Kawa = PC ? Cast<AKawaCharacter>(PC->GetPawn()) : nullptr;
 	const ANewrozHUD* Hud = PC ? Cast<ANewrozHUD>(PC->GetHUD()) : nullptr;
 	bGizli = !Hud || !Hud->bShowHUD || (Hud->GetFotografModu() && Hud->GetFotografModu()->Acik());
+	// Ekran gizliyken (jenerik, fotoğraf modu) yazı beklesin, açılınca kaldığı yerden okunur
+	if (!bGizli) YaziSuresi = FMath::Max(0.f, YaziSuresi - DeltaTime);
 	if (!Kawa) return;
 
 	// Hikâyenin durumu saniyede bir bakılsa yeter
