@@ -31,6 +31,8 @@ DEFINE_LOG_CATEGORY_STATIC(LogErrands, Log, All);
 // Named, not anonymous: file-local names of different files must not meet when the module is compiled as one unit
 namespace Errand
 {
+	// A place this much further than "arrived" from Kawa (cm) is far enough to carry word to
+	constexpr double WordFurther = 2000.0;
 	const FName Word(TEXT("haber"));
 	const FName LostThing(TEXT("kayip"));
 	const FName Help(TEXT("yardim"));
@@ -239,7 +241,9 @@ void UErrands::Offer(AKawaCharacter& Kawa)
 	TArray<FName> Known;
 	for (const FName Id : Kind.Places)
 	{
-		if (Places.Contains(Id))
+		// Word is carried somewhere else: a place Kawa already stands in would be reached the moment he says yes
+		const FErrandPlace* Place = Places.Find(Id);
+		if (Place && !(Kind.Type == Errand::Word && FVector::Dist2D(Kawa.GetActorLocation(), Place->At) < Place->Radius + Arrived + Errand::WordFurther))
 		{
 			Known.Add(Id);
 		}
@@ -281,6 +285,12 @@ void UErrands::Begin(AKawaCharacter& Kawa)
 	Now = EErrandStage::Active;
 	if (Kind.Type == Errand::LostThing)
 	{
+		// The bag is saved and an errand is not: a bundle picked up for an errand that ended with the session
+		// would count as this one found before Kawa has looked
+		if (UInventory* Bag = GetWorld()->GetGameInstance()->GetSubsystem<UInventory>())
+		{
+			Bag->Remove(Kind.Item, Bag->Count(Kind.Item));
+		}
 		// Somewhere near the place that is not inside a wall: the places are monuments, and solid
 		FVector At = Where;
 		for (int32 Try = 0; Try < 24; ++Try)
