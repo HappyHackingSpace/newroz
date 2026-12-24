@@ -387,4 +387,42 @@ bool FTavlaTableTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTavlaPressTest, "Newroz.Tavla.Press", TavlaTest::Flags)
+bool FTavlaPressTest::RunTest(const FString&)
+{
+	using namespace TavlaTest;
+	// 6 to 4 is offered first, and 4 is also where the other move starts
+	FTavlaGame Game(1);
+	Game.Set(TavlaTest::Board({{6, 1}, {4, 4}}, {{24, 2}}), Me, {2, 2, 2, 2});
+	TArray<FTavlaStep> Allowed;
+	Game.Steps(Allowed);
+	Allowed.Sort([](const FTavlaStep& One, const FTavlaStep& Two) { return One.From != Two.From ? One.From > Two.From : One.Die > Two.Die; });
+	TestEqual(TEXT("moves to choose from"), Allowed.Num(), 2);
+	if (Allowed.Num() != 2)
+	{
+		return false;
+	}
+
+	int32 Cursor = 0;
+	bool bPicked = false;
+	TestFalse(TEXT("a press on 4 picks the checker there, it does not play 6 to 4"), ATavlaTable::Answer(Allowed, Cursor, bPicked, 4));
+	TestEqual(TEXT("the step chosen then starts on 4"), int32(Allowed[Cursor].From), 4);
+	TestTrue(TEXT("a press on 2 plays it"), ATavlaTable::Answer(Allowed, Cursor, bPicked, 2));
+
+	Cursor = 0;
+	bPicked = false;
+	TestFalse(TEXT("a press on 6 picks its checker"), ATavlaTable::Answer(Allowed, Cursor, bPicked, 6));
+	TestEqual(TEXT("the step chosen then starts on 6"), int32(Allowed[Cursor].From), 6);
+	TestTrue(TEXT("and a press on 4 plays 6 to 4"), ATavlaTable::Answer(Allowed, Cursor, bPicked, 4));
+
+	// Where the offered step ends on a point nothing starts from, one press plays it
+	Game.Set(TavlaTest::Board({{6, 1}}, {{24, 2}}), Me, {2, 1});
+	Game.Steps(Allowed);
+	Cursor = 0;
+	bPicked = false;
+	TestTrue(TEXT("a press on the offered step's end plays it"), Allowed.Num() > 0 && ATavlaTable::Answer(Allowed, Cursor, bPicked, Allowed[0].To));
+	TestFalse(TEXT("a press beside the board does nothing"), ATavlaTable::Answer(Allowed, Cursor, bPicked, int32(INDEX_NONE)));
+	return true;
+}
+
 #endif

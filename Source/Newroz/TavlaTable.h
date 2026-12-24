@@ -51,6 +51,13 @@ public:
 	/** The move the keys would play now, if it is the player's to make. */
 	const FTavlaStep* Chosen() const { return Allowed.IsValidIndex(Cursor) ? &Allowed[Cursor] : nullptr; }
 
+	/**
+	 * What a press on Place means while one of Allowed is chosen: true to play the chosen step, otherwise Cursor may
+	 * have moved to a step of the checker pressed. bPicked says whether the player chose the step, or it is only the
+	 * one offered first: a point that is both where the offered step ends and where another begins picks that other.
+	 */
+	static bool Answer(const TArray<FTavlaStep>& Allowed, int32& Cursor, bool& bPicked, int32 Place);
+
 	/** Where the Index-th checker of Side lies on Place (in Side's own count), in the table's own space. */
 	static FVector Slot(ETavlaSide Side, int32 Place, int32 Index);
 	/** The place under a spot on the board (across, away from the player), in the player's count; INDEX_NONE off the board. */
@@ -107,6 +114,7 @@ private:
 	TArray<FTavlaStep> Allowed;
 	FTavlaTurn Plan;
 	int32 Cursor = 0;
+	bool bPicked = false;
 	ETavlaSide Thrower = ETavlaSide::Player;
 	float Wait = 0.f;
 	float Seated = 0.f;

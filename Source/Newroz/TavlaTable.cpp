@@ -440,6 +440,7 @@ void ATavlaTable::Refresh()
 {
 	Allowed.Reset();
 	Cursor = 0;
+	bPicked = false;
 	const ETavlaPhase Phase = Match->Phase();
 	if (Phase == ETavlaPhase::Moving && Mine())
 	{
@@ -478,15 +479,28 @@ void ATavlaTable::Press(int32 Place)
 		Confirm();
 		return;
 	}
-	const FTavlaStep* Now = Chosen();
-	if (!Now || Place == INDEX_NONE)
+	if (!Chosen() || Place == INDEX_NONE)
 	{
 		return;
 	}
-	if (Place == Now->To)
+	if (Answer(Allowed, Cursor, bPicked, Place))
 	{
-		Take(FTavlaStep(*Now));
+		Take(FTavlaStep(Allowed[Cursor]));
 		return;
+	}
+	Lay();
+}
+
+bool ATavlaTable::Answer(const TArray<FTavlaStep>& Allowed, int32& Cursor, bool& bPicked, int32 Place)
+{
+	if (!Allowed.IsValidIndex(Cursor))
+	{
+		return false;
+	}
+	const bool bStartsHere = Allowed.ContainsByPredicate([Place](const FTavlaStep& Step) { return Step.From == Place; });
+	if (Place == Allowed[Cursor].To && (bPicked || !bStartsHere))
+	{
+		return true;
 	}
 	// Another checker, or the same one again for its other die
 	for (int32 Next = 1; Next <= Allowed.Num(); ++Next)
@@ -495,10 +509,11 @@ void ATavlaTable::Press(int32 Place)
 		if (Allowed[Index].From == Place)
 		{
 			Cursor = Index;
-			Lay();
-			return;
+			bPicked = true;
+			return false;
 		}
 	}
+	return false;
 }
 
 void ATavlaTable::Confirm()
@@ -534,6 +549,7 @@ void ATavlaTable::Cycle(int32 By)
 	if (Allowed.Num() > 1)
 	{
 		Cursor = (Cursor + By + Allowed.Num()) % Allowed.Num();
+		bPicked = true;
 		Lay();
 	}
 }
