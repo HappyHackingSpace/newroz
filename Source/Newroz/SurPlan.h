@@ -56,6 +56,53 @@ struct NEWROZ_API FSurRoad
 	double Width = 8.0;
 };
 
+/** How one of the main gates is built. The defaults are the plain gate: one arch between two towers. */
+USTRUCT(BlueprintType)
+struct NEWROZ_API FSurGate
+{
+	GENERATED_BODY()
+
+	/** 1, or 3 for a large arch with a small square-headed door on each side of it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	int32 Passages = 1;
+
+	/** Width of the gatehouse block along the wall; 0 takes the plan's gate width and its piers. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	double BlockWidth = 0.0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	double Height = SurWall::GatehouseHeight;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	double ArchWidth = SurWall::GateArchWidth;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	double ArchHeight = SurWall::GateArchHeight;
+
+	/** The round bastion on each side of the gatehouse. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	double BastionRadius = SurWall::GateTowerRadius;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	double BastionHeight = SurWall::GateTowerHeight;
+
+	/** How far the bastions stand out from the wall line, towards the country. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	double BastionOffset = 0.0;
+
+	/** Half columns carrying an arch moulding around the portal, on the outer face. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	bool bPilasters = false;
+
+	/** Framed stone panels beside the portal on the outer face, where the real gate carries its animal reliefs. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	bool bReliefs = false;
+
+	/** Compass direction on the plan (X east, Y south) of the bastion that carries a second inscription band; zero for none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	FVector2D InscribedBastion = FVector2D::ZeroVector;
+};
+
 /**
  * The plan of the old city as Veri/harita.json records it: metres on the ground, X east and
  * Y south (the web version's x and z). Araclar/haritayi_kur.py fills it in, so the plan lives
@@ -77,6 +124,10 @@ struct NEWROZ_API FSurPlan
 	/** Wall edges (corner i to i + 1) with a main gate at their midpoint. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
 	TArray<int32> GateEdges;
+
+	/** How each gate is built, in the order of GateEdges; a gate without an entry is the plain one. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	TArray<FSurGate> Gates;
 
 	/** Width of a gate in the plan; the gatehouse adds its piers around it. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")

@@ -61,21 +61,95 @@ namespace
 		return Out;
 	}
 
-	/** A gatehouse block across a gap in a wall, with the pointed arch and its open doors. */
-	void Gate(FSurKit& Kit, const FVector2D& Centre, const FVector2D& Along, double Width, double H, double T)
+	/** +1 or -1: which local Z side of a place laid along Dir faces Out. */
+	double OutSideOf(FSurKit& Kit, const FVector2D& Centre, const FVector2D& Dir, const FVector2D& Out)
+	{
+		const FSurPlace Place{Kit, Centre.X, Centre.Y, YawOf(Dir)};
+		return FVector2D::DotProduct(Place.Ground(0, 1) - Centre, Out) > 0 ? 1 : -1;
+	}
+
+	/** Measures of the gate details in metres. */
+	namespace GateDetail
+	{
+		/** The gatehouse is this much deeper than the wall it stands in. */
+		constexpr double Proud = 1.6;
+		constexpr double SideDoorWidth = 2.2;
+		constexpr double SideDoorHeight = 3.6;
+		/** Solid stone between the large arch and a side door, and beyond the door to the end of the block. */
+		constexpr double SideDoorPier = 1.3;
+		constexpr double PilasterRadius = 0.42;
+		constexpr double ReliefWidth = 1.5;
+		constexpr double ReliefHeight = 1.1;
+		constexpr double ReliefBase = 4.6;
+		constexpr double BastionBite = 0.6;
+	}
+
+	/**
+	 * A gatehouse block across a gap in a wall, with its arch and open doors. OutSide is +1 or -1:
+	 * the local Z side that faces the country.
+	 */
+	void Gate(FSurKit& Kit, const FVector2D& Centre, const FVector2D& Along, double Width, double T, const FSurGate& Build, double OutSide)
 	{
 		const FSurPlace Gate{Kit, Centre.X, Centre.Y, YawOf(Along)};
-		Gate.Arches(Width, H, T + 1.6, SurWall::GateArchWidth, SurWall::GateArchHeight, 1, Basalt, 0, 0, 0);
+		const double H = Build.Height;
+		const double Depth = T + GateDetail::Proud;
+		const double Face = Depth / 2;
+		if (Build.Passages >= 3)
+		{
+			// A large arch with a small square-headed door on each side: stone to the door, the door, stone to the end
+			const double Bay = Build.ArchWidth + 2 * GateDetail::SideDoorPier;
+			Gate.Arches(Bay, H, Depth, Build.ArchWidth, Build.ArchHeight, 1, Basalt, 0, 0, 0);
+			const double Wing = (Width - Bay) / 2;
+			const double End = Wing - GateDetail::SideDoorWidth;
+			for (const int32 Side : {-1, 1})
+			{
+				const double Door = Side * (Bay / 2 + GateDetail::SideDoorWidth / 2);
+				Gate.Box(GateDetail::SideDoorWidth, H - GateDetail::SideDoorHeight, Depth, Basalt, Door, GateDetail::SideDoorHeight, 0);
+				Gate.Box(GateDetail::SideDoorWidth + 0.5, 0.4, Depth + 0.1, Limestone, Door, GateDetail::SideDoorHeight, 0);
+				if (End > UE_KINDA_SMALL_NUMBER)
+				{
+					Gate.Box(End, H, Depth, Basalt, Side * (Width / 2 - End / 2), 0, 0);
+				}
+			}
+		}
+		else
+		{
+			Gate.Arches(Width, H, Depth, Build.ArchWidth, Build.ArchHeight, 1, Basalt, 0, 0, 0);
+		}
 		// Inscription panel over the arch, on both faces
 		for (const int32 Side : {-1, 1})
 		{
-			Gate.Box(4.2, 1.1, 0.3, Limestone, 0, SurWall::GateArchHeight + 0.5, Side * (T / 2 + 0.85));
+			Gate.Box(Build.ArchWidth * 0.68, 1.1, 0.3, Limestone, 0, Build.ArchHeight + 0.5, Side * (Face + 0.05));
 		}
 		// The wooden leaves stand open, swung back into the city
+		const double Leaf = Build.ArchWidth / 2 - 0.2;
 		for (const int32 Side : {-1, 1})
 		{
 			const double Open = Side * 1.25;
-			Gate.Box(2.9, 6.4, 0.3, Wood, Side * 3.1 - FMath::Cos(Open) * Side * 1.45, 0, FMath::Sin(Open) * Side * 1.45, Open);
+			Gate.Box(Leaf, Build.ArchHeight * 0.78, 0.3, Wood, Side * Build.ArchWidth / 2 - FMath::Cos(Open) * Side * Leaf / 2, 0, FMath::Sin(Open) * Side * Leaf / 2, Open);
+		}
+		if (Build.bPilasters)
+		{
+			// Half columns on a plinth carry a moulding over the arch
+			const double Shaft = Build.ArchHeight - Build.ArchWidth * SurPart::ArchRise;
+			for (const int32 Side : {-1, 1})
+			{
+				const double X = Side * (Build.ArchWidth / 2 + GateDetail::PilasterRadius + 0.15);
+				Gate.Box(1.1, 0.7, 0.7, DarkBasalt, X, 0, OutSide * (Face + 0.1));
+				Gate.Cyl(GateDetail::PilasterRadius, Shaft - 0.7, Basalt, X, 0.7, OutSide * Face);
+				Gate.Box(1.1, 0.35, 0.7, Limestone, X, Shaft, OutSide * (Face + 0.1));
+			}
+			Gate.Box(Build.ArchWidth + 2.6, 0.35, 0.45, Limestone, 0, Build.ArchHeight + 1.9, OutSide * (Face + 0.05));
+		}
+		if (Build.bReliefs)
+		{
+			// The carved animals are a pale slab in a dark frame; no figure is modelled
+			for (const int32 Side : {-1, 1})
+			{
+				const double X = Side * (Build.ArchWidth / 2 + 1.5 + GateDetail::ReliefWidth / 2);
+				Gate.Box(GateDetail::ReliefWidth + 0.4, GateDetail::ReliefHeight + 0.4, 0.2, DarkBasalt, X, GateDetail::ReliefBase - 0.2, OutSide * (Face + 0.02));
+				Gate.Box(GateDetail::ReliefWidth, GateDetail::ReliefHeight, 0.2, Limestone, X, GateDetail::ReliefBase, OutSide * (Face + 0.08));
+			}
 		}
 	}
 }
@@ -109,12 +183,22 @@ void ASurWalls::Rebuild()
 		if (Plan.GateEdges.Contains(I))
 		{
 			const FVector2D Mid = (A + B) * 0.5;
-			Wall(Builder, A, Mid - Dir * GateBlock / 2, SurWall::Height, SurWall::Thickness, Inside);
-			Wall(Builder, Mid + Dir * GateBlock / 2, B, SurWall::Height, SurWall::Thickness, Inside);
-			Gate(Builder, Mid, Dir, GateBlock, SurWall::GatehouseHeight, SurWall::Thickness);
+			const int32 Index = Plan.GateEdges.IndexOfByKey(I);
+			const FSurGate Build = Plan.Gates.IsValidIndex(Index) ? Plan.Gates[Index] : FSurGate();
+			const double Block = Build.BlockWidth > 0 ? Build.BlockWidth : GateBlock;
+			const FVector2D Out = Wall(Builder, A, Mid - Dir * Block / 2, SurWall::Height, SurWall::Thickness, Inside);
+			Wall(Builder, Mid + Dir * Block / 2, B, SurWall::Height, SurWall::Thickness, Inside);
+			Gate(Builder, Mid, Dir, Block, SurWall::Thickness, Build, OutSideOf(Builder, Mid, Dir, Out));
+			// A bastion bites no more than this into the gatehouse, so it hides neither a side door nor the portal's trim
+			const double Gap = FMath::Max(SurWall::GateTowerGap, Build.BastionRadius - GateDetail::BastionBite);
 			for (const int32 Side : {-1, 1})
 			{
-				Tower(Ground, Mid + Dir * Side * (GateBlock / 2 + SurWall::GateTowerGap), SurWall::GateTowerRadius, SurWall::GateTowerHeight);
+				const FVector2D At = Mid + Dir * Side * (Block / 2 + Gap) + Out * Build.BastionOffset;
+				Tower(Ground, At, Build.BastionRadius, Build.BastionHeight);
+				if (FVector2D::DotProduct(Dir * Side, Build.InscribedBastion) > 0.5)
+				{
+					Ground.Cyl(Build.BastionRadius + 0.14, 1.0, Limestone, At.X, Build.BastionHeight * 0.45, At.Y);
+				}
 			}
 			continue;
 		}
@@ -146,7 +230,9 @@ void ASurWalls::Rebuild()
 		const FVector2D Dir = (B - A).GetSafeNormal();
 		Wall(Builder, A, Gap - Dir * GateBlock / 2, SurWall::CitadelHeight, SurWall::CitadelThickness, Inside);
 		Wall(Builder, Gap + Dir * GateBlock / 2, B, SurWall::CitadelHeight, SurWall::CitadelThickness, Inside);
-		Gate(Builder, Gap, Dir, GateBlock, SurWall::CitadelHeight + 2, SurWall::CitadelThickness);
+		FSurGate Plain;
+		Plain.Height = SurWall::CitadelHeight + 2;
+		Gate(Builder, Gap, Dir, GateBlock, SurWall::CitadelThickness, Plain, 1);
 		for (const int32 Side : {-1, 1})
 		{
 			Tower(Ground, Gap + Dir * Side * (GateBlock / 2 + 1.2), 3.8, 11.0);
