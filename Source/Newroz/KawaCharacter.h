@@ -77,6 +77,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UInputAction> GorevEylemi;
 
 	bool bSavunuyor = false;
+	bool bKosuyor = false;
+	void HiziAyarla();
 	TWeakObjectPtr<AActor> Odak;
 	FText Konusan;
 	FText Konusma;

@@ -172,13 +172,20 @@ void AKawaCharacter::Bak(const FInputActionValue& Deger)
 
 void AKawaCharacter::KosmayaBasla()
 {
-	if (!bSavunuyor) GetCharacterMovement()->MaxWalkSpeed = KosmaHizi;
+	bKosuyor = true;
+	HiziAyarla();
 }
 
 void AKawaCharacter::Savun(bool bKaldir)
 {
 	bSavunuyor = bKaldir;
-	GetCharacterMovement()->MaxWalkSpeed = bKaldir ? YurumeHizi * 0.45f : YurumeHizi;
+	HiziAyarla();
+}
+
+void AKawaCharacter::HiziAyarla()
+{
+	// The guard and the run key are held and let go in any order: his pace follows what is held now
+	GetCharacterMovement()->MaxWalkSpeed = bSavunuyor ? YurumeHizi * 0.45f : bKosuyor ? KosmaHizi : YurumeHizi;
 }
 
 void AKawaCharacter::VurusBasti()
@@ -194,7 +201,8 @@ void AKawaCharacter::VurusBirakti()
 
 void AKawaCharacter::KosmayiBirak()
 {
-	GetCharacterMovement()->MaxWalkSpeed = YurumeHizi;
+	bKosuyor = false;
+	HiziAyarla();
 }
 
 void AKawaCharacter::Zipla()
