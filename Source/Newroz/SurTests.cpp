@@ -303,19 +303,25 @@ bool FSurWallsTest::RunTest(const FString&)
 		const FVector2D& B = Wall[(Edge + 1) % Wall.Num()];
 		const FVector2D Along = (B - A).GetSafeNormal();
 		const FVector2D Across(-Along.Y, Along.X);
-		const auto Crossing = [&](double Share) { return FMath::Lerp(A, B, Share); };
-		if (Walls->Plan.GateEdges.Contains(Edge))
+		const double Length = FVector2D::Distance(A, B);
+		const bool bGate = Walls->Plan.GateEdges.Contains(Edge);
+		const auto Open = [&](double Metres)
 		{
-			const FVector2D Gate = Crossing(0.5);
-			TestFalse(FString::Printf(TEXT("the gate on edge %d can be walked through"), Edge),
-				Solids.BlockedBetween(Gate - Across * Reach, Gate + Across * Reach));
-		}
-		for (const double Share : {0.2, 0.8})
+			const FVector2D Spot = A + Along * Metres;
+			return !Solids.BlockedBetween(Spot - Across * Reach, Spot + Across * Reach);
+		};
+		if (bGate)
 		{
-			const FVector2D Spot = Crossing(Share);
-			TestTrue(FString::Printf(TEXT("the wall on edge %d is closed %.0f%% along"), Edge, Share * 100),
-				Solids.BlockedBetween(Spot - Across * Reach, Spot + Across * Reach));
+			TestTrue(FString::Printf(TEXT("the gate on edge %d can be walked through"), Edge), Open(Length / 2));
 		}
+		// Every step along the edge, not a few samples: a tower alone must not pass for a missing stretch of wall
+		int32 Gaps = 0;
+		for (double Metres = 0; Metres <= Length; Metres += 1.5)
+		{
+			const bool bInGate = bGate && FMath::Abs(Metres - Length / 2) < Walls->Plan.GateWidth / 2 + 0.5;
+			Gaps += !bInGate && Open(Metres) ? 1 : 0;
+		}
+		TestEqual(FString::Printf(TEXT("places where the wall on edge %d can be crossed"), Edge), Gaps, 0);
 	}
 	return true;
 }
