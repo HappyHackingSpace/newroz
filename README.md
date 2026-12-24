@@ -38,6 +38,7 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Etkileşim (konuş, kullan) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
 | Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
+| Tarihçe kartı (kaynağı olan yerlerde) | `B` | Yön tuşu sol | Tarihçe yazısına dokun |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
 
 ### Fotoğraf modu

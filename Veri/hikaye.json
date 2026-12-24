@@ -11,7 +11,10 @@
    "labelY": 14,
    "r": 9,
    "kind": "kapi",
-   "desc": "İçkale’ye açılan sivri kemerli kapı. Dêw’ler burada nöbet tutar."
+   "desc": "İçkale’ye açılan sivri kemerli kapı. Dêw’ler burada nöbet tutar.",
+   "yil": "1206-1207",
+   "yaptiran": "Artuklular",
+   "kaynak": "https://diyarbakir.ktb.gov.tr/TR-56905/ickale.html"
   },
   {
    "id": "ickale",
@@ -102,7 +105,10 @@
    "labelY": 38,
    "r": 26,
    "kind": "yer",
-   "desc": "Anadolu’nun en eski camilerinden. Kırma çatılı harim, iki katlı ablak revaklı avlu, kare minare."
+   "desc": "Anadolu’nun en eski camilerinden. Kırma çatılı harim, iki katlı ablak revaklı avlu, kare minare.",
+   "yil": "639’da kiliseden çevrildi; 1091’de onarıldı",
+   "yaptiran": "Selçuklu Sultanı Melikşah",
+   "kaynak": "https://diyarbakir.ktb.gov.tr/TR-56901/cami-ve-kiliseler.html"
   },
   {
    "id": "mesudiye",
@@ -167,7 +173,10 @@
    "labelY": 26,
    "r": 10,
    "kind": "yer",
-   "desc": "Dört bazalt sütun üstünde yükselen minare; Şeyh Mutahhar (Kasım Padişah) Camii’nin."
+   "desc": "Dört bazalt sütun üstünde yükselen minare; Şeyh Mutahhar (Kasım Padişah) Camii’nin.",
+   "yil": "1500",
+   "yaptiran": "Akkoyunlu Sultanı Kasım",
+   "kaynak": "https://diyarbakir.ktb.gov.tr/TR-56901/cami-ve-kiliseler.html"
   },
   {
    "id": "surpGiragos",
@@ -206,7 +215,10 @@
    "labelY": 34,
    "r": 16,
    "kind": "yer",
-   "desc": "Kubbeli, ablak taşlı Osmanlı camisi (1572)."
+   "desc": "Kubbeli, ablak taşlı Osmanlı camisi (1572).",
+   "yil": "1564-1572",
+   "yaptiran": "Vali Behram Paşa",
+   "kaynak": "https://diyarbakir.ktb.gov.tr/TR-56901/cami-ve-kiliseler.html"
   },
   {
    "id": "fatihPasa",
@@ -271,7 +283,10 @@
    "labelY": 14,
    "r": 18,
    "kind": "yer",
-   "desc": "Mardin Kapı yanında, hacı kafilelerinin konakladığı han (1527)."
+   "desc": "Mardin Kapı yanında, hacı kafilelerinin konakladığı han (1527).",
+   "yil": "1527",
+   "yaptiran": "Vali Hüsrev Paşa",
+   "kaynak": "https://diyarbakir.ktb.gov.tr/TR-56902/hanlar-kervansaraylar.html"
   },
   {
    "id": "dengbej",
@@ -297,7 +312,9 @@
    "labelY": 10,
    "r": 10,
    "kind": "yer",
-   "desc": "Şairin doğduğu avlulu bazalt ev; bugün müze."
+   "desc": "Şairin doğduğu avlulu bazalt ev; bugün müze.",
+   "yil": "1733",
+   "kaynak": "https://diyarbakir.ktb.gov.tr/TR-406539/cahit-sitki-taranci-evi-etnografya-muzesi.html"
   },
   {
    "id": "ziyaGokalp",
@@ -310,7 +327,9 @@
    "labelY": 10,
    "r": 10,
    "kind": "yer",
-   "desc": "Avlulu bazalt ev; bugün müze."
+   "desc": "Avlulu bazalt ev; bugün müze.",
+   "yil": "19. yüzyıl",
+   "kaynak": "https://diyarbakir.ktb.gov.tr/TR-406608/ziya-gokalp-muzesi.html"
   },
   {
    "id": "kuyu",
@@ -349,7 +368,10 @@
    "labelY": 24,
    "r": 16,
    "kind": "yer",
-   "desc": "Ulu Beden de denir; Artuklu yazıtları ve kabartmaları vardır."
+   "desc": "Ulu Beden de denir; Artuklu yazıtları ve kabartmaları vardır.",
+   "yil": "1208",
+   "yaptiran": "Artuklu hükümdarı Melik Salih",
+   "kaynak": "https://tr.wikipedia.org/wiki/Ulu_Beden_Burcu"
   },
   {
    "id": "yediKardes",
@@ -362,7 +384,10 @@
    "labelY": 24,
    "r": 16,
    "kind": "yer",
-   "desc": "Evli Beden’in yanındaki dev Artuklu burcu (1208)."
+   "desc": "Evli Beden’in yanındaki dev Artuklu burcu (1208).",
+   "yil": "1208",
+   "yaptiran": "Artuklu hükümdarı Melik Salih",
+   "kaynak": "https://diyarbakir.ktb.gov.tr/TR-56901/cami-ve-kiliseler.html"
   },
   {
    "id": "dagKapi",
@@ -466,7 +491,10 @@
    "labelY": 8,
    "r": 40,
    "kind": "yer",
-   "desc": "Dicle üzerindeki on gözlü kara bazalt köprü (Mervani dönemi, 1065)."
+   "desc": "Dicle üzerindeki on gözlü kara bazalt köprü (Mervani dönemi, 1065).",
+   "yil": "1065",
+   "yaptiran": "Mervaniler (mimar Übeyd oğlu Yusuf)",
+   "kaynak": "https://diyarbakir.ktb.gov.tr/TR-56900/kopruler.html"
   },
   {
    "id": "kirklar",
