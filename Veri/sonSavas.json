@@ -1,0 +1,20 @@
+{
+ "aciklama": "Altı arkadaşın sözleri ve son savaşın yazıları. sozler: ilk beş görevle sırayla tutulan sözler. Mitra'nın çekici kutsaması bizim uyarlamamız; Zerzevan'daki yer altı tapınağı gerçek ama Roma döneminden (docs/HIKAYE.md).",
+ "uyarlama": true,
+ "sozler": [
+  { "soz": "Sancağı almadan bu çarşıdan çıkmayız.", "tutuldu": "Sancak elimizde, ilk söz tutuldu." },
+  { "soz": "Korksak da o kuyuya bakacağız.", "tutuldu": "Kuyudan kaçmadık, ikinci söz tutuldu." },
+  { "soz": "Halka haberi biz götüreceğiz.", "tutuldu": "Haber Mardin Kapı’ya ulaştı, üçüncü söz tutuldu." },
+  { "soz": "Dêw’lere yakalanmadan birbirimizi kollayacağız.", "tutuldu": "Kimse yakalanmadı, dördüncü söz tutuldu." },
+  { "soz": "Newroz ateşini biz yakacağız.", "tutuldu": "Ateş yandı, beşinci söz tutuldu." }
+ ],
+ "sonSoz": "Arkadaşımızı almadan eve dönmeyeceğiz.",
+ "kapi": "Beş kıvılcım tamam. Geldiğimiz taş kapı yeniden açıldı.",
+ "tapinak": "Zerzevan’ın yer altı tapınağı",
+ "kutsama": "Beş söz, beş kıvılcım. Mitra’nın ışığı çekice indi.",
+ "savas": "Dehak arkadaşımızı İçkale’de tutuyor",
+ "kalkan": "Yılanlar Dehak’ı koruyor! Önce arkadaşını kurtar",
+ "kurtuldu": "Altıncı söz de tutuldu! Çekiç Newroz ateşi gibi yanıyor, son darbeyi vur",
+ "arkadas": "Geleceğinizi biliyordum. Hadi, bitirelim şu işi!",
+ "zafer": "Dehak yenildi. Gün doğuyor, Newroz pîroz be!"
+}

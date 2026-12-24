@@ -24,6 +24,13 @@ Oyunun adı da buradan gelir: efsaneye göre Dehak'ın yenildiği gün **Newroz*
 | 7 | Dehak'ın Sonu | İçkale Sarayı | Kawa sarayın önünde Dehak'ı çekiciyle yere serer; mangallar söner. |
 | 8 | Newroz | Dört Yol, burçlar, köprü, dağlar | Gün doğarken Keçi Burcu'ndan dağlara kadar 44 ateş yanar; halk halay çeker. |
 
+### Altı arkadaş ve altı söz
+
+Taş kapıdan altı arkadaş geçer; beşi Amed'de uyanır, biri Dehak'ın elindedir. Yolda her biri bir söz verir, söz tutulunca Kawa'nın çekicine bir kıvılcım düşer.
+Beş kıvılcım tamam olunca taş kapı yeniden açılır ve Zerzevan'daki yer altı tapınağına çıkar; çekiç orada kutsanır. Son savaşta kayıp arkadaş kurtulunca altıncı kıvılcım yanar, gün doğarken çekiç Newroz ateşi gibi parlar. *(uyarlama)*
+
+Mitra'nın çekici kutsaması bizim uyarlamamızdır. Zerzevan'daki tapınak gerçektir ama Roma dönemindendir; oyundaki oda birebir kopyası değildir. Newroz'un kökeninin Mitra olduğunu söylemiyoruz, bunun kaynağını bulamadık.
+
 ## Mekân: Diyarbakır Sur İçi
 
 Oyun haritası gerçek kente sadık, ama ölçeği sıkıştırılmıştır. Gerçek surların çevresi ~5,5 km; oyunda ~1,2 km.
@@ -114,6 +121,7 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 | Avlulu, eyvanlı bazalt evler | ❓ | |
 | On Gözlü Köprü (1065), Gazi Köşkü, Kırklar Dağı | ❓ | Köprünün tarihi için kaynak bekleniyor |
 | Şahmaran Kuyusu | 🎭 | Kurgusal |
+| Zerzevan'daki yer altı tapınağı | ✅ 🎭 | Tapınak gerçek, Roma döneminden [5]; oyundaki oda, taş kapıyla gidilmesi ve çekicin orada kutsanması uyarlama |
 | El-Cezerî'nin Fil Saati | ✅ 🎭 | Saat kitapta anlatılır [4]; İçkale'de durması ve modelin ayrıntıları uyarlama |
 
 ### Karakterler
@@ -131,6 +139,7 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 | Sîmir | ❓ | *(ileride)* |
 | Dêw | ❓ 🎭 | Dêw'ler halk anlatılarında geçer; Dehak'ın muhafızı olmaları uyarlama |
 | Amed Halkı | 🎭 | Oyun için genel bir topluluk |
+| Altı arkadaş, sözleri ve kıvılcımlar | 🎭 | Oyun için yazıldı |
 
 ## Kaynaklar ve Uyarlamalar
 
@@ -138,6 +147,7 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 2. Firdevsi, *Şehname* (yaklaşık 1010), Zahhak ve Kaveh bölümü.
 3. Şerefxanê Bedlîsî, *Şerefname* (1597).
 4. El-Cezerî, *el-Câmi' beyne'l-ilm ve'l-amel en-nâfi' fî sınâati'l-hiyel* (1206).
+5. Dicle Üniversitesi, "Zerzevan Kalesi Kazısı", https://www.dicle.edu.tr/tr/birimler/arkeolojik-kazilarimiz/sayfalar/zerzevan-kalesi-kazisi-9937
 
 Notlar:
 

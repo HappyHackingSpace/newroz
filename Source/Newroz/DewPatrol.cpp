@@ -208,8 +208,8 @@ void ADewGuard::ShowMark() const
 	Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
 	Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
 	// One stroke for each fifth of its health left, shown once it has been hit
-	Pips->SetVisibility(Life < FullHealth);
-	Pips->SetText(FText::FromString(FString::ChrN(FMath::CeilToInt32(Life / FullHealth * 5.f), TEXT('I'))));
+	Pips->SetVisibility(Life < MaxLife);
+	Pips->SetText(FText::FromString(FString::ChrN(FMath::CeilToInt32(Life / MaxLife * 5.f), TEXT('I'))));
 	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		// Text reads from its +X side, so it is turned to look back at the camera
