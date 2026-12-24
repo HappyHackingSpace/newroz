@@ -29,10 +29,10 @@ def main():
 
     # The overcast sky caught in the drop: well above the fog's own brightness, or a streak reads as a dark scratch
     colour = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -400, 0)
-    colour.set_editor_property("constant", unreal.LinearColor(1.6, 1.75, 1.9, 1.0))
+    colour.set_editor_property("constant", unreal.LinearColor(1.3, 1.42, 1.55, 1.0))
     mel.connect_material_property(colour, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     opacity = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -400, 200)
-    opacity.set_editor_property("r", 0.28)
+    opacity.set_editor_property("r", 0.26)
     mel.connect_material_property(opacity, "", unreal.MaterialProperty.MP_OPACITY)
 
     mel.recompile_material(mat)

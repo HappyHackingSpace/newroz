@@ -38,10 +38,10 @@ namespace Sky
 	constexpr double BoxTall = 1100.0;
 	constexpr double FallSpeed = 950.0;
 	constexpr double StreakLong = 55.0;
-	constexpr double TooClose = 160.0;
+	constexpr double TooClose = 260.0;
 	const FVector2D Slant(0.16, 0.07);
 	// Streaks at full rain for effects quality 0 (low, phones) to 4
-	const int32 DropsByQuality[] = {160, 350, 600, 900, 900};
+	const int32 DropsByQuality[] = {200, 450, 800, 1200, 1200};
 
 	// Out of ten: mostly clear, as a spring day in the city is, with rain the usual change
 	const EWeather Odds[] = {EWeather::Clear, EWeather::Clear, EWeather::Clear, EWeather::Clear, EWeather::Clear,
@@ -193,7 +193,7 @@ void UWeather::Fall()
 	const FVector Corner = Eye - FVector(Sky::BoxWide / 2, Sky::BoxWide / 2, Sky::BoxTall * 0.45);
 	// Leaning the way it falls, so a streak points along its own path
 	const FQuat Lean = FRotationMatrix::MakeFromZ(FVector(Sky::Slant.X, Sky::Slant.Y, 1.0)).ToQuat();
-	const FVector Thin(0.004, 0.004, Sky::StreakLong / 100.0);
+	const FVector Thin(0.005, 0.005, Sky::StreakLong / 100.0);
 	for (int32 I = 0; I < Seeds.Num(); ++I)
 	{
 		if (I >= Wanted)
