@@ -1984,43 +1984,43 @@
  "kopruZ": 420,
  "suSeviyesi": -15.5,
  "devriye": {
-  "aciklama": "Dêw devriyeleri. rotalar: her biri [x, z] noktaları; nöbetçiler iki ucundan başlayıp gidip gelir. nobetciler: yerinde duran, [x, z, bakış açısı (derece, 0 = doğu, 90 = güney)].",
+  "aciklama": "Dêw devriyeleri. rotalar: her biri [x, z] noktaları; nöbetçiler iki ucundan başlayıp gidip gelir. nobetciler: yerinde duran, [x, z, bakış açısı (derece, 0 = doğu, 90 = güney)]. Rota İçkale surunun 6 m dışından geçer: şehir yapıları kurulunca surun önünde boş kalan şerit orası.",
   "rotalar": [
    [
     [
-     58,
-     -138
+     60.2,
+     -146
     ],
     [
-     62,
-     -96
+     64.2,
+     -100
     ],
     [
-     65,
-     -52
+     68,
+     -56
     ],
     [
      100,
-     -50
+     -54.6
     ],
     [
-     128,
-     -48
+     130,
+     -53.3
     ],
     [
      160,
-     -47
+     -52
     ],
     [
-     182,
-     -46
+     178,
+     -51.2
     ]
    ]
   ],
   "nobetciler": [
    [
-    130,
-    -52,
+    131,
+    -50,
     90
    ]
   ]

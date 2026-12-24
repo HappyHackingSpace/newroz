@@ -348,6 +348,17 @@ void UDewPatrols::OnWorldBeginPlay(UWorld& World)
 			}
 		}
 	}
+	// Two on one route meet in the middle: they walk through each other instead of pushing head-on
+	for (const TWeakObjectPtr<ADewGuard>& One : Watch)
+	{
+		for (const TWeakObjectPtr<ADewGuard>& Other : Watch)
+		{
+			if (One != Other)
+			{
+				One->GetCapsuleComponent()->IgnoreActorWhenMoving(Other.Get(), true);
+			}
+		}
+	}
 	UE_LOG(LogDewPatrol, Log, TEXT("%d dêws keep watch"), Guards());
 }
 
