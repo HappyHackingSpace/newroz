@@ -4,6 +4,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GorevHedefi.h"
+#include "HaritaKesfi.h"
 #include "Kismet/GameplayStatics.h"
 #include "NewrozAtesi.h"
 
@@ -163,5 +164,8 @@ void UGorevYoneticisi::Sifirla()
 	UGameplayStatics::DeleteGameInSlot(KayitAdi, 0);
 	SirayiBul();
 	BildirimZamani = -1000.0;
-	HedefiKur(Hedef.IsValid() ? Hedef->GetWorld() : GetGameInstance()->GetWorld());
+	UWorld* Dunya = Hedef.IsValid() ? Hedef->GetWorld() : GetGameInstance()->GetWorld();
+	HedefiKur(Dunya);
+	// Oyun baştan başlayınca harita da yeniden kararır
+	if (UHaritaKesfi* Kesif = Dunya ? Dunya->GetSubsystem<UHaritaKesfi>() : nullptr) Kesif->Sifirla();
 }
