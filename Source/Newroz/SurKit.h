@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "SurKit.generated.h"
 
+class UInstancedStaticMeshComponent;
+
 class AActor;
 class UMaterialInterface;
 class UStaticMesh;
@@ -95,12 +97,28 @@ private:
 	/** How far a part is drawn and whether it casts a shadow, by its size. */
 	enum class ETier : uint8 { Body, Detail, Fine };
 
-	/** Part, surface, cell, solid, tier. */
-	using FPool = TTuple<FName, FName, FIntPoint, bool, ETier>;
+	/** Part, surface, cell, tier. */
+	using FPool = TTuple<FName, FName, FIntPoint, ETier>;
+	/** Part, cell. */
+	using FBlock = TTuple<FName, FIntPoint>;
+
+	UInstancedStaticMeshComponent* Component(FName Part, const TCHAR* Suffix, const TArray<FTransform>& Instances) const;
 
 	AActor* Owner;
 	const FSurKitSettings& Settings;
-	TMap<FPool, TArray<FTransform>> Pools;
+	struct FInstances
+	{
+		TArray<FTransform> All;
+		/** Those of All that block movement. */
+		TArray<FTransform> Solid;
+	};
+
+	/**
+	 * One drawn component each. Whether a part blocks is not in the key, so a wall and the trim above head
+	 * height on it stay one draw group: a pool that is solid throughout blocks by itself, and the solid
+	 * parts of a mixed one go to a hidden collision-only component shared by its cell.
+	 */
+	TMap<FPool, FInstances> Pools;
 };
 
 /**
