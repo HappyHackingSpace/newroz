@@ -39,6 +39,8 @@ public:
 
 	virtual FText EtkilesimYazisi() const override;
 	virtual void Etkiles(AKawaCharacter* Kawa) override;
+	/** Not in the middle of a fight: E pressed for something else must not send her off to wait. */
+	virtual bool EtkilesimeAcik() const override { return !Foe.IsValid(); }
 
 	/** Name, outfit and the things she says: one entry of Veri/yoldaslar.json. */
 	void Become(const FJsonObject& Who);
