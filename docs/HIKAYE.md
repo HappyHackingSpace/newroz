@@ -163,6 +163,30 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 3. Şerefxanê Bedlîsî, *Şerefname* (1597).
 4. El-Cezerî, *el-Câmi' beyne'l-ilm ve'l-amel en-nâfi' fî sınâati'l-hiyel* (1206).
 
+### The four gates
+
+How each gate is built in the game (`Veri/harita.json` → `kapilar[].yapi`) and what it rests on:
+
+| Gate | In the game | Source |
+|---|---|---|
+| Dağ Kapı (Harput Kapısı) | One arch between two round bastions, half columns and a moulding around the portal, an inscription band over the door and on the eastern bastion, a relief panel on each side | Rebuilt in 909 under the Abbasid caliph al-Muqtadir; his inscriptions are over the gate and on the eastern bastion, with animal reliefs east and west of it (5, 6) |
+| Mardin Kapı (Tel Kapı) | The same plan as Dağ Kapı with slightly smaller bastions | Rebuilt in the same year, "similar in plan and decoration" to the Harput gate (6) |
+| Urfa Kapı (Rum Kapısı) | A large arch with a small square-headed door on each side, between two 20 m towers, a relief panel on each side | Three passages between two 20 m towers; Artuqid work of 1183-84, with an eagle and a lion and bull in its niches (5, 7) |
+| Yeni Kapı (Dicle Kapısı) | The plainest: one smaller arch and two small towers | The sources only say that it leads down to the Tigris valley by a ramp (5). **Its plain look is our reading, not sourced.** |
+
+The relief panels are blank slabs: no animal is modelled yet. The door leaves are wood on every gate.
+
+5. Columbia University, Media Center for Art History, "Diyarbakır City Walls, Gates & Towers", https://mcid.mcah.columbia.edu/node/87371
+6. Archnet, "Diyarbakır Surları", https://archnet.org/sites/3600
+7. KÜRE Ansiklopedi, "Diyarbakır Surları", https://kureansiklopedi.com/en/detay/diyarbakir-surlari
+
+### Ulu Cami
+
+What the game builds and what it rests on: the prayer hall on the south side of the court, much wider than it is deep, with a raised central hall; columns with Corinthian capitals on the east and west court fronts; the square minaret against the hall's south wall; dated inscription bands on the fronts; a fountain in the court (8, 9). The capitals are plain blocks and the inscriptions plain bands: nothing is carved. The hall can be entered: three aisles on stone piers in each wing, the raised central hall with its timber beams (8), and the mihrab and minbar on the qibla wall, whose forms are ours.
+
+8. Wikipedia, "Great Mosque of Diyarbakır", https://en.wikipedia.org/wiki/Great_Mosque_of_Diyarbak%C4%B1r
+9. Archnet, "Diyarbakır Ulu Camii", https://archnet.org/sites/1927
+
 Notlar:
 
 - Kawa ile Dehak efsanesi Kürt halk anlatılarında yaygındır; Firdevsi'nin *Şehname*'sinde Kaveh ve Zahhak olarak geçer.

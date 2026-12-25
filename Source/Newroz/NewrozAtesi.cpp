@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "Firewood.h"
 #include "HalkKarakteri.h"
 #include "KawaCharacter.h"
 #include "Kismet/GameplayStatics.h"
@@ -304,6 +305,11 @@ void ANewrozAtesi::Etkiles(AKawaCharacter* Kawa)
 	if (bYanik)
 	{
 		if (Kawa) Kawa->Halay();
+		return;
+	}
+	// The great fire is laid with wood Kawa gathers first (#32)
+	if (const UFirewood* Wood = GetWorld()->GetSubsystem<UFirewood>(); Wood && !Wood->Feed(*this, Kawa))
+	{
 		return;
 	}
 	Yak();
