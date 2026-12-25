@@ -76,6 +76,11 @@ Now and then one of the townspeople near Kawa has something to ask, shown by a `
 
 E beside a townsperson starts one of the short conversations in `Veri/diyaloglar.json` (Kurmancî with the Turkish in brackets). While there is more to say the prompt reads "Devam et" and E moves to the next line; the line closes when Kawa walks more than 3.5 m away or after 6 seconds. Someone with an errand talks about the errand instead. To add a conversation, add a list of lines under `halk`; no code changes.
 
+
+### Jumping the fire
+
+Three small fires burn in a row near Dört Yol, 8 m apart. Jump over one (take off on one side, land on the other) and it counts; a jump within 6 seconds of the last builds a streak, shown at the top of the screen. Coming down in the flames costs 8 health, throws Kawa clear and ends the streak. The row is set out at runtime on the first clear stretch of ground around the crossroads, so it moves by itself when the city changes.
+
 ### Companions
 
 A friend walks a step behind Kawa: she keeps his pace, is beside him again if she is left far behind or cannot get through, goes for any dêw that comes for him, and tends his wounds once the fight is over. Every finished quest makes her blow and her mending stronger. `E` on her asks her to wait, or to come along again. Who she is, what she wears and what she says is in `Veri/yoldaslar.json`; the one there now is a stand-in until the main characters are written.

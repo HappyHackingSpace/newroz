@@ -101,7 +101,8 @@ ANewrozAtesi* UHalayRound::LitFireNear(const AActor& Who) const
 {
 	for (TActorIterator<ANewrozAtesi> It(GetWorld()); It; ++It)
 	{
-		if (It->bYanik && FVector::Dist(It->GetActorLocation(), Who.GetActorLocation()) < Govend::FireReach)
+		// A fire that calls nobody (the jumping fires, #204) is not one the town dances around
+		if (It->bYanik && It->CagirmaYaricapi > 0.f && FVector::Dist(It->GetActorLocation(), Who.GetActorLocation()) < Govend::FireReach)
 		{
 			return *It;
 		}
