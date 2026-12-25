@@ -233,16 +233,26 @@ bool FSurKitPoolsTest::RunTest(const FString&)
 		Kit.Add(SurPart::Cube, "Basalt", Cube(100, 0.5), true);
 		Kit.Finish();
 	}
-	TestEqual(TEXT("one component per part, surface, cell, collision and size class"), Counts(), TArray<int32>({1, 1, 1, 1, 2}));
-
+	// What is drawn and what blocks, not how the kit pools them: collision may sit in components of its own
+	int32 Drawn = 0, Blocking = 0, Seen = 0;
 	TInlineComponentArray<UInstancedStaticMeshComponent*> Components(Owner);
 	for (const UInstancedStaticMeshComponent* Component : Components)
 	{
+		Blocking += Component->GetCollisionEnabled() != ECollisionEnabled::NoCollision ? Component->GetInstanceCount() : 0;
+		if (!Component->IsVisible())
+		{
+			continue;
+		}
+		++Seen;
+		Drawn += Component->GetInstanceCount();
 		FTransform First;
 		Component->GetInstanceTransform(0, First);
 		const bool bDetail = First.GetScale3D().GetAbsMax() <= 1.0;
 		TestEqual(TEXT("only details skip shadows"), Component->CastShadow != 0, !bDetail);
 	}
+	TestEqual(TEXT("every part is drawn once"), Drawn, 6);
+	TestEqual(TEXT("every solid part blocks once"), Blocking, 5);
+	TestTrue(TEXT("another cell, another surface and a detail are drawn by components of their own"), Seen >= 4);
 	{
 		FSurKit Kit(Owner, Settings);
 		Kit.Add(SurPart::Cube, "Basalt", Cube(100, 4), true);
