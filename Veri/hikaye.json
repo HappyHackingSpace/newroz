@@ -189,7 +189,9 @@
    "labelY": 26,
    "r": 22,
    "kind": "yer",
-   "desc": "Ortadoğu’nun en büyük Ermeni kiliselerinden; yedi apsisli."
+   "desc": "Ortadoğu’nun en büyük Ermeni kiliselerinden; yedi apsisli.",
+   "yil": "16. yüzyıl (İnciciyan’a göre); 1883’te yeniden yapıldı",
+   "kaynak": "https://tr.wikipedia.org/wiki/Surp_Giragos_Ermeni_Kilisesi"
   },
   {
    "id": "meryemAna",
@@ -202,7 +204,9 @@
    "labelY": 20,
    "r": 16,
    "kind": "yer",
-   "desc": "Süryani Ortodoks kilisesi."
+   "desc": "Süryani Ortodoks kilisesi.",
+   "yil": "3. yüzyıl (tahmin); en eski yazıtı 1533’te yenilendiğini söyler",
+   "kaynak": "https://tr.wikipedia.org/wiki/Meryem_Ana_Kilisesi_(Diyarbakır)"
   },
   {
    "id": "behramPasa",
@@ -231,7 +235,10 @@
    "labelY": 30,
    "r": 14,
    "kind": "yer",
-   "desc": "Diyarbakır’daki ilk Osmanlı camisi (1520), kurşun kaplı kubbesiyle."
+   "desc": "Diyarbakır’daki ilk Osmanlı camisi (1520), kurşun kaplı kubbesiyle.",
+   "yil": "1516-1520",
+   "yaptiran": "Vali Bıyıklı Mehmed Paşa",
+   "kaynak": "https://tr.wikipedia.org/wiki/Fatih_Paşa_Camii"
   },
   {
    "id": "melekAhmet",
@@ -257,7 +264,10 @@
    "labelY": 28,
    "r": 12,
    "kind": "yer",
-   "desc": "Batı mahallelerindeki kubbeli Osmanlı camisi."
+   "desc": "Batı mahallelerindeki kubbeli Osmanlı camisi.",
+   "yil": "1557’de tamamlandı (1551 ya da 1554’te başlandı)",
+   "yaptiran": "Vali Çerkes İskender Paşa",
+   "kaynak": "https://tr.wikipedia.org/wiki/İskender_Paşa_Camii_(Diyarbakır)"
   },
   {
    "id": "nebi",
@@ -355,7 +365,9 @@
    "labelY": 24,
    "r": 16,
    "kind": "yer",
-   "desc": "Surların en eski burçlarından; yamaçtan Hevsel’e ve Dicle’ye bakar."
+   "desc": "Surların en eski burçlarından; yamaçtan Hevsel’e ve Dicle’ye bakar.",
+   "yil": "yapım tarihi bilinmiyor; 1223’te onarıldı",
+   "kaynak": "https://tr.wikipedia.org/wiki/Keçi_Burcu"
   },
   {
    "id": "evliBeden",
