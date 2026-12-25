@@ -21,7 +21,7 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogPlaceCards, Log, All);
 
-namespace
+namespace PlaceCardLook
 {
 	const FLinearColor Gold(1.f, 0.78f, 0.3f);
 	const FLinearColor Dim(1.f, 1.f, 1.f, 0.6f);
@@ -128,7 +128,12 @@ void UPlaceCards::Tick(float DeltaTime)
 		bOpen = false;
 	}
 	const ANewrozHUD* Hud = Player ? Cast<ANewrozHUD>(Player->GetHUD()) : nullptr;
-	bHidden = Hud && Hud->GetFotografModu() && Hud->GetFotografModu()->Acik();
+	// A cutscene, the anvil or a board game has the screen whenever the view is not the player's own
+	bHidden = (Hud && Hud->GetFotografModu() && Hud->GetFotografModu()->Acik()) || (Kawa && Player->GetViewTarget() != Kawa);
+	if (bHidden)
+	{
+		bOpen = false;
+	}
 	if (!Player || bHidden)
 	{
 		return;
@@ -201,7 +206,7 @@ TSharedRef<SWidget> UPlaceCards::Build()
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)
 					[
-						SNew(STextBlock).Text(FText::FromString(Open)).ColorAndOpacity(Gold).Font(FCoreStyle::GetDefaultFontStyle("Bold", 15))
+						SNew(STextBlock).Text(FText::FromString(Open)).ColorAndOpacity(PlaceCardLook::Gold).Font(FCoreStyle::GetDefaultFontStyle("Bold", 15))
 					]
 					+ SHorizontalBox::Slot().AutoWidth()
 					[
@@ -221,7 +226,7 @@ TSharedRef<SWidget> UPlaceCards::Build()
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Text_Lambda(Line(&FPlaceCard::Name, nullptr)).ColorAndOpacity(Gold)
+							SNew(STextBlock).Text_Lambda(Line(&FPlaceCard::Name, nullptr)).ColorAndOpacity(PlaceCardLook::Gold)
 							.Font(FCoreStyle::GetDefaultFontStyle("Bold", 24)).AutoWrapText(true)
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
@@ -241,16 +246,16 @@ TSharedRef<SWidget> UPlaceCards::Build()
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 16, 0, 0)
 						[
-							SNew(STextBlock).ColorAndOpacity(Dim).Font(FCoreStyle::GetDefaultFontStyle("Italic", 12)).AutoWrapText(true)
+							SNew(STextBlock).ColorAndOpacity(PlaceCardLook::Dim).Font(FCoreStyle::GetDefaultFontStyle("Italic", 12)).AutoWrapText(true)
 							.Text_Lambda([Self]
 							{
 								const FPlaceCard* Card = Self.IsValid() ? Self->Here() : nullptr;
-								return FText::FromString(Card ? TEXT("Kaynak: ") + Short(Card->Source) : FString());
+								return FText::FromString(Card ? TEXT("Kaynak: ") + PlaceCardLook::Short(Card->Source) : FString());
 							})
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 0).HAlign(HAlign_Right)
 						[
-							SNew(STextBlock).Text(FText::FromString(Close)).ColorAndOpacity(Dim).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
+							SNew(STextBlock).Text(FText::FromString(Close)).ColorAndOpacity(PlaceCardLook::Dim).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
 						]
 					]
 				]
