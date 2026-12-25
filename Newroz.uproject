@@ -13,6 +13,17 @@
 			]
 		}
 	],
+	"PreBuildSteps": {
+		"Win64": [
+			"python \"$(ProjectDir)/Araclar/katkida_bulunanlar.py\" || ver > nul"
+		],
+		"Mac": [
+			"python3 \"$(ProjectDir)/Araclar/katkida_bulunanlar.py\" || true"
+		],
+		"Linux": [
+			"python3 \"$(ProjectDir)/Araclar/katkida_bulunanlar.py\" || true"
+		]
+	},
 	"Plugins": [
 		{
 			"Name": "ModelingToolsEditorMode",
