@@ -226,7 +226,8 @@ void UHalayRound::CallMore()
 	for (TActorIterator<AHalkKarakteri> It(GetWorld()); It; ++It)
 	{
 		const FVector Away = It->GetActorLocation() - Middle;
-		if (Called.Contains(*It) || Away.Size2D() <= Fire->CagirmaYaricapi || Away.Size2D() > Reach || FMath::Abs(Away.Z) >= Govend::SameLevel)
+		// One of a pair in talk stays: sent home afterwards it would take up its talk again here, alone
+		if (It->bSohbetci || Called.Contains(*It) || Away.Size2D() <= Fire->CagirmaYaricapi || Away.Size2D() > Reach || FMath::Abs(Away.Z) >= Govend::SameLevel)
 		{
 			continue;
 		}
