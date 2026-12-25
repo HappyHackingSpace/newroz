@@ -30,14 +30,14 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | | Klavye ve fare | Oyun kolu | Telefon |
 | --- | --- | --- | --- |
 | Yürü | `W A S D` / ok tuşları | Sol çubuk | Ekrandaki sol joystick |
-| Bak | Fare | Sağ çubuk | Ekrandaki sağ joystick |
-| Koş | `Shift` | Sol çubuğa bas | |
-| Zıpla | `Boşluk` | A / ✕ | |
-| Yuvarlan | `Q` | B / ○ | |
-| Çekiçle vur | Sol tık | X / □ | |
+| Bak | Fare | Sağ çubuk | Ekranı sürükle |
+| Koş | `Shift` | Sol çubuğa bas | » düğmesini basılı tut |
+| Zıpla | `Boşluk` | A / ✕ | Ok düğmesi |
+| Yuvarlan | `Q` | B / ○ | Dönüş düğmesi |
+| Çekiçle vur | Sol tık | X / □ | Çekiç düğmesi |
 | Ağır vuruş | Sol tık (basılı tut) | X / □ (basılı tut) | |
 | Savunma | Sağ tık (basılı tut) | LT / L2 | |
-| Etkileşim (konuş, kullan) | `E` | Y / △ | |
+| Etkileşim (konuş, kullan) | `E` | Y / △ | Nokta düğmesi |
 | Yoldaşa "bekle" / "gel" de (ona dönükken) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
 | Halayda adım (yanan ateşin yanında) | Yön tuşları: sol, yukarı (vur), sağ | `LT`, `LB`, `RT` | Ekrandaki SOL / VUR / SAĞ |
