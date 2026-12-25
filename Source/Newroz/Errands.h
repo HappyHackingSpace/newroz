@@ -130,6 +130,8 @@ private:
 	void Drop();
 	void StartOver();
 	void ShowMark();
+	/** Which sign the mark shows now, so that it is only set again when it changes. */
+	int32 ShownAsk = INDEX_NONE;
 	FString Guide(const AKawaCharacter& Kawa) const;
 	TSharedRef<SWidget> Build();
 };
