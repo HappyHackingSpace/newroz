@@ -23,12 +23,40 @@ CACHE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.pro
 MAPS = {"Diffuse": "diff", "nor_dx": "nor", "arm": "arm"}
 
 # Diyarbakir basalt is close to black and its limestone bands are bright: the contrast the walls are known for.
-# Surface: (Poly Haven set, linear tint, saturation, tile size in metres, normal strength)
+# Surface: (Poly Haven set, linear tint, saturation, tile size in metres, normal strength, macro variation)
 SURFACES = {
-    "Basalt": ("castle_wall_slates", (0.075, 0.072, 0.07), 0.1, 3.0, 1.0),
-    "DarkBasalt": ("castle_wall_slates", (0.05, 0.048, 0.046), 0.1, 2.5, 1.2),
-    "Limestone": ("castle_wall_slates", (1.15, 1.05, 0.88), 0.35, 2.0, 0.6),
-    "Wood": ("brown_planks_05", (0.45, 0.36, 0.28), 1.0, 2.0, 1.0),
+    "Basalt": ("castle_wall_slates", (0.075, 0.072, 0.07), 0.1, 3.0, 1.0, 1.2),
+    "DarkBasalt": ("castle_wall_slates", (0.05, 0.048, 0.046), 0.1, 2.5, 1.2, 1.2),
+    # On a bright stone the full variation reads as dirt
+    "Limestone": ("castle_wall_slates", (1.0, 0.92, 0.78), 0.35, 2.0, 0.6, 0.35),
+    "Wood": ("brown_planks_05", (0.45, 0.36, 0.28), 1.0, 2.0, 1.0, 1.2),
+    "Ablak": ("castle_wall_slates", (0.075, 0.072, 0.07), 0.2, 3.0, 0.9, 0.5),
+    "Plaster": ("beige_wall_001", (0.85, 0.74, 0.56), 0.7, 3.0, 1.0, 0.5),
+}
+
+# Ablak is the local masonry of alternating black basalt and white limestone courses.
+# Surface: (tint of every second course, course height in metres)
+BANDS = {"Ablak": ((1.0, 0.92, 0.78), 0.45)}
+
+# Small or distant parts need no texture. Surface: (linear colour, roughness, metallic, glow)
+FLATS = {
+    "Roof": ((0.19, 0.155, 0.115), 0.95, 0.0, 0.0),
+    "Street": ((0.16, 0.15, 0.14), 0.85, 0.0, 0.0),
+    "LightWood": ((0.45, 0.3, 0.17), 0.7, 0.0, 0.0),
+    "Tile": ((0.45, 0.16, 0.09), 0.8, 0.0, 0.0),
+    "Kilim": ((0.45, 0.07, 0.06), 0.9, 0.0, 0.0),
+    "Water": ((0.03, 0.12, 0.16), 0.08, 0.0, 0.0),
+    "Gold": ((1.0, 0.71, 0.29), 0.3, 1.0, 0.0),
+    "Copper": ((0.95, 0.5, 0.34), 0.35, 1.0, 0.0),
+    "Iron": ((0.05, 0.05, 0.055), 0.5, 1.0, 0.0),
+    "Lead": ((0.16, 0.175, 0.19), 0.6, 0.5, 0.0),
+    "Ember": ((1.0, 0.25, 0.03), 0.6, 0.0, 8.0),
+    "Lamp": ((1.0, 0.72, 0.35), 0.6, 0.0, 12.0),
+    "Window": ((0.02, 0.02, 0.025), 0.15, 0.0, 0.0),
+    "Awning0": ((0.55, 0.08, 0.06), 0.9, 0.0, 0.0),
+    "Awning1": ((0.1, 0.3, 0.12), 0.9, 0.0, 0.0),
+    "Awning2": ((0.75, 0.55, 0.12), 0.9, 0.0, 0.0),
+    "Awning3": ((0.1, 0.2, 0.4), 0.9, 0.0, 0.0),
 }
 
 # Blend weights from the surface normal, sharpened so the three projections don't smear into each other
@@ -222,9 +250,18 @@ def surface_material():
     link(grey, desaturated, "Fraction")
     tint = expr(mat, unreal.MaterialExpressionVectorParameter, -450, -250, parameter_name="Tint",
                 default_value=unreal.LinearColor(1, 1, 1, 1))
+    # Every second course takes BandTint when Banding is 1
+    band_tint = expr(mat, unreal.MaterialExpressionVectorParameter, -450, -100, parameter_name="BandTint",
+                     default_value=unreal.LinearColor(1, 1, 1, 1))
+    banding = expr(mat, unreal.MaterialExpressionScalarParameter, -450, 50, parameter_name="Banding", default_value=0.0)
+    band_metres = expr(mat, unreal.MaterialExpressionScalarParameter, -450, 150, parameter_name="BandMeters", default_value=0.45)
+    banded = custom(mat, -300, -200, "return lerp(Tint, BandTint, Banding * step(0.5, frac(WP.z / (BandMeters * 200))));",
+                    float3, ["Tint", "BandTint", "Banding", "BandMeters", "WP"])
+    for source, pin in ((tint, "Tint"), (band_tint, "BandTint"), (banding, "Banding"), (band_metres, "BandMeters"), (wp, "WP")):
+        link(source, banded, pin)
     tinted = expr(mat, unreal.MaterialExpressionMultiply, -300, -350)
     link(desaturated, tinted, "A")
-    link(tint, tinted, "B")
+    link(banded, tinted, "B")
 
     # A second, much larger sample of the same texture breaks up the repeat along a long wall.
     # It is centred on 1 so it shades the tint up and down without shifting its mean.
@@ -255,7 +292,7 @@ def surface_material():
     return mat
 
 
-def surface(master, name, source, tint, saturation, tile, strength):
+def surface(master, name, source, tint, saturation, tile, strength, macro):
     mi = load_or_create(MATERIALS, f"MI_{name}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mel.set_material_instance_parent(mi, master)
     for param, short in (("BaseColor", "diff"), ("Normal", "nor"), ("ARM", "arm")):
@@ -264,6 +301,43 @@ def surface(master, name, source, tint, saturation, tile, strength):
     mel.set_material_instance_scalar_parameter_value(mi, "Saturation", saturation)
     mel.set_material_instance_scalar_parameter_value(mi, "TileMeters", tile)
     mel.set_material_instance_scalar_parameter_value(mi, "NormalStrength", strength)
+    mel.set_material_instance_scalar_parameter_value(mi, "MacroAmount", macro)
+    if name in BANDS:
+        band_tint, metres = BANDS[name]
+        mel.set_material_instance_scalar_parameter_value(mi, "Banding", 1.0)
+        mel.set_material_instance_vector_parameter_value(mi, "BandTint", unreal.LinearColor(*band_tint, 1.0))
+        mel.set_material_instance_scalar_parameter_value(mi, "BandMeters", metres)
+    eal.save_loaded_asset(mi)
+    return mi
+
+
+def flat_material():
+    mat = load_or_create(MATERIALS, "M_Flat", unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(mat)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    color = expr(mat, unreal.MaterialExpressionVectorParameter, -500, 0, parameter_name="Color",
+                 default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1))
+    mel.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    for i, (name, default, prop) in enumerate((("Roughness", 0.8, unreal.MaterialProperty.MP_ROUGHNESS),
+                                               ("Metallic", 0.0, unreal.MaterialProperty.MP_METALLIC))):
+        scalar = expr(mat, unreal.MaterialExpressionScalarParameter, -500, 200 + 100 * i, parameter_name=name, default_value=default)
+        mel.connect_material_property(scalar, "", prop)
+    glow = expr(mat, unreal.MaterialExpressionScalarParameter, -500, 400, parameter_name="Glow", default_value=0.0)
+    emissive = expr(mat, unreal.MaterialExpressionMultiply, -300, 350)
+    link(color, emissive, "A")
+    link(glow, emissive, "B")
+    mel.connect_material_property(emissive, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
+
+
+def flat(master, name, color, roughness, metallic, glow):
+    mi = load_or_create(MATERIALS, f"MI_{name}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, master)
+    mel.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(*color, 1.0))
+    for param, value in (("Roughness", roughness), ("Metallic", metallic), ("Glow", glow)):
+        mel.set_material_instance_scalar_parameter_value(mi, param, value)
     eal.save_loaded_asset(mi)
     return mi
 
@@ -345,6 +419,54 @@ def arch_head(steps=8):
     return mesh
 
 
+def pyramid():
+    """Square pyramid, 1 m along each base edge and 1 m tall, standing on z = 0."""
+    mesh = Mesh()
+    base = [(-50, -50, 0), (50, -50, 0), (50, 50, 0), (-50, 50, 0)]
+    for i in range(4):
+        a, b = base[i], base[(i + 1) % 4]
+        mesh.flat([a, b, (0, 0, 100)], ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 25))
+    mesh.flat(base, (0, 0, -1))
+    return mesh
+
+
+def gable():
+    """Pitched roof, 1 m across (x), 1 m along its ridge (y) and 1 m tall, standing on z = 0."""
+    mesh = Mesh()
+    for side in (-1, 1):
+        mesh.flat([(side * 50, -50, 0), (side * 50, 50, 0), (0, 50, 100), (0, -50, 100)], (side * 2, 0, 1))
+        mesh.flat([(-50, side * 50, 0), (50, side * 50, 0), (0, side * 50, 100)], (0, side, 0))
+    mesh.flat([(-50, -50, 0), (50, -50, 0), (50, 50, 0), (-50, 50, 0)], (0, 0, -1))
+    return mesh
+
+
+def dome(rings=6, segments=20):
+    """Hemisphere 1 m across, standing on z = 0. Its vertices are shared, so it shades smooth all over."""
+    mesh = Mesh()
+    rows = []
+    for j in range(rings):
+        lat = math.pi / 2 * j / rings
+        rows.append([mesh.vertex((50 * math.cos(lat) * math.cos(2 * math.pi * i / segments),
+                                  50 * math.cos(lat) * math.sin(2 * math.pi * i / segments), 50 * math.sin(lat)))
+                     for i in range(segments)])
+    top = mesh.vertex((0, 0, 50))
+
+    def facing(*ids):
+        return tuple(sum(mesh.points[i][axis] for i in ids) for axis in range(3))
+
+    for j in range(rings):
+        for i in range(segments):
+            a, b = rows[j][i], rows[j][(i + 1) % segments]
+            if j == rings - 1:
+                mesh.triangle(a, b, top, facing(a, b, top))
+                continue
+            c, d = rows[j + 1][(i + 1) % segments], rows[j + 1][i]
+            mesh.triangle(a, b, c, facing(a, b, c))
+            mesh.triangle(a, c, d, facing(a, c, d))
+    mesh.flat([mesh.points[i] for i in rows[0]], (0, 0, -1))
+    return mesh
+
+
 def static_mesh(name, mesh, material):
     asset = load_or_create(MESHES, name, unreal.StaticMesh)
     asset.set_editor_property("static_materials", [unreal.StaticMaterial(material_interface=material, material_slot_name="Surface")])
@@ -378,7 +500,13 @@ def static_mesh(name, mesh, material):
 def main():
     master = surface_material()
     surfaces = {name: surface(master, name, *spec) for name, spec in SURFACES.items()}
+    flat_master = flat_material()
+    for name, spec in FLATS.items():
+        flat(flat_master, name, *spec)
     static_mesh("SM_ArchHead", arch_head(), surfaces["Basalt"])
+    static_mesh("SM_Pyramid", pyramid(), surfaces["DarkBasalt"])
+    static_mesh("SM_Gable", gable(), surfaces["DarkBasalt"])
+    static_mesh("SM_Dome", dome(), surfaces["Basalt"])
     unreal.log("Newroz: building kit is ready.")
 
 

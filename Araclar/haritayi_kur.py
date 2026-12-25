@@ -81,7 +81,6 @@ TOPRAK = renk_ornegi("Toprak", 0.32, 0.26, 0.18)
 YOL = renk_ornegi("Yol", 0.18, 0.17, 0.16)
 SU = renk_ornegi("Su", 0.03, 0.12, 0.16, 0.1)
 CIMEN = renk_ornegi("Hevsel", 0.12, 0.22, 0.06)
-ISARET = renk_ornegi("Isaret", 0.9, 0.35, 0.05, 0.5)
 
 
 # --- Yardımcılar -------------------------------------------------------------
@@ -185,9 +184,25 @@ plan.set_editor_property("gate_edges", [k["edge"] for k in H["kapilar"]])
 plan.set_editor_property("gate_width", KAPI_G)
 plan.set_editor_property("citadel_wall", [unreal.Vector2D(x, z) for x, z in H["ickaleSuru"]])
 plan.set_editor_property("citadel_gate", unreal.Vector2D(H["ickaleKapisi"]["x"], H["ickaleKapisi"]["z"]))
+plan.set_editor_property("citadel_area", [unreal.Vector2D(x, z) for x, z in H["ickaleAlani"]])
+plan.set_editor_property("mound_height", H["hoyuk"]["h"])
+roads = []
+for r in H["yollar"]:
+    road = unreal.SurRoad()
+    road.set_editor_property("from", unreal.Vector2D(r["from"]["x"], r["from"]["z"]))
+    road.set_editor_property("to", unreal.Vector2D(r["to"]["x"], r["to"]["z"]))
+    road.set_editor_property("width", r["width"])
+    roads.append(road)
+plan.set_editor_property("roads", roads)
+plan.set_editor_property("places", {ad: unreal.Vector2D(p["x"], p["z"]) for ad, p in H["yerler"].items()})
 kit = unreal.SurKitSettings()
-kit.set_editor_property("parts", {"Cube": KUP, "Cylinder": SILINDIR, "ArchHead": unreal.load_asset("/Game/Modeller/Kit/SM_ArchHead")})
-kit.set_editor_property("materials", {name: unreal.load_asset(f"/Game/Malzemeler/MI_{name}") for name in ("Basalt", "DarkBasalt", "Limestone", "Wood")})
+parts = {"Cube": KUP, "Cylinder": SILINDIR, "Cone": unreal.load_asset("/Engine/BasicShapes/Cone.Cone"),
+         "Sphere": unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")}
+parts.update({name: unreal.load_asset(f"/Game/Modeller/Kit/SM_{name}") for name in ("ArchHead", "Pyramid", "Dome", "Gable")})
+kit.set_editor_property("parts", parts)
+# Every surface build_kit.py made, by the name the builders ask for
+surfaces = unreal.EditorAssetLibrary.list_assets("/Game/Malzemeler", recursive=False)
+kit.set_editor_property("materials", {os.path.basename(s).split(".")[0][3:]: unreal.load_asset(s) for s in surfaces if "/MI_" in s})
 walls = aktorler.spawn_actor_from_class(unreal.SurWalls, cm(0, 0, 0))
 walls.set_actor_label("SurWalls")
 walls.set_folder_path("Sur")
@@ -196,6 +211,14 @@ walls.set_editor_property("plan", plan)
 kit.set_editor_property("solid_below", 100.0)
 walls.set_editor_property("kit", kit)
 walls.rebuild()
+kit.set_editor_property("solid_below", 3.5)
+# Inside the walls: monuments, houses, stalls and lamps, from the same plan and kit
+city = aktorler.spawn_actor_from_class(unreal.SurCity, cm(0, 0, 0))
+city.set_actor_label("SurCity")
+city.set_folder_path("Sur")
+city.set_editor_property("plan", plan)
+city.set_editor_property("kit", kit)
+city.rebuild()
 for k in H["kapilar"]:
     etiket(k["id"], k["konum"]["x"], k["konum"]["z"], SUR_Y + 6, k["name"], "Sur/Kapilar")
 etiket("ickaleKapi", H["ickaleKapisi"]["x"], H["ickaleKapisi"]["z"], 14, "İçkale Kapısı")
@@ -223,11 +246,9 @@ for i in range(0, len(d) - 8, 8):
     if -400 < a["z"] < 400:
         duvar(f"Hevsel_{i:03d}", "Hevsel", a["x"] - 50, a["z"], b["x"] - 50, b["z"], 0.05, 60.0, CIMEN, 0.01)
 
-# Önemli yerler: turuncu direk ve isim
+# Place names; the buildings themselves come from SurCity
 for yer in HIKAYE["yerler"]:
     p = yer["pos"]
-    direk = kutu(f"Yer_{yer['id']}", "Yerler", cm(p["x"], p["z"], p.get("y", 0) + 2), (0.6, 0.6, 4.0), 0, ISARET)
-    direk.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     etiket(yer["id"], p["x"], p["z"], p.get("y", 0) + 6, yer["name"])
 
 # Oyuncu başlangıcı: Dört Yol (Gazi Caddesi ile Melik Ahmet Caddesi'nin kesiştiği yer)

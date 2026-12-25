@@ -18,6 +18,8 @@ namespace SurWall
 	inline constexpr double CornerTowerHeight = 15.0;
 	inline constexpr double MajorTowerRadius = 9.5;
 	inline constexpr double MajorTowerHeight = 19.0;
+	/** The splayed foot is this many times the tower's radius. */
+	inline constexpr double TowerFootScale = 1.2;
 	/** Stretches longer than MidTowerSpacing get evenly spaced smaller towers, set MidTowerOffset outside the wall line. */
 	inline constexpr double MidTowerSpacing = 30.0;
 	inline constexpr double MidTowerRadius = 4.4;
@@ -37,6 +39,22 @@ namespace SurWall
 	inline constexpr double CitadelHeight = 8.0;
 	inline constexpr double CitadelThickness = 2.6;
 }
+
+/** An avenue on the plan, in metres. */
+USTRUCT(BlueprintType)
+struct NEWROZ_API FSurRoad
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	FVector2D From = FVector2D::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	FVector2D To = FVector2D::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	double Width = 8.0;
+};
 
 /**
  * The plan of the old city as Veri/harita.json records it: metres on the ground, X east and
@@ -71,6 +89,22 @@ struct NEWROZ_API FSurPlan
 	/** Where the citadel gate stands on that wall. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
 	FVector2D CitadelGate = FVector2D::ZeroVector;
+
+	/** The ground inside the citadel, which the city's houses stay out of. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	TArray<FVector2D> CitadelArea;
+
+	/** Height of the mound the palace stands on. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	double MoundHeight = 0.0;
+
+	/** The avenues, the two main ones first. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	TArray<FSurRoad> Roads;
+
+	/** Landmarks by the ids Veri/harita.json gives them. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Sur")
+	TMap<FName, FVector2D> Places;
 
 	/** Unreal wants centimetres with Z up; plan Y stays on world Y so the map is not mirrored. */
 	static FVector ToWorld(const FVector2D& Point, double Height = 0.0) { return FVector(Point.X, Point.Y, Height) * 100.0; }

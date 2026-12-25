@@ -1,0 +1,814 @@
+#include "SurCity.h"
+
+namespace
+{
+	namespace Mat
+	{
+		const FName Basalt("Basalt"), DarkBasalt("DarkBasalt"), Limestone("Limestone"), Ablak("Ablak");
+		const FName Plaster("Plaster"), Roof("Roof"), Wood("Wood"), LightWood("LightWood");
+		const FName Gold("Gold"), Copper("Copper"), Iron("Iron"), Lead("Lead"), Tile("Tile");
+		const FName Ember("Ember"), Kilim("Kilim"), Lamp("Lamp"), Window("Window");
+		const FName Water("Water"), Street("Street");
+		const FName Awnings[] = {"Awning0", "Awning1", "Awning2", "Awning3"};
+	}
+
+	/** A pyramid's side for the corner radius the web version gives its four-sided cones. */
+	constexpr double Diagonal = UE_SQRT_2;
+
+	// Value noise, fbm and the seeded generator repeat the web version's, so the generated
+	// houses land where they stood there.
+	double Hash(double X, double Y)
+	{
+		const double S = FMath::Sin(X * 127.1 + Y * 311.7) * 43758.5453;
+		return S - FMath::Floor(S);
+	}
+
+	double Noise(double X, double Y)
+	{
+		const double CellX = FMath::Floor(X), CellY = FMath::Floor(Y);
+		const double FX = X - CellX, FY = Y - CellY;
+		const double UX = FX * FX * (3 - 2 * FX), UY = FY * FY * (3 - 2 * FY);
+		const double A = Hash(CellX, CellY), B = Hash(CellX + 1, CellY), C = Hash(CellX, CellY + 1), D = Hash(CellX + 1, CellY + 1);
+		return A + (B - A) * UX + (C - A) * UY + (A - B - C + D) * UX * UY;
+	}
+
+	double Fbm(double X, double Y)
+	{
+		double Value = 0, Amplitude = 0.5, Frequency = 1;
+		for (int32 I = 0; I < 5; ++I)
+		{
+			Value += Amplitude * Noise(X * Frequency, Y * Frequency);
+			Frequency *= 2;
+			Amplitude *= 0.5;
+		}
+		return Value;
+	}
+
+	/** Mulberry32. */
+	struct FRandom
+	{
+		uint32 State;
+
+		explicit FRandom(uint32 Seed) : State(Seed) {}
+
+		double operator()()
+		{
+			State += 0x6D2B79F5u;
+			uint32 T = State;
+			T = (T ^ (T >> 15)) * (T | 1u);
+			T ^= T + (T ^ (T >> 7)) * (T | 61u);
+			return double(T ^ (T >> 14)) / 4294967296.0;
+		}
+	};
+
+	bool InPolygon(const FVector2D& P, const TArray<FVector2D>& Poly)
+	{
+		bool bInside = false;
+		for (int32 I = 0, J = Poly.Num() - 1; I < Poly.Num(); J = I++)
+		{
+			const FVector2D& A = Poly[I];
+			const FVector2D& B = Poly[J];
+			if ((A.Y > P.Y) != (B.Y > P.Y) && P.X < (B.X - A.X) * (P.Y - A.Y) / (B.Y - A.Y) + A.X)
+			{
+				bInside = !bInside;
+			}
+		}
+		return bInside;
+	}
+
+	double SegmentDistance(const FVector2D& P, const FVector2D& A, const FVector2D& B)
+	{
+		const FVector2D AB = B - A;
+		const double T = FMath::Clamp(FVector2D::DotProduct(P - A, AB) / AB.SizeSquared(), 0.0, 1.0);
+		return FVector2D::Distance(P, A + AB * T);
+	}
+
+	/** A circle on the plan that houses and stalls keep out of. */
+	struct FReserved
+	{
+		FVector2D At;
+		double R;
+	};
+
+	// --- Building parts (local +Z is the front) ---
+
+	/** Artuqid square stone minaret (Ulu Cami, Hz. Suleyman, Nebi). */
+	void SquareMinaret(const FSurPlace& P, double LX, double LZ, double W, double H, FName Body = Mat::Basalt)
+	{
+		P.Box(W, H, W, Body, LX, 0, LZ);
+		for (const double F : {0.3, 0.55, 0.78})
+		{
+			P.Box(W + 0.3, 0.5, W + 0.3, Mat::Limestone, LX, H * F, LZ);
+		}
+		// Balcony and the open kiosk on top
+		P.Box(W + 1.2, 0.5, W + 1.2, Mat::Limestone, LX, H, LZ);
+		P.Box(W * 0.75, 3.2, W * 0.75, Body, LX, H + 0.5, LZ);
+		for (const FVector2D S : {FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1)})
+		{
+			P.Arches(W * 0.75 + 0.02, 2.6, 0.3, W * 0.35, 2.1, 1, Mat::Limestone, LX + S.X * W * 0.375, H + 0.5, LZ + S.Y * W * 0.375, S.X != 0 ? UE_HALF_PI : 0);
+		}
+		P.Pyramid(W * 0.62 * Diagonal, 2.8, Mat::DarkBasalt, LX, H + 3.7, LZ);
+	}
+
+	/** Ottoman round minaret with a balcony and a lead-clad spire. */
+	void RoundMinaret(const FSurPlace& P, double LX, double LZ, double R, double H, FName Body = Mat::Ablak)
+	{
+		P.Box(R * 2.6, 4, R * 2.6, Mat::Basalt, LX, 0, LZ);
+		P.Cyl(R * 1.28, 1.6, Mat::Basalt, LX, 4, LZ);
+		P.Cyl(R * 1.02, H - 6, Body, LX, 5.6, LZ);
+		P.Cyl(R * 1.35, 0.8, Mat::Limestone, LX, 5.2 + (H - 6) * 0.82, LZ);
+		P.Cone(R * 1.12, R * 4.2, Mat::Lead, LX, H - 0.4, LZ);
+		P.Cyl(0.06, 1.4, Mat::Gold, LX, H - 0.5 + R * 4.2, LZ);
+	}
+
+	/** Lead-covered dome on a drum. */
+	void Dome(const FSurPlace& P, double LX, double LY, double LZ, double R, double DrumH = 1.6)
+	{
+		P.Cyl(R * 1.05, DrumH, Mat::Basalt, LX, LY, LZ);
+		P.Dome(R, Mat::Lead, LX, LY + DrumH, LZ);
+		P.Cyl(0.07, R * 0.35, Mat::Gold, LX, LY + DrumH + R, LZ);
+	}
+
+	/** Ottoman domed mosque (Behram Pasa, Fatih Pasa, Melek Ahmet Pasa, Iskender Pasa). */
+	void OttomanMosque(const FSurPlace& P, double W, double H, double DomeR, double MinaretH, FName Body = Mat::Ablak)
+	{
+		P.Box(W, H, W, Body, 0, 0, 0);
+		P.Box(W + 0.4, 0.5, W + 0.4, Mat::Limestone, 0, H, 0);
+		Dome(P, 0, H + 0.5, 0, DomeR, 2.2);
+		for (const FVector2D S : {FVector2D(1, 1), FVector2D(-1, 1), FVector2D(1, -1), FVector2D(-1, -1)})
+		{
+			const double X = S.X * (W / 2 - 0.6), Z = S.Y * (W / 2 - 0.6);
+			P.Cyl(0.6, 2.4, Mat::Basalt, X, H + 0.2, Z);
+			P.Cone(0.6, 1, Mat::Lead, X, H + 2.6, Z);
+		}
+		for (const int32 Side : {-1, 1})
+		{
+			P.Arches(W * 0.9, 3, 0.2, 1.1, 2.6, 5, Mat::Limestone, 0, H * 0.45, Side * (W / 2 + 0.05));
+		}
+		// Five-arched porch with small domes, facing local +Z
+		constexpr double Porch = 6;
+		P.Arches(W, 6.5, 0.9, W / 7, 5.2, 5, Mat::Limestone, 0, 0, W / 2 + Porch);
+		P.Box(W, 0.6, Porch + 0.9, Mat::Basalt, 0, 6.5, W / 2 + Porch / 2);
+		for (int32 I = 0; I < 5; ++I)
+		{
+			Dome(P, -W / 2 + W / 5 * (I + 0.5), 7.1, W / 2 + Porch / 2, FMath::Min(W / 11, 2.4), 0.5);
+		}
+		P.Box(2.6, 4.2, 0.4, Mat::Wood, 0, 0, W / 2 + 0.25);
+		RoundMinaret(P, W / 2 + 2.6, -W / 2 + 2.2, 1.4, MinaretH);
+	}
+
+	/** The Great Mosque: gabled prayer hall to the south, two-storey arcaded court, square minaret, two fountains. */
+	void UluCami(const FSurPlace& P)
+	{
+		constexpr double W = 60;
+		P.Box(W, 13, 16, Mat::Basalt, 0, 0, 22);
+		P.Gable(17.2, 5.4, W + 0.6, Mat::DarkBasalt, 0, 13, 22, UE_HALF_PI);
+		// Prayer hall facade: ablak arcade with the tall transept in the middle
+		P.Arches(W, 12, 1, 3.6, 8.2, 9, Mat::Ablak, 0, 0, 13.6);
+		P.Box(14, 17, 2.5, Mat::Ablak, 0, 0, 13.4);
+		P.Arches(10, 14, 0.6, 6, 11, 1, Mat::Limestone, 0, 0, 12);
+		for (const int32 S : {-1, 1})
+		{
+			const double X = S * (W / 2 - 1);
+			P.Arches(34, 6.5, 1.4, 3.2, 5.2, 7, Mat::Ablak, X, 0, -6, UE_HALF_PI);
+			P.Arches(34, 6, 1.4, 2.6, 4.4, 9, Mat::Ablak, X, 6.5, -6, UE_HALF_PI);
+			P.Box(5, 12.5, 34, Mat::Basalt, X + S * 3.2, 0, -6);
+			P.Box(1.4, 0.6, 34, Mat::Limestone, X, 12.5, -6);
+			P.Box(0.6, 6.5, 34, Mat::Basalt, X - S * 0.2, 0, -6);
+		}
+		// North wall and main gate
+		P.Arches(W, 9, 1.6, 5, 7.4, 1, Mat::Basalt, 0, 0, -24);
+		P.Box(8, 3, 2, Mat::Limestone, 0, 8.5, -24);
+		SquareMinaret(P, W / 2 + 3, 20, 5, 30);
+		for (const int32 S : {-1, 1})
+		{
+			const double X = S * 12;
+			P.Cyl(3, 1, Mat::Limestone, X, 0, -6);
+			for (int32 I = 0; I < 8; ++I)
+			{
+				const double A = I * UE_TWO_PI / 8;
+				P.Cyl(0.18, 3.6, Mat::Limestone, X + FMath::Cos(A) * 3.2, 0, -6 + FMath::Sin(A) * 3.2);
+			}
+			P.Cone(4.4, 2.6, Mat::DarkBasalt, X, 3.6, -6);
+		}
+		P.Box(W - 10, 0.08, 34, Mat::Limestone, 0, 0.06, -6);
+	}
+
+	/**
+	 * A round stone basin with water in it. The rim is a ring of blocks: the kit's cylinder is capped,
+	 * so water set inside one would be shut in under its lid.
+	 */
+	void Basin(const FSurPlace& P, double R, double RimH, double WaterY, double LX, double LZ)
+	{
+		constexpr int32 Blocks = 12;
+		constexpr double Thick = 0.4;
+		const double Mid = R - Thick / 2;
+		for (int32 I = 0; I < Blocks; ++I)
+		{
+			const double Angle = I * UE_TWO_PI / Blocks;
+			P.Box(2 * Mid * FMath::Tan(UE_PI / Blocks) + 0.12, RimH, Thick, Mat::Basalt, LX + FMath::Sin(Angle) * Mid, 0, LZ + FMath::Cos(Angle) * Mid, Angle);
+		}
+		P.Cyl(R - Thick + 0.1, 0.05, Mat::Water, LX, WaterY, LZ);
+	}
+
+	/** Two-storey caravanserai with an arcaded court you can walk into (Hasan Pasa, Deliller). */
+	void Han(const FSurPlace& P, double W, double D)
+	{
+		constexpr double T = 3, H = 11;
+		P.Box(W, H, T, Mat::Ablak, 0, 0, -D / 2 + T / 2);
+		for (const int32 S : {-1, 1})
+		{
+			P.Box(T, H, D, Mat::Ablak, S * (W / 2 - T / 2), 0, 0);
+		}
+		P.Arches(W, H, T, 4.4, 6.5, 1, Mat::Ablak, 0, 0, D / 2 - T / 2);
+		P.Box(W + 0.4, 0.6, T + 0.4, Mat::Limestone, 0, H, -D / 2 + T / 2);
+		P.Box(W + 0.4, 0.6, T + 0.4, Mat::Limestone, 0, H, D / 2 - T / 2);
+		P.Box(T + 0.4, 0.6, D, Mat::Limestone, -W / 2 + T / 2, H, 0);
+		P.Box(T + 0.4, 0.6, D, Mat::Limestone, W / 2 - T / 2, H, 0);
+		const double IW = W - 2 * T - 6, ID = D - 2 * T - 6;
+		const struct { double X, Z, Ry, Length; } Sides[] = {{0, -ID / 2, 0, IW}, {0, ID / 2, 0, IW}, {-IW / 2, 0, UE_HALF_PI, ID}, {IW / 2, 0, UE_HALF_PI, ID}};
+		for (const auto& S : Sides)
+		{
+			const int32 Bays = FMath::Max(3, FMath::RoundToInt32(S.Length / 4));
+			P.Arches(S.Length + 0.8, 5.2, 0.9, S.Length / Bays * 0.62, 4.2, Bays, Mat::Ablak, S.X, 0, S.Z, S.Ry);
+			P.Arches(S.Length + 0.8, 4.6, 0.9, S.Length / Bays * 0.55, 3.6, Bays, Mat::Ablak, S.X, 5.2, S.Z, S.Ry);
+		}
+		P.Box(IW - 1, 0.08, ID - 1, Mat::Limestone, 0, 0.06, 0);
+		Basin(P, 2.6, 0.7, 0.5, 0, 0);
+	}
+
+	/** Domed medrese with a great iwan (Mesudiye, Zinciriye). */
+	void Medrese(const FSurPlace& P, double W, double D)
+	{
+		constexpr double H = 8;
+		P.Box(W, H, 3, Mat::Basalt, 0, 0, -D / 2 + 1.5);
+		for (const int32 S : {-1, 1})
+		{
+			// Up to the striped front wall, not through it: two stones in one place flicker
+			P.Box(3, H, D - 3, Mat::Basalt, S * (W / 2 - 1.5), 0, -1.5);
+		}
+		P.Arches(W, H, 3, 3.6, 5.6, 1, Mat::Ablak, 0, 0, D / 2 - 1.5);
+		P.Arches(W * 0.45, H + 3, 1.2, W * 0.28, H + 0.5, 1, Mat::Ablak, 0, 0, -D / 2 + 3.6);
+		Dome(P, W * 0.32, H, -D / 2 + 6, 3.4, 1.2);
+		for (const int32 S : {-1, 1})
+		{
+			P.Arches(D - 8, 5, 0.8, 2.4, 3.8, FMath::RoundToInt32((D - 8) / 3.4), Mat::Ablak, S * (W / 2 - 4.2), 0, 0, UE_HALF_PI);
+		}
+		P.Box(W - 7, 0.08, D - 7, Mat::Limestone, 0, 0.06, 0);
+	}
+
+	/** Basalt basilica: pitched roof, apses to the east, bell tower. */
+	void Church(const FSurPlace& P, double W, double D, double H, double Tower, int32 Apses, bool bCourt = true)
+	{
+		P.Box(W, H, D, Mat::Basalt, 0, 0, 0);
+		P.Gable(W + 1, W * 0.32, D + 0.8, Mat::DarkBasalt, 0, H, 0);
+		for (int32 I = 0; I < Apses; ++I)
+		{
+			const double X = Apses == 1 ? 0 : -W / 2 + W / Apses * (I + 0.5);
+			const double R = Apses == 1 ? W * 0.3 : W / Apses * 0.42;
+			P.Cyl(R, H * 0.8, Mat::Basalt, X, 0, -D / 2);
+			P.Dome(R, Mat::DarkBasalt, X, H * 0.8, -D / 2);
+		}
+		P.Arches(5, 6.4, 0.5, 2.6, 5, 1, Mat::Limestone, 0, 0, D / 2 + 0.2);
+		for (const int32 Side : {-1, 1})
+		{
+			P.Arches(D * 0.8, 3.2, 0.2, 1, 2.6, FMath::RoundToInt32(D / 5), Mat::Limestone, Side * (W / 2 + 0.05), H * 0.45, 0, UE_HALF_PI);
+		}
+		for (const int32 Side : {-1, 1})
+		{
+			if (!bCourt)
+			{
+				break;
+			}
+			// Courtyard wall: a 10 m gap in front of the door, closed at the corners
+			P.Box(W / 2 + 2.5, 3, 1, Mat::Basalt, Side * (W / 4 + 6.25), 0, D / 2 + 9);
+			P.Box(1, 3, 14, Mat::Basalt, Side * (W / 2 + 7), 0, D / 2 + 2);
+		}
+		if (Tower <= 0)
+		{
+			return;
+		}
+		const double TX = W / 2 + 2.6, TZ = D / 2 - 2.6;
+		P.Box(4.6, Tower, 4.6, Mat::Basalt, TX, 0, TZ);
+		for (const FVector2D S : {FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1)})
+		{
+			P.Arches(4.62, 3.4, 0.4, 1.8, 2.8, 1, Mat::Limestone, TX + S.X * 2.3, Tower - 3.6, TZ + S.Y * 2.3, S.X != 0 ? UE_HALF_PI : 0);
+		}
+		P.Pyramid(3.4 * Diagonal, 3.2, Mat::DarkBasalt, TX, Tower, TZ);
+		P.Box(0.18, 1.6, 0.18, Mat::Iron, TX, Tower + 3.2, TZ);
+		P.Box(0.9, 0.16, 0.18, Mat::Iron, TX, Tower + 4.22, TZ);
+	}
+
+	/** The Four-Legged Minaret on its basalt columns, with the mosque beside it. */
+	void DortAyakli(const FSurPlace& P)
+	{
+		P.Box(14, 8, 12, Mat::Basalt, -9, 0, 0);
+		P.Box(14.4, 0.5, 12.4, Mat::Limestone, -9, 8, 0);
+		P.Arches(14, 6, 0.5, 2.2, 4.4, 4, Mat::Ablak, -9, 0, 6.2);
+		for (const FVector2D S : {FVector2D(1, 1), FVector2D(-1, 1), FVector2D(1, -1), FVector2D(-1, -1)})
+		{
+			P.Cyl(0.42, 2.6, Mat::DarkBasalt, S.X * 1.4, 0, S.Y * 1.4);
+			P.Box(1.1, 0.4, 1.1, Mat::Limestone, S.X * 1.4, 2.6, S.Y * 1.4);
+		}
+		P.Box(4, 0.6, 4, Mat::Basalt, 0, 3, 0);
+		P.Box(3.6, 15, 3.6, Mat::Basalt, 0, 3.6, 0);
+		for (const double F : {8.0, 13.0})
+		{
+			P.Box(3.9, 0.4, 3.9, Mat::Limestone, 0, F, 0);
+		}
+		P.Box(4.6, 0.5, 4.6, Mat::Limestone, 0, 18.6, 0);
+		P.Box(2.8, 2.6, 2.8, Mat::Basalt, 0, 19.1, 0);
+		P.Pyramid(2.3 * Diagonal, 2.6, Mat::DarkBasalt, 0, 21.7, 0);
+	}
+
+	/** Traditional house you can visit (the museum houses). */
+	void Konak(const FSurPlace& P, double W, double D, double H)
+	{
+		P.Box(W, H, 5, Mat::Basalt, 0, 0, -D / 2 + 2.5);
+		P.Box(4.5, H * 0.8, D - 5, Mat::Basalt, -W / 2 + 2.25, 0, 2.5);
+		P.Box(W, 3.6, 0.8, Mat::Basalt, 0, 0, D / 2 - 0.4);
+		P.Arches(W * 0.45, H - 0.5, 0.6, W * 0.26, H - 2.2, 1, Mat::Ablak, W * 0.05, 0, -D / 2 + 5.3);
+		P.Box(W * 0.5, 2.2, 1.4, Mat::LightWood, W * 0.2, H * 0.55, -D / 2 + 5.6);
+		P.Box(W - 6, 0.08, D - 7, Mat::Limestone, 1.5, 0.06, 2);
+		Basin(P, 1.3, 0.6, 0.4, 2, 3);
+	}
+
+	/** Two-storey arcaded Ottoman courthouse. */
+	void Adliye(const FSurPlace& P, double W, double D)
+	{
+		P.Box(W, 11, D, Mat::Basalt, 0, 0, 0);
+		P.Arches(W, 5.5, 1, 2.6, 4.4, FMath::RoundToInt32(W / 3.6), Mat::Ablak, 0, 0, D / 2 + 0.45);
+		P.Arches(W, 5.5, 1, 2.2, 3.8, FMath::RoundToInt32(W / 3.6), Mat::Ablak, 0, 5.5, D / 2 + 0.45);
+		P.Gable(D + 2.4, 4, W + 1.2, Mat::Tile, 0, 11, 0, UE_HALF_PI);
+	}
+}
+
+ASurCity::ASurCity()
+{
+	PrimaryActorTick.bCanEverTick = false;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	// Static instance components can only attach to a static parent
+	RootComponent->SetMobility(EComponentMobility::Static);
+}
+
+void ASurCity::Rebuild()
+{
+	Modify();
+	FSurKit Builder(this, Kit);
+	FRandom Rand(1984);
+	auto Place = [&Builder](const FVector2D& At, double Rot = 0, double Y = 0) { return FSurPlace{Builder, At.X, At.Y, Rot, Y}; };
+	auto Spot = [this](const TCHAR* Name)
+	{
+		const FVector2D* Found = Plan.Places.Find(FName(Name));
+		if (!Found)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("%s: the plan has no place called %s"), *GetName(), Name);
+		}
+		return Found ? *Found : FVector2D::ZeroVector;
+	};
+	TArray<FReserved> Reserved;
+	auto Reserve = [&Reserved](const FVector2D& At, double R) { Reserved.Add({At, R}); };
+	const FSurPlace Ground = Place(FVector2D::ZeroVector);
+
+	const FVector2D DortYol = Spot(TEXT("dortYol"));
+	Ground.Cyl(15, 0.09, Mat::Street, DortYol.X, 0.05, DortYol.Y);
+	Reserve(DortYol, 20);
+
+	// ================= CITADEL =================
+	// The Artuqid palace, Dehak's palace, on top of the mound
+	{
+		const FSurPlace S = Place(Spot(TEXT("saray")), 0, Plan.MoundHeight);
+		S.Box(26, 1.2, 17, Mat::DarkBasalt, 0, 0, 0);
+		S.Box(22, 10, 11, Mat::Ablak, 0, 1.2, -1);
+		S.Arches(22, 12, 1.4, 6.5, 9.5, 1, Mat::Limestone, 0, 1.2, 5.2);
+		S.Box(15, 4.5, 8, Mat::Basalt, 0, 11.2, -2);
+		S.Box(22.6, 0.5, 11.6, Mat::Gold, 0, 11.2, -1);
+		for (const double X : {-8.0, -4.8, 4.8, 8.0})
+		{
+			S.Cyl(0.5, 9, Mat::Limestone, X, 1.2, 7.2);
+			S.Box(1.4, 0.6, 1.4, Mat::Limestone, X, 10.2, 7.2);
+		}
+		S.Box(5, 22, 5, Mat::Ablak, 14.5, 0, -2);
+		S.Pyramid(3.8 * Diagonal, 4.5, Mat::DarkBasalt, 14.5, 22, -2);
+		for (const double X : {-6.0, 6.0})
+		{
+			S.Cyl(0.5, 1.8, Mat::Gold, X, 0, 11);
+		}
+	}
+
+	// Hz. Suleyman Mosque: long prayer hall, court, tall square minaret, tomb
+	{
+		const FVector2D At = Spot(TEXT("suleymanCamii"));
+		const FSurPlace S = Place(At);
+		S.Box(34, 10, 11, Mat::Basalt, 0, 0, 10);
+		S.Box(34.4, 0.5, 11.4, Mat::Limestone, 0, 10, 10);
+		S.Arches(34, 9, 0.8, 3, 6.4, 7, Mat::Ablak, 0, 0, 4.2);
+		S.Box(34, 5, 1.2, Mat::Basalt, 0, 0, -12);
+		S.Box(1.2, 5, 20, Mat::Basalt, -17, 0, -2);
+		S.Box(1.2, 5, 20, Mat::Basalt, 17, 0, -2);
+		SquareMinaret(S, -15, -9, 5.2, 34);
+		S.Box(7, 4.5, 7, Mat::Basalt, 12, 0, -6);
+		Dome(S, 12, 4.5, -6, 3.2, 0.3);
+		S.Box(30, 0.08, 18, Mat::Limestone, 0, 0.06, -2);
+		Reserve(At, 24);
+	}
+
+	const FVector2D Aziz = Spot(TEXT("aziz"));
+	// No courtyard wall: the avenue from Dag Kapi runs past its door
+	Church(Place(Aziz, -UE_HALF_PI), 13, 20, 10, 0, 1, false);
+	Dome(Place(Aziz), 0, 10, 0, 4, 1.5);
+	Reserve(Aziz, 16);
+	Adliye(Place(Spot(TEXT("adliye"))), 30, 13);
+	Reserve(Spot(TEXT("adliye")), 18);
+
+	// ================= CENTRE =================
+	UluCami(Place(Spot(TEXT("uluCami"))));
+	Reserve(Spot(TEXT("uluCami")) + FVector2D(0, 3), 42);
+	const FVector2D Mesudiye = Spot(TEXT("mesudiye"));
+	Medrese(Place(Mesudiye + FVector2D(12, -4), -UE_HALF_PI), 22, 24);
+	Reserve(Mesudiye + FVector2D(12, 0), 16);
+	Medrese(Place(Spot(TEXT("zinciriye")), UE_PI), 18, 20);
+	Reserve(Spot(TEXT("zinciriye")), 14);
+	Han(Place(Spot(TEXT("hasanPasa")), UE_HALF_PI), 40, 36);
+	Reserve(Spot(TEXT("hasanPasa")), 28);
+	DortAyakli(Place(Spot(TEXT("dortAyakli"))));
+	Reserve(Spot(TEXT("dortAyakli")) + FVector2D(-4, 0), 16);
+
+	// Churches, apses to the east
+	Church(Place(Spot(TEXT("surpGiragos")), -UE_HALF_PI), 24, 38, 13, 22, 5);
+	Reserve(Spot(TEXT("surpGiragos")), 30);
+	Church(Place(Spot(TEXT("meryemAna")), -UE_HALF_PI), 15, 24, 10, 16, 3);
+	Reserve(Spot(TEXT("meryemAna")), 22);
+
+	// Ottoman mosques, porches to the north
+	const struct { const TCHAR* Name; double W, H, DomeR, MinaretH, Clear; FName Body; } Mosques[] = {
+		{TEXT("behramPasa"), 18, 10, 8, 32, 22, Mat::Ablak},
+		{TEXT("fatihPasa"), 16, 9, 7, 28, 20, Mat::Ablak},
+		{TEXT("melekAhmet"), 14, 9, 6, 26, 18, Mat::Ablak},
+		{TEXT("iskenderPasa"), 14, 9, 6, 26, 18, Mat::Basalt},
+	};
+	for (const auto& M : Mosques)
+	{
+		OttomanMosque(Place(Spot(M.Name), UE_PI), M.W, M.H, M.DomeR, M.MinaretH, M.Body);
+		Reserve(Spot(M.Name), M.Clear);
+	}
+
+	// Nebi Mosque at Dag Kapi, with its ablak square minaret
+	{
+		const FVector2D At = Spot(TEXT("nebiCamii"));
+		const FSurPlace S = Place(At, UE_HALF_PI);
+		S.Box(14, 8, 12, Mat::Basalt, 0, 0, 0);
+		S.Box(14.4, 0.5, 12.4, Mat::Limestone, 0, 8, 0);
+		S.Arches(14, 6, 0.5, 2.2, 4.4, 4, Mat::Ablak, 0, 0, 6.2);
+		SquareMinaret(S, -9, -4, 4.2, 24, Mat::Ablak);
+		Reserve(At, 16);
+	}
+
+	Han(Place(Spot(TEXT("deliller")), UE_HALF_PI), 34, 30);
+	Reserve(Spot(TEXT("deliller")), 24);
+	// On the plan the Dengbej house backs into Hasan Pasa Hani; set forward, a lane runs between them
+	const struct { const TCHAR* Name; FVector2D Shift; } Konaks[] = {
+		{TEXT("dengbej"), FVector2D(0, 3.5)},
+		{TEXT("cahitSitki"), FVector2D::ZeroVector},
+		{TEXT("ziyaGokalp"), FVector2D::ZeroVector},
+	};
+	for (const auto& K : Konaks)
+	{
+		const FVector2D At = Spot(K.Name) + K.Shift;
+		Konak(Place(At), 16, 16, 8);
+		Reserve(At, 12);
+	}
+
+	auto NearRoad = [this](const FVector2D& P, double Margin, const FSurRoad* Except = nullptr)
+	{
+		for (const FSurRoad& Road : Plan.Roads)
+		{
+			if (&Road != Except && SegmentDistance(P, Road.From, Road.To) < Road.Width / 2 + Margin)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+	// ================= COPPERSMITHS' STREET AND THE DEMIRHANE =================
+	{
+		const FVector2D At = Spot(TEXT("demirhane"));
+		const FSurPlace D = Place(At);
+		D.Box(10, 5.5, 0.8, Mat::Basalt, 0, 0, -3.6);
+		for (const int32 S : {-1, 1})
+		{
+			D.Box(0.8, 5.5, 7.2, Mat::Basalt, S * 4.6, 0, 0);
+		}
+		D.Box(10.4, 0.5, 8, Mat::DarkBasalt, 0, 5.5, 0.2);
+		D.Box(10.4, 0.25, 2.6, Mat::Wood, 0, 4.3, 4.9);
+		// Forge, glowing coals and chimney
+		D.Box(2.4, 1.6, 1.8, Mat::DarkBasalt, -2.4, 0, -2.4);
+		D.Box(1.6, 0.25, 1.2, Mat::Ember, -2.4, 1.4, -2.3);
+		D.Box(1.1, 6, 1.1, Mat::DarkBasalt, -2.4, 1.6, -2.9);
+		// Kawa's anvil on its stump
+		const FVector2D Anvil = Spot(TEXT("ors"));
+		Ground.Cyl(0.45, 0.6, Mat::Wood, Anvil.X, 0, Anvil.Y);
+		Ground.Box(0.9, 0.32, 0.38, Mat::Iron, Anvil.X, 0.6, Anvil.Y);
+		D.Cyl(0.5, 0.9, Mat::Wood, 2.6, 0, -1.8);
+		for (int32 I = 0; I < 7; ++I)
+		{
+			const double R = 0.16 + (I % 3) * 0.05;
+			D.Ball(R * 2, R * 1.6, R * 2, Mat::Copper, -3.6 + I * 1.15, 3.6 - (I % 2) * 0.3, -3.0);
+		}
+		D.Box(2.6, 0.9, 1.1, Mat::Wood, 2.6, 0, 0.6);
+		for (int32 I = 1; I <= 4; ++I)
+		{
+			for (const int32 S : {-1, 1})
+			{
+				const FVector2D ShopAt = At + FVector2D(S * I * 11, 0);
+				// The row runs across Gazi Caddesi and into the Dort Ayakli mosque; the avenue stays open, the mosque stays whole
+				if (NearRoad(ShopAt, 5) || Reserved.ContainsByPredicate([&ShopAt](const FReserved& Q) { return FVector2D::Distance(ShopAt, Q.At) < Q.R; }))
+				{
+					continue;
+				}
+				const FSurPlace Shop = Place(ShopAt);
+				Shop.Box(10, 5, 0.8, Mat::Basalt, 0, 0, -3.6);
+				for (const int32 E : {-1, 1})
+				{
+					Shop.Box(0.8, 5, 7.2, Mat::Basalt, E * 4.6, 0, 0);
+				}
+				Shop.Box(10.4, 0.5, 8, Mat::Roof, 0, 5, 0.2);
+				for (int32 K = 0; K < 6; ++K)
+				{
+					Shop.Ball(0.44, 0.35, 0.44, Mat::Copper, -3 + K * 1.2, 1 + (K % 2) * 0.9, -3);
+				}
+				Shop.Box(3, 0.9, 1, Mat::Wood, 0, 0, 1);
+			}
+		}
+		Reserve(At, 52);
+	}
+
+	// ================= SAHMARAN'S WELL =================
+	const FVector2D Well = Spot(TEXT("kuyu"));
+	Basin(Ground, 2.4, 1, 0.6, Well.X, Well.Y);
+	for (const int32 S : {-1, 1})
+	{
+		Ground.Cyl(0.15, 3.4, Mat::Wood, Well.X + S * 2.1, 0.4, Well.Y);
+	}
+	Ground.Box(4.6, 0.3, 0.3, Mat::Wood, Well.X, 3.55, Well.Y);
+	Ground.Cyl(9, 0.1, Mat::Street, Well.X, 0, Well.Y);
+	Reserve(Well, 14);
+
+	// ================= COURTYARD HOUSES AND NARROW LANES =================
+	auto WallDistance = [this](const FVector2D& P)
+	{
+		double Best = TNumericLimits<double>::Max();
+		for (int32 I = 0; I < Plan.OuterWall.Num(); ++I)
+		{
+			Best = FMath::Min(Best, SegmentDistance(P, Plan.OuterWall[I], Plan.OuterWall[(I + 1) % Plan.OuterWall.Num()]));
+		}
+		return Best;
+	};
+	auto Clear = [&Reserved](const FVector2D& P, double R)
+	{
+		for (const FReserved& Q : Reserved)
+		{
+			if (FVector2D::Distance(P, Q.At) <= Q.R + R)
+			{
+				return false;
+			}
+		}
+		return true;
+	};
+	// The citadel wall is half as thick as the outer one and has no wall walk to shelter; a lane's width is enough
+	auto CitadelDistance = [this](const FVector2D& P)
+	{
+		double Best = TNumericLimits<double>::Max();
+		for (int32 I = 0; I + 1 < Plan.CitadelWall.Num(); ++I)
+		{
+			Best = FMath::Min(Best, SegmentDistance(P, Plan.CitadelWall[I], Plan.CitadelWall[I + 1]));
+		}
+		return Best;
+	};
+	// Corner towers stand on the wall line and reach further into the city than the wall does
+	auto OffTowers = [this](const FVector2D& P, double R)
+	{
+		for (int32 I = 0; I < Plan.OuterWall.Num(); ++I)
+		{
+			const double Foot = (Plan.MajorTowers.Contains(I) ? SurWall::MajorTowerRadius : SurWall::CornerTowerRadius) * SurWall::TowerFootScale;
+			if (FVector2D::Distance(P, Plan.OuterWall[I]) < Foot + R + 2.5)
+			{
+				return false;
+			}
+		}
+		return true;
+	};
+	auto Free = [&](const FVector2D& P, double R)
+	{
+		return InPolygon(P, Plan.OuterWall) && WallDistance(P) > 8 + R && OffTowers(P, R) && !InPolygon(P, Plan.CitadelArea) && CitadelDistance(P) > 5 + R
+			&& !NearRoad(P, R + 1) && Clear(P, R);
+	};
+	TArray<FReserved> Occupied;
+	auto Filled = [&Occupied](const FVector2D& P)
+	{
+		for (const FReserved& O : Occupied)
+		{
+			if (FMath::Abs(P.X - O.At.X) < O.R + 3 && FMath::Abs(P.Y - O.At.Y) < O.R + 3 && FVector2D::Distance(P, O.At) < O.R + 4.4)
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+
+	auto House = [&](const FVector2D& At, double W, double D, double Rot)
+	{
+		const double H = 5 + Rand() * 4;
+		const FSurPlace HP = Place(At, Rot);
+		const FName Body = Rand() < 0.2 ? Mat::Plaster : Mat::Basalt;
+		// The web version draws its window glow variant here; drawing it keeps the sequence in step
+		Rand();
+		// Back wing (two storeys), side wing, street wall
+		HP.Box(W, H, 4.4, Body, 0, 0, -D / 2 + 2.2);
+		HP.Box(W + 0.2, 0.35, 4.6, Mat::Roof, 0, H, -D / 2 + 2.2);
+		const int32 Side = Rand() < 0.5 ? -1 : 1;
+		const double H2 = H * (0.6 + Rand() * 0.3);
+		HP.Box(3.6, H2, D - 5.2, Body, Side * (W / 2 - 1.8), 0, 0.4);
+		HP.Box(3.8, 0.35, D - 5, Mat::Roof, Side * (W / 2 - 1.8), H2, 0.4);
+		const bool bStreetTall = Rand() < 0.35;
+		const double StreetH = bStreetTall ? H * 0.9 : 3.6;
+		HP.Box(W, StreetH, 0.7, Body, 0, 0, D / 2 - 0.35);
+		// The house turns blank walls to the lane: a pale course under each roof, a coping on the street
+		// wall and two small high windows at the back keep them from reading as bare boxes
+		if (Body == Mat::Basalt)
+		{
+			HP.Box(W + 0.08, 0.3, 4.48, Mat::Limestone, 0, H - 0.8, -D / 2 + 2.2);
+			HP.Box(3.68, 0.3, D - 5.12, Mat::Limestone, Side * (W / 2 - 1.8), H2 - 0.8, 0.4);
+		}
+		HP.Box(W + 0.1, 0.2, 0.9, Mat::Limestone, 0, StreetH, D / 2 - 0.35);
+		for (const int32 S : {-1, 1})
+		{
+			HP.Box(0.7, 0.9, 0.12, Mat::Window, S * W * 0.25, H * 0.66, -D / 2 - 0.02);
+		}
+		// Arched wooden street door
+		HP.Arches(2, 3, 0.3, 1.5, 2.7, 1, Mat::Limestone, -Side * W * 0.2, 0, D / 2 + 0.05);
+		HP.Box(1.5, 2.4, 0.12, Mat::Wood, -Side * W * 0.2, 0, D / 2 - 0.02);
+		// Courtyard, iwan and windows
+		HP.Box(W - 4, 0.06, D - 5, Mat::Limestone, -Side * 1.8, 0.05, 0.6);
+		HP.Arches(W * 0.35, H * 0.62, 0.4, W * 0.2, H * 0.5, 1, Mat::Ablak, -Side * W * 0.15, 0, -D / 2 + 4.6);
+		// Both on the stretch of the back wing that faces the court: the side wing covers the rest of it
+		for (const double X : {-Side * (W * 0.32 + 0.8), Side * (W / 2 - 4.5)})
+		{
+			HP.Box(0.8, 1, 0.12, Mat::Window, X, H * 0.66, -D / 2 + 4.45);
+		}
+		if (bStreetTall)
+		{
+			for (const int32 S : {-1, 1})
+			{
+				HP.Box(0.6, 0.8, 0.12, Mat::Window, S * W * 0.3, H * 0.6, D / 2 + 0.02);
+			}
+			if (Rand() < 0.6)
+			{
+				// Wooden bay window over the lane
+				HP.Box(W * 0.42, 2, 1.1, Mat::LightWood, Side * W * 0.12, H * 0.48, D / 2 + 0.55);
+			}
+		}
+		// The web version places a courtyard tree with these draws; trees come later with real
+		// foliage, and the draws keep the sequence in step
+		if (Rand() < 0.7)
+		{
+			Rand();
+			Rand();
+		}
+	};
+
+	// The grid is the web version's, so every lane stays where the story expects it
+	for (double GX = -215; GX <= 195; GX += 29)
+	{
+		for (double GZ = -150; GZ <= 172; GZ += 25)
+		{
+			const double CX = GX + (Fbm(GX * 0.05, GZ * 0.05) - 0.5) * 10;
+			const double CZ = GZ + (Fbm(GX * 0.05 + 7, GZ * 0.05) - 0.5) * 8;
+			const double Rot = (Fbm(GX * 0.02 + 3, GZ * 0.02) - 0.5) * 0.5;
+			const FVector2D Right(FMath::Cos(Rot), -FMath::Sin(Rot));
+			const FVector2D Forward(FMath::Sin(Rot), FMath::Cos(Rot));
+			// Four courtyard houses to a block, narrow lanes between blocks
+			for (const FIntPoint Corner : {FIntPoint(-1, -1), FIntPoint(1, -1), FIntPoint(-1, 1), FIntPoint(1, 1)})
+			{
+				const double W = 10 + Rand() * 2.5;
+				const double D = 9.5 + Rand() * 2;
+				const FVector2D Lot = FVector2D(CX, CZ) + Right * Corner.X * 6.6 + Forward * Corner.Y * 5.9;
+				if (!Free(Lot, 6))
+				{
+					continue;
+				}
+				// The front faces out of the block, onto the lane
+				House(Lot, W, D, Rot + (Corner.Y > 0 ? 0 : UE_PI));
+				Occupied.Add({Lot, 7.2});
+			}
+		}
+	}
+
+	// Small one-storey houses fill what is left, keeping the lanes narrow
+	for (double X = -214; X <= 194; X += 9)
+	{
+		for (double Z = -152; Z <= 172; Z += 8)
+		{
+			// Two statements: the order two arguments are evaluated in is the compiler's choice, and Windows would get another city
+			const double LotX = X + (Rand() - 0.5) * 3;
+			const double LotZ = Z + (Rand() - 0.5) * 3;
+			const FVector2D Lot(LotX, LotZ);
+			if (!Free(Lot, 4.2) || Filled(Lot))
+			{
+				continue;
+			}
+			const double Rot = (Fbm(Lot.X * 0.02 + 3, Lot.Y * 0.02) - 0.5) * 0.5;
+			const double W = 6 + Rand() * 2;
+			const double D = 5.5 + Rand() * 2;
+			const double H = 3.6 + Rand() * 2.4;
+			const FSurPlace HP = Place(Lot, Rot + (Rand() < 0.5 ? 0 : UE_HALF_PI));
+			const FName Body = Rand() < 0.2 ? Mat::Plaster : Mat::Basalt;
+			HP.Box(W, H, D, Body, 0, 0, 0);
+			HP.Box(W + 0.2, 0.3, D + 0.2, Mat::Roof, 0, H, 0);
+			// A dark plinth and, on stone houses, one pale course under the roof: without them a house reads as a bare box
+			HP.Box(W + 0.16, 0.45, D + 0.16, Mat::DarkBasalt, 0, 0, 0);
+			if (Body == Mat::Basalt)
+			{
+				HP.Box(W + 0.08, 0.3, D + 0.08, Mat::Limestone, 0, H - 0.75, 0);
+			}
+			HP.Box(1.2, 2.2, 0.12, Mat::Wood, W * 0.2, 0, D / 2 + 0.02);
+			HP.Box(1.7, 0.28, 0.2, Mat::Limestone, W * 0.2, 2.2, D / 2 + 0.02);
+			Rand();
+			HP.Box(0.8, 1.0, 0.12, Mat::Window, -W * 0.25, H * 0.5, D / 2 + 0.02);
+			HP.Box(1.1, 0.14, 0.22, Mat::Limestone, -W * 0.25, H * 0.5 - 0.14, D / 2 + 0.02);
+			Occupied.Add({Lot, 4.6});
+		}
+	}
+
+	// ================= MARKET STALLS =================
+	// Along both sides of the two avenues, which the plan lists first
+	int32 Stalls = 0;
+	for (int32 I = 0; I < FMath::Min(2, Plan.Roads.Num()); ++I)
+	{
+		const FSurRoad& Road = Plan.Roads[I];
+		const double Length = FVector2D::Distance(Road.From, Road.To);
+		const FVector2D Dir = (Road.To - Road.From) / Length;
+		const FVector2D Normal(-Dir.Y, Dir.X);
+		for (double T = 18; T <= Length - 18; T += 10.5)
+		{
+			for (const int32 Side : {-1, 1})
+			{
+				const FVector2D At = Road.From + Dir * T + Normal * Side * (Road.Width / 2 + 3);
+				if (!Clear(At, 2) || WallDistance(At) <= 14 || NearRoad(At, 2, &Road))
+				{
+					continue;
+				}
+				// Houses turned towards the avenue reach past their lot line into the stall row
+				if (Occupied.ContainsByPredicate([&At](const FReserved& O) { return FVector2D::Distance(At, O.At) < O.R + 1; }))
+				{
+					continue;
+				}
+				// The counter faces the avenue
+				const FVector2D Facing = -Normal * Side;
+				const FSurPlace S = Place(At, FMath::Atan2(Facing.X, Facing.Y));
+				for (const FVector2D Post : {FVector2D(-1.6, -1), FVector2D(1.6, -1), FVector2D(-1.6, 1), FVector2D(1.6, 1)})
+				{
+					S.Box(0.12, 2.7, 0.12, Mat::Wood, Post.X, 0, Post.Y);
+				}
+				S.Box(3.7, 0.05, 2.6, Mat::Awnings[Stalls++ % 4], 0, 2.72, 0);
+				S.Box(3.1, 0.85, 0.95, Mat::Wood, 0, 0, -0.4);
+				S.Box(1.7, 0.02, 0.95, Mat::Kilim, 0, 0.86, -0.4);
+				for (int32 Pot = 0; Pot < 3; ++Pot)
+				{
+					S.Ball(0.44, 0.35, 0.44, Pot == 1 ? Mat::Plaster : Mat::Copper, -0.9 + Pot * 0.9, 1.02, -0.4);
+				}
+				S.Cyl(0.33, 0.6, Mat::Kilim, 1.25, 0, 0.5);
+			}
+		}
+	}
+
+	// ================= STREET LAMPS =================
+	TArray<FVector2D> Lamps;
+	for (const FSurRoad& Road : Plan.Roads)
+	{
+		const double Length = FVector2D::Distance(Road.From, Road.To);
+		const FVector2D Dir = (Road.To - Road.From) / Length;
+		const FVector2D Normal(-Dir.Y, Dir.X);
+		for (double T = 10; T < Length - 6; T += 22)
+		{
+			const double Side = int32(T / 22) % 2 ? 1 : -1;
+			// On the kerb: buildings stand right at the edge of an avenue. None where another avenue crosses.
+			const FVector2D Lamp = Road.From + Dir * T + Normal * Side * (Road.Width / 2 - 0.3);
+			if (!NearRoad(Lamp, 0.5, &Road))
+			{
+				Lamps.Add(Lamp);
+			}
+		}
+	}
+	// By the well, and either side of the citadel gate's arch, clear of its towers and of the avenue that ends there
+	Lamps.Append({Well + FVector2D(-6, -5), Plan.CitadelGate + FVector2D(-3.2, 3), Plan.CitadelGate + FVector2D(3.2, 3)});
+	for (const FVector2D& L : Lamps)
+	{
+		Ground.Cyl(0.09, 3.6, Mat::Iron, L.X, 0, L.Y);
+		Ground.Box(0.5, 0.08, 0.08, Mat::Iron, L.X, 3.56, L.Y);
+		Ground.Box(0.34, 0.46, 0.34, Mat::Lamp, L.X, 3.12, L.Y);
+	}
+
+	Builder.Finish();
+	MarkPackageDirty();
+}
