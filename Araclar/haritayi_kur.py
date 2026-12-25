@@ -216,6 +216,10 @@ kit = unreal.SurKitSettings()
 parts = {"Cube": KUP, "Cylinder": SILINDIR, "Cone": unreal.load_asset("/Engine/BasicShapes/Cone.Cone"),
          "Sphere": unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")}
 parts.update({name: unreal.load_asset(f"/Game/Modeller/Kit/SM_{name}") for name in ("ArchHead", "Pyramid", "Dome", "Gable", "Crown")})
+# A missing mesh would build a city without that part and save it over the good map
+eksik = sorted(ad for ad, mesh in parts.items() if not mesh)
+if eksik:
+    raise RuntimeError(f"Kit meshes missing: {', '.join(eksik)}. Run Araclar/build_kit.py first; the map is left as it was.")
 kit.set_editor_property("parts", parts)
 # Every surface build_kit.py made, by the name the builders ask for
 surfaces = unreal.EditorAssetLibrary.list_assets("/Game/Malzemeler", recursive=False)
@@ -264,5 +268,7 @@ for a in aktorler.get_all_level_actors():
     if a.get_path_name() not in korunan:
         a.set_editor_property("tags", list(a.tags) + [KURULAN])
 
-seviye.save_current_level()
-unreal.log("Newroz: SurIci haritası kuruldu ve kaydedildi.")
+if seviye.save_current_level():
+    unreal.log("Newroz: SurIci haritası kuruldu ve kaydedildi.")
+else:
+    unreal.log_error("Newroz: SurIci could not be saved (read-only or locked file?); the map on disk is unchanged.")
