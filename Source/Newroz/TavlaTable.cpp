@@ -546,8 +546,13 @@ bool ATavlaTable::Answer(const TArray<FTavlaStep>& Among, int32& Index, bool& bB
 	if (Place != From)
 	{
 		Index = Among.IndexOfByPredicate([Place](const FTavlaStep& Step) { return Step.From == Place; });
+		bByHand = true;
 	}
-	bByHand = true;
+	else
+	{
+		// A second press on the checker in hand puts it down again, so a point it could go to can be picked from instead
+		bByHand = !bByHand;
+	}
 	return false;
 }
 

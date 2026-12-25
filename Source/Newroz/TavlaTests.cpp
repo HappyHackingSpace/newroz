@@ -429,6 +429,19 @@ bool FTavlaPressTest::RunTest(const FString&)
 		TestEqual(FString::Printf(TEXT("and it is the %d that is played"), Die), Allowed.IsValidIndex(Cursor) ? int32(Allowed[Cursor].Die) : 0, Die);
 	}
 
+	// Put down again by a second press, the checker no longer claims a point another move starts from
+	Game.Set(TavlaTest::Board({{6, 1}, {4, 4}}, {{24, 2}}), Me, {2, 2, 2, 2});
+	Game.Steps(Allowed);
+	Allowed.Sort([](const FTavlaStep& One, const FTavlaStep& Two) { return One.From != Two.From ? One.From > Two.From : One.Die > Two.Die; });
+	Cursor = 0;
+	bPicked = false;
+	TestFalse(TEXT("picking the 6 up plays nothing"), ATavlaTable::Answer(Allowed, Cursor, bPicked, 6));
+	TestTrue(TEXT("it is in hand"), bPicked);
+	TestFalse(TEXT("pressing it again plays nothing"), ATavlaTable::Answer(Allowed, Cursor, bPicked, 6));
+	TestFalse(TEXT("and puts it down"), bPicked);
+	TestFalse(TEXT("then a press on the 4 picks a checker there"), ATavlaTable::Answer(Allowed, Cursor, bPicked, 4));
+	TestEqual(TEXT("the one on the 4"), Allowed.IsValidIndex(Cursor) ? int32(Allowed[Cursor].From) : 0, 4);
+
 	// Where the offered step ends on a point nothing starts from, one press plays it
 	Game.Set(TavlaTest::Board({{6, 1}}, {{24, 2}}), Me, {2, 1});
 	Game.Steps(Allowed);
