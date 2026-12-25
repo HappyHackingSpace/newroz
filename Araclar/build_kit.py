@@ -38,7 +38,6 @@ SURFACES = {
     "Limestone": ("castle_wall_slates", (1.0, 0.92, 0.78), 0.35, 2.0, 0.6, 0.35),
     "Wood": ("brown_planks_05", (0.45, 0.36, 0.28), 1.0, 2.0, 1.0, 1.2),
     "Ablak": ("castle_wall_slates", (0.075, 0.072, 0.07), 0.2, 3.0, 0.9, 0.5),
-    "Plaster": ("beige_wall_001", (0.85, 0.74, 0.56), 0.7, 3.0, 1.0, 0.5),
     # Squares and thresholds: the same setts, size and shade as the avenues painted on the terrain
     "Street": (TERRAIN["Paving"], (0.15, 0.145, 0.14), 1.0, 4.0, 1.0, 0.0),
 }
@@ -561,8 +560,22 @@ float3 lead = lerp(float3(0.13, 0.145, 0.16), float3(0.2, 0.215, 0.23), worn);
 return lerp(lead, float3(0.07, 0.078, 0.088), seam);
 """
 
+# A lime-washed wall: the wash has gone patchy, rain has drawn streaks down from the roof line and the foot
+# of the wall is damp. An even plaster texture left such a house a flat tan box. WP is the world position,
+# so patches run across a wall whatever its size; Local gives the height on the part itself.
+PLASTER = """
+float3 p = WP * 0.01;
+float patch = 0.5 + 0.5 * sin(p.x * 0.9 + 1.7 * sin(p.z * 1.3 + p.y * 0.6)) * sin(p.y * 0.8 + 2.1 * sin(p.z * 0.7 + p.x * 0.5));
+float up = saturate(Local.z / 100.0 + 0.5);
+float run = pow(0.5 + 0.5 * sin((p.x + p.y) * 2.9 + 1.3 * sin((p.x - p.y) * 0.7)), 6.0);
+float streak = run * smoothstep(0.35, 1.0, up) * 0.35;
+float damp = smoothstep(0.4, 0.05, up) * 0.4;
+return float3(0.36, 0.265, 0.145) * (0.7 + 0.45 * patch) * (1.0 - streak) * (1.0 - damp);
+"""
+
 # Surface: (pattern, tint the pattern reads as Color or None, roughness, metallic)
 PATTERNS = {
+    "Plaster": (PLASTER, None, 0.92, 0.0),
     "Kilim": (KILIM, None, 0.95, 0.0),
     "Window": (WINDOW, None, 0.35, 0.0),
     "Lead": (LEAD, None, 0.6, 0.5),
@@ -577,13 +590,13 @@ def pattern_material(name, code, roughness, metallic, tinted):
     mat = load_or_create(MATERIALS, name, unreal.Material, unreal.MaterialFactoryNew())
     mel.delete_all_material_expressions(mat)
     mat.set_editor_property("used_with_instanced_static_meshes", True)
-    local = "Local" in code
-    drawn = custom(mat, -450, 0, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3,
-                   ["Local" if local else "UV"] + (["Color"] if tinted else []))
-    if local:
-        link(expr(mat, unreal.MaterialExpressionLocalPosition, -700, 0), drawn, "Local")
-    else:
-        link(expr(mat, unreal.MaterialExpressionTextureCoordinate, -700, 0), drawn, "UV")
+    # A pattern reads whichever of these it names
+    sources = {"UV": unreal.MaterialExpressionTextureCoordinate, "Local": unreal.MaterialExpressionLocalPosition,
+               "WP": unreal.MaterialExpressionWorldPosition}
+    used = [name for name in sources if f"{name}." in code or f"{name} " in code]
+    drawn = custom(mat, -450, 0, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3, used + (["Color"] if tinted else []))
+    for row, name in enumerate(used):
+        link(expr(mat, sources[name], -700, -150 * row), drawn, name)
     if tinted:
         color = expr(mat, unreal.MaterialExpressionVectorParameter, -700, 150, parameter_name="Color",
                      default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1))
