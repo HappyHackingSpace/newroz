@@ -240,6 +240,8 @@ void ADewGuard::Tick(float DeltaSeconds)
 	AKawaCharacter* Kawa = Cast<AKawaCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Kawa || Points.IsEmpty() || (Patrols && Patrols->Busy()))
 	{
+		// Its swing plays on while it is held, so a blow kept for later would land with no swing to see
+		LandIn = -1.f;
 		return;
 	}
 	const FVector Here = GetActorLocation();
@@ -370,6 +372,17 @@ void ADewGuard::Tick(float DeltaSeconds)
 bool UDewPatrols::DoesSupportWorldType(const EWorldType::Type Type) const
 {
 	return Type == EWorldType::Game || Type == EWorldType::PIE;
+}
+
+bool UDewPatrols::Busy() const
+{
+	if (bCatching)
+	{
+		return true;
+	}
+	// A cutscene, the anvil or photo mode has the view: the player cannot steer, so being hunted meanwhile is unfair
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	return Player && Player->GetPawn() && Player->GetViewTarget() != Player->GetPawn();
 }
 
 int32 UDewPatrols::Guards() const

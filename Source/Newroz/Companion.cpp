@@ -188,6 +188,8 @@ void ACompanion::Tick(float DeltaSeconds)
 	const UDewPatrols* Patrols = GetWorld()->GetSubsystem<UDewPatrols>();
 	if (!Kawa || (Patrols && Patrols->Busy()))
 	{
+		// As with the dêws: a blow kept through the hold would land after her swing is long over
+		LandIn = -1.f;
 		return;
 	}
 	const FVector Here = GetActorLocation();

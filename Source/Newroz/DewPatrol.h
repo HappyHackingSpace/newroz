@@ -105,7 +105,8 @@ public:
 	void Catch(AKawaCharacter& Kawa);
 	int32 Guards() const;
 	int32 Catches() const { return Caught; }
-	bool Busy() const { return bCatching; }
+	/** Nobody hunts or fights for now: the player is being sent home, or a camera other than the player's own has the view. */
+	bool Busy() const;
 	FVector Checkpoint() const { return SafePlace; }
 
 protected:
