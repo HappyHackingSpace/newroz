@@ -37,6 +37,7 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Çekiçle vur | Sol tık | X / □ | |
 | Etkileşim (konuş, kullan) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
+| Demir döv (Demirhane'deki örste, etkileşimden sonra) | Sol tık / `Boşluk` | X / □ ya da A / ✕ | Ekrana dokun |
 | Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
 

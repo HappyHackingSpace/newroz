@@ -1,7 +1,6 @@
 #include "AmbientAudio.h"
 
 #include "Components/AudioComponent.h"
-#include "Dom/JsonObject.h"
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -9,11 +8,8 @@
 #include "HalkKarakteri.h"
 #include "Kismet/GameplayStatics.h"
 #include "KitKarakter.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
 #include "NewrozAtesi.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
+#include "PlanData.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #include "SurWalls.h"
@@ -45,24 +41,6 @@ namespace
 	// The smithy, the crowd and the river carry this far: full within the first, gone past the sum
 	constexpr float FarInner = 1500.f;
 	constexpr float FarReach = 9000.f;
-
-	TSharedPtr<FJsonObject> ReadData(const TCHAR* File)
-	{
-		FString Text;
-		TSharedPtr<FJsonObject> Root;
-		if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectDir() / TEXT("Veri") / File)) ||
-			!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root))
-		{
-			return nullptr;
-		}
-		return Root;
-	}
-
-	/** A point of the plan, whose x and z are metres on the ground, at Height metres. */
-	FVector PlanPoint(const FJsonObject& Point, double Height)
-	{
-		return FSurPlan::ToWorld(FVector2D(Point.GetNumberField(TEXT("x")), Point.GetNumberField(TEXT("z"))), Height);
-	}
 
 	bool Inside(const FVector2D& P, const TArray<FVector2D>& Polygon)
 	{
@@ -143,7 +121,7 @@ USoundAttenuation* UAmbientAudio::Falloff(float Inner, float Distance)
 
 void UAmbientAudio::LoadPlaces()
 {
-	if (const TSharedPtr<FJsonObject> Plan = ReadData(TEXT("harita.json")))
+	if (const TSharedPtr<FJsonObject> Plan = PlanData::Read(TEXT("harita.json")))
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Course = nullptr;
 		double Level = 0.0;
@@ -152,14 +130,14 @@ void UAmbientAudio::LoadPlaces()
 		{
 			for (const TSharedPtr<FJsonValue>& Point : *Course)
 			{
-				River.Add(PlanPoint(*Point->AsObject(), Level));
+				River.Add(PlanData::Point(*Point->AsObject(), Level));
 			}
 		}
 		const TSharedPtr<FJsonObject>* Places = nullptr;
 		const TSharedPtr<FJsonObject>* Forge = nullptr;
 		if (Plan->TryGetObjectField(TEXT("yerler"), Places) && (*Places)->TryGetObjectField(TEXT("demirhane"), Forge))
 		{
-			Smithy = PlanPoint(**Forge, 1.0);
+			Smithy = PlanData::Point(**Forge, 1.0);
 		}
 	}
 }
@@ -168,7 +146,7 @@ void UAmbientAudio::UpdatePlaces(const FVector& Listener, float DeltaSeconds)
 {
 	UWorld* World = GetWorld();
 	HammerIn -= DeltaSeconds;
-	if (Smithy && HammerSound && HammerIn <= 0.f)
+	if (Smithy && HammerSound && !bSmithHushed && HammerIn <= 0.f)
 	{
 		Blow = (Blow + 1) % 3;
 		HammerIn = Blow == 0 ? BlowRest : BlowGap;

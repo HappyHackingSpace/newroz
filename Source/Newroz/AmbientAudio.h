@@ -26,6 +26,9 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UAmbientAudio, STATGROUP_Tickables); }
 
+	/** Silences the smith heard from the Demirhane while the player works the anvil there. */
+	void HushSmith(bool bHush) { bSmithHushed = bHush; }
+
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
@@ -69,6 +72,7 @@ private:
 	float PlacesIn = 0.f;
 	float HammerIn = 0.f;
 	int32 Blow = 0;
+	bool bSmithHushed = false;
 
 	void LoadPlaces();
 	void UpdatePlaces(const FVector& Listener, float DeltaSeconds);

@@ -34,6 +34,9 @@ public:
 	/** Önündeki şeyle etkileşir (E). */
 	void Etkiles();
 
+	/** Swings the hammer (left click); the anvil calls it for every blow of the smithing game. */
+	void Vur();
+
 	/** Karakterin tuşlarını açar ya da kapatır (fotoğraf modunda kamera aynı tuşları kullanır). */
 	void TuslariAc(bool bAcik);
 
@@ -80,7 +83,6 @@ private:
 	void KosmayiBirak();
 	void Zipla();
 	void Yuvarlan();
-	void Vur();
 	void OdagiBul();
 	void GorevListesi();
 };
