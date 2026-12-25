@@ -43,6 +43,7 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Halayda adım (yanan ateşin yanında) | Yön tuşları: sol, yukarı (vur), sağ | `LT`, `LB`, `RT` | Ekrandaki SOL / VUR / SAĞ |
 | Demir döv (Demirhane'deki örste, etkileşimden sonra) | Sol tık / `Boşluk` | X / □ ya da A / ✕ | Ekrana dokun |
 | Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
+| Tarihçe kartı (kaynağı olan yerlerde) | `B` | Yön tuşu sol | Tarihçe yazısına dokun |
 | Çanta (envanter) | `I` | Sağ omuz tuşu (RB / R1) | Çanta düğmesine dokun |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
 
