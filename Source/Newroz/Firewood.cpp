@@ -4,11 +4,14 @@
 #include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Inventory.h"
 #include "KawaCharacter.h"
+#include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
 #include "NewrozAtesi.h"
 #include "PlanData.h"
+#include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogFirewood, Log, All);
@@ -23,6 +26,8 @@ namespace Woodland
 	// The plan's fire stands on the tower; a fire this close to that spot on the ground is that fire
 	constexpr double FireReach = 3000.0;
 	constexpr int32 Seed = 3232;
+	// A gathered pile grows back only this far from Kawa (cm)
+	constexpr double RegrowAway = 3000.0;
 
 	// Length, lean and place of each log, in centimetres and degrees: three on the ground and two across them
 	struct FLog { FVector Place; double Yaw; double Length; };
@@ -75,9 +80,14 @@ void AWoodPile::Etkiles(AKawaCharacter* Kawa)
 	{
 		return;
 	}
-	bTaken = true;
-	SetActorHiddenInGame(true);
-	SetActorEnableCollision(false);
+	SetTaken(true);
+}
+
+void AWoodPile::SetTaken(bool bNow)
+{
+	bTaken = bNow;
+	SetActorHiddenInGame(bNow);
+	SetActorEnableCollision(!bNow);
 }
 
 bool UFirewood::DoesSupportWorldType(const EWorldType::Type Type) const
@@ -104,14 +114,16 @@ void UFirewood::OnWorldBeginPlay(UWorld& World)
 	double Water = -15.5;
 	Plan->TryGetNumberField(TEXT("suSeviyesi"), Water);
 
-	// Wood already carried came from these same piles, so a restart does not grow the gardens' supply
+	// Wood already carried came from these same piles, so a restart does not grow the gardens' supply:
+	// that many piles start out gathered
 	const UInventory* Bag = World.GetGameInstance() ? World.GetGameInstance()->GetSubsystem<UInventory>() : nullptr;
 	const int32 Left = Piles - FMath::Min(Piles, Bag ? Bag->Count(Item) : 0);
+	int32 Spots = 0;
 	const FVector Middle = PlanData::Point(**Gardens, 0.0);
 	FRandomStream Random(Woodland::Seed);
 	TArray<FVector> Taken;
 	// A fixed number of tries, so a map with no ground there ends with fewer piles instead of hanging
-	for (int32 Try = 0; Try < 200 && Placed < Left; ++Try)
+	for (int32 Try = 0; Try < 200 && Spots < Piles; ++Try)
 	{
 		const double Angle = Random.FRandRange(0.f, 2.f * UE_PI);
 		const double Far = Random.FRandRange(Woodland::Nearest, Woodland::Farthest) * 100.0;
@@ -124,10 +136,44 @@ void UFirewood::OnWorldBeginPlay(UWorld& World)
 			continue;
 		}
 		Taken.Add(Ground.ImpactPoint);
-		World.SpawnActor<AWoodPile>(AWoodPile::StaticClass(), Ground.ImpactPoint, FRotator(0, Random.FRandRange(0.f, 360.f), 0));
+		AWoodPile* Pile = World.SpawnActor<AWoodPile>(AWoodPile::StaticClass(), Ground.ImpactPoint, FRotator(0, Random.FRandRange(0.f, 360.f), 0));
+		if (Pile && ++Spots > Left)
+		{
+			Pile->SetTaken(true);
+		}
+	}
+	Placed = FMath::Min(Spots, Left);
+	// Wood given away on an errand or burnt in the great fire is gone from Kawa and from the gardens;
+	// without regrowth the supply would run out and the great fire could never be fed again (#202)
+	World.GetTimerManager().SetTimer(Regrowth, this, &UFirewood::Regrow, RegrowEvery, true);
+	UE_LOG(LogFirewood, Log, TEXT("%d wood piles set out in Hevsel; the great fire takes %d"), Placed, Needed);
+}
+
+void UFirewood::Regrow()
+{
+	const UInventory* Bag = GetWorld()->GetGameInstance() ? GetWorld()->GetGameInstance()->GetSubsystem<UInventory>() : nullptr;
+	const APawn* Kawa = UGameplayStatics::GetPlayerPawn(this, 0);
+	int32 Out = 0;
+	AWoodPile* Gone = nullptr;
+	for (TActorIterator<AWoodPile> It(GetWorld()); It; ++It)
+	{
+		if (It->EtkilesimeAcik())
+		{
+			++Out;
+		}
+		// Not where Kawa would see it appear
+		else if (!Kawa || FVector::Dist2D(It->GetActorLocation(), Kawa->GetActorLocation()) > Woodland::RegrowAway)
+		{
+			Gone = *It;
+		}
+	}
+	Placed = Out;
+	// One pile at a time, and only for wood that no longer exists anywhere: the total never passes Piles
+	if (Gone && Out + (Bag ? Bag->Count(Item) : 0) < Piles)
+	{
+		Gone->SetTaken(false);
 		++Placed;
 	}
-	UE_LOG(LogFirewood, Log, TEXT("%d wood piles set out in Hevsel; the great fire takes %d"), Placed, Needed);
 }
 
 bool UFirewood::Feed(const ANewrozAtesi& Fire, AKawaCharacter* Kawa) const

@@ -25,6 +25,11 @@
    "id": "cekicBasi",
    "ad": "Çekiç başı",
    "aciklama": "Kaba dövüldü ama iş görür."
+  },
+  {
+   "id": "emanet",
+   "ad": "Emanet",
+   "aciklama": "Birinin düşürdüğü bohça; sahibini bekliyor."
   }
  ]
 }

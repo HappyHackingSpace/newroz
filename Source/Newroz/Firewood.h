@@ -22,6 +22,9 @@ public:
 	virtual void Etkiles(AKawaCharacter* Kawa) override;
 	virtual bool EtkilesimeAcik() const override { return !bTaken; }
 
+	/** Gathered piles are kept, hidden: the wood grows back here once what was taken has been used. */
+	void SetTaken(bool bNow);
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -55,10 +58,16 @@ public:
 
 	int32 PilesOut() const { return Placed; }
 
+	/** Seconds between two looks at whether a gathered pile can grow back. */
+	static constexpr float RegrowEvery = 10.f;
+
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override;
 
 private:
 	TOptional<FVector> GreatFire;
 	int32 Placed = 0;
+	FTimerHandle Regrowth;
+
+	void Regrow();
 };

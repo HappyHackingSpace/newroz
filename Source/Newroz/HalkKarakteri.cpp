@@ -1,4 +1,5 @@
 #include "HalkKarakteri.h"
+#include "Errands.h"
 
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -159,7 +160,9 @@ void AHalkKarakteri::Etkiles(AKawaCharacter* Kawa)
 	GetCharacterMovement()->StopMovementImmediately();
 	Muhatap = Kawa;
 	DurumaGec(EDurum::Konus, 4.f);
-	if (Kawa)
+	// Someone with an errand for Kawa (#108) talks about that instead of a greeting
+	UErrands* Errands = GetWorld()->GetSubsystem<UErrands>();
+	if (Kawa && !(Errands && Errands->Talk(*this, *Kawa)))
 	{
 		const int32 Sira = FMath::RandRange(0, UE_ARRAY_COUNT(Sozler) - 1);
 		Kawa->Soyle(FText::FromString(Ad), FText::FromString(Sozler[Sira]), 4.f);

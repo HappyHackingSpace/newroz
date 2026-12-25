@@ -13,6 +13,7 @@ Bu klasördeki dosyalar Three.js web sürümünün (`web-son-surum` etiketi) kod
 | `isimler.json` | 73 Kurmancî ad (37 kadın, 36 erkek) ve anlamları; karakter oluşturma ve ad önerici (#93) için. Listeyi Bawer hazırladı (#130). |
 | `esyalar.json` | Envanterdeki eşyalar: ad, açıklama, renk (#29) |
 | `yoldaslar.json` | Kawa'nın yanında yürüyen yoldaşlar: ad, kıyafet, işi ve söyledikleri (#168) |
+| `yanGorevler.json` | Halkın verdiği küçük işlerin şablonları: haber götürme, kayıp emanet, odun getirme (#108) |
 
 ## Koordinatlar
 
