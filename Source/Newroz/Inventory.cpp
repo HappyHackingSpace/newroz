@@ -9,6 +9,7 @@
 #include "GorevYoneticisi.h"
 #include "Kismet/GameplayStatics.h"
 #include "NewrozHUD.h"
+#include "PadHints.h"
 #include "PlanData.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
@@ -338,9 +339,11 @@ TSharedRef<SWidget> UInventoryScreen::Build()
 	};
 #if PLATFORM_ANDROID || PLATFORM_IOS
 	const TCHAR* Close = TEXT("Kapatmak için dokun");
+	const TCHAR* PadClose = Close;
 	const EVisibility Button = EVisibility::Visible;
 #else
 	const TCHAR* Close = TEXT("I: kapat");
+	const TCHAR* PadClose = TEXT("RB: kapat");
 	const EVisibility Button = EVisibility::Collapsed;
 #endif
 
@@ -399,7 +402,7 @@ TSharedRef<SWidget> UInventoryScreen::Build()
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 16, 0, 0).HAlign(HAlign_Right)
 						[
-							SNew(STextBlock).Text(FText::FromString(Close)).ColorAndOpacity(BagLook::Dim)
+							SNew(STextBlock).Text_Lambda([Self, Close, PadClose] { return FText::FromString(UPadHints::Pick(Self.Get(), Close, PadClose)); }).ColorAndOpacity(BagLook::Dim)
 							.Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
 						]
 					]

@@ -18,6 +18,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NewrozHUD.h"
 #include "PlanData.h"
+#include "PadHints.h"
 #include "Sound/SoundBase.h"
 #include "Styling/CoreStyle.h"
 #include "UObject/ConstructorHelpers.h"
@@ -420,8 +421,10 @@ TSharedRef<SWidget> AForge::Build()
 	};
 #if PLATFORM_ANDROID || PLATFORM_IOS
 	const TCHAR* Keys = TEXT("Vurmak için dokun");
+	const TCHAR* PadKeys = Keys;
 #else
 	const TCHAR* Keys = TEXT("Sol tık / Boşluk: vur  ·  E: bırak");
+	const TCHAR* PadKeys = TEXT("X / A: vur  ·  B: bırak");
 #endif
 
 	return SNew(SOverlay)
@@ -508,7 +511,7 @@ TSharedRef<SWidget> AForge::Build()
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0).HAlign(HAlign_Center)
 				[
-					SNew(STextBlock).Text(FText::FromString(Keys)).ColorAndOpacity(Smithing::Dim).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
+					SNew(STextBlock).Text_Lambda([Self, Keys, PadKeys] { return FText::FromString(UPadHints::Pick(Self.Get(), Keys, PadKeys)); }).ColorAndOpacity(Smithing::Dim).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12))
 				]
 			]
 		];
