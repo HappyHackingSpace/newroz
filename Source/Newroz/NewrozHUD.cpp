@@ -68,15 +68,8 @@ void ANewrozHUD::DrawHUD()
 	if (const IEtkilesimli* Hedef = Cast<IEtkilesimli>(Kawa->GetOdak()))
 	{
 #if PLATFORM_ANDROID || PLATFORM_IOS
-		// Telefonda E tuşu yok: sağ çubuğun üstünde dokunulacak bir düğme (Keçi Burcu ateşi, konuşmalar)
+		// A phone has no E key: the on-screen Interact button does it, and this only says what it will do
 		Yaz(Hedef->EtkilesimYazisi().ToString(), G * 0.5f, Y * 0.78f, FLinearColor(1.f, 0.82f, 0.3f), Buyuk, 1.1f * Olcek, true);
-		const FVector2D Boyut(220.f * Olcek, 90.f * Olcek);
-		const FVector2D Yer(G - Boyut.X - 60.f * Olcek, Y * 0.5f - Boyut.Y * 0.5f);
-		FCanvasTileItem Zemin(Yer, Boyut, FLinearColor(0.f, 0.f, 0.f, 0.5f));
-		Zemin.BlendMode = SE_BLEND_Translucent;
-		Canvas->DrawItem(Zemin);
-		Yaz(TEXT("Etkileşim"), Yer.X + Boyut.X * 0.5f, Yer.Y + 24.f * Olcek, FLinearColor(1.f, 0.82f, 0.3f), Kucuk, 1.7f * Olcek, true);
-		AddHitBox(Yer, Boyut, TEXT("EtkilesimDugmesi"), true);
 #else
 		Yaz(FString::Printf(TEXT("[E]  %s"), *Hedef->EtkilesimYazisi().ToString()),
 			G * 0.5f, Y * 0.78f, FLinearColor(1.f, 0.82f, 0.3f), Buyuk, 1.1f * Olcek, true);
@@ -336,13 +329,6 @@ void ANewrozHUD::NotifyHitBoxClick(FName BoxName)
 		if (UGorevYoneticisi* Gorevler = GetGameInstance() ? GetGameInstance()->GetSubsystem<UGorevYoneticisi>() : nullptr)
 		{
 			Gorevler->ListeyiAcKapat();
-		}
-	}
-	else if (BoxName == TEXT("EtkilesimDugmesi"))
-	{
-		if (AKawaCharacter* Kawa = Cast<AKawaCharacter>(GetOwningPawn()))
-		{
-			Kawa->Etkiles();
 		}
 	}
 }

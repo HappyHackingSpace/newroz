@@ -2,7 +2,7 @@
 
 #include "GameFramework/PlayerController.h"
 
-namespace
+namespace TouchLookSet
 {
 	// A drag across the full height of the screen turns the view this many degrees
 	constexpr double DegreesPerScreen = 150.0;
@@ -49,7 +49,7 @@ void UTouchLook::Tick(float DeltaSeconds)
 	{
 		for (int32 I = 0; I < EKeys::NUM_TOUCH_KEYS; ++I)
 		{
-			if ((NowDown & ~Down & 1u << I) && Places[I].X > Width * LeftEdge)
+			if ((NowDown & ~Down & 1u << I) && Places[I].X > Width * TouchLookSet::LeftEdge)
 			{
 				Finger = I;
 				Last = Places[I];
@@ -58,11 +58,12 @@ void UTouchLook::Tick(float DeltaSeconds)
 		}
 	}
 	Down = NowDown;
-	if (Finger == INDEX_NONE)
+	// A cutscene hides the sticks, so its touches arrive here; they must not leave the view turned when it ends
+	if (Finger == INDEX_NONE || (Player->GetPawn() && Player->GetViewTarget() != Player->GetPawn()))
 	{
 		return;
 	}
-	const FVector2D Moved = (Places[Finger] - Last) * (DegreesPerScreen / Height);
+	const FVector2D Moved = (Places[Finger] - Last) * (TouchLookSet::DegreesPerScreen / Height);
 	Last = Places[Finger];
 	// Straight into the rotation the controller applies this frame, past the mouse scales, so a
 	// drag turns the same angle on every screen; the camera's own pitch limits still hold
