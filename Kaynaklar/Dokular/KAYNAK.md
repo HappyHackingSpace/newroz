@@ -25,3 +25,7 @@ Fabric, ablak stone, wood, kilim and the other textures are generated in code.
 | --- | --- | --- | --- |
 | `T_castle_wall_slates_*` | [castle_wall_slates](https://polyhaven.com/a/castle_wall_slates) | Rob Tuytel | Basalt and limestone of the walls |
 | `T_brown_planks_05_*` | [brown_planks_05](https://polyhaven.com/a/brown_planks_05) | Rob Tuytel | Gate doors |
+| `T_sparse_grass_*` | [sparse_grass](https://polyhaven.com/a/sparse_grass) | Amal Kumar | Open ground of the terrain: earth, grass and rock under a tint |
+| `T_cobblestone_floor_08_*` | [cobblestone_floor_08](https://polyhaven.com/a/cobblestone_floor_08) | Rob Tuytel | Paving inside the walls, avenues and squares |
+
+`T_TerrainMask` is drawn by the script from `Veri/harita.json`: red inside the walls and brighter on the avenues, green in the citadel, blue for the Hevsel gardens.

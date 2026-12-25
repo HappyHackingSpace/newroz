@@ -56,4 +56,16 @@ Sur İçi'nin planı [`Veri/harita.json`](Veri/harita.json) içinde: sur köşel
 - C++: Unreal'ın kodlama standardı (sekme girinti, `F`/`U`/`A` önekleri).
 - Blueprint'lerde düğümleri yorum kutularıyla grupla, değişkenlere açıklama yaz.
 
+## Tests
+
+The project has Unreal automation tests (`Source/Newroz/*Tests.cpp`). Run them before you open a PR that touches C++ or `Veri/`. They run without a window and take about a minute:
+
+```
+UnrealEditor-Cmd Newroz.uproject -ExecCmds="Automation RunTests Newroz; Quit" -nullrhi -nosound -unattended -nosplash -stdout
+```
+
+`UnrealEditor-Cmd` is in the engine's `Engine/Binaries/<platform>` folder (`UnrealEditor-Cmd.exe` on Windows). The run ends with `TEST COMPLETE. EXIT CODE: 0` when everything passes; a failed test is listed above that line with the check that failed. In the editor the same tests are under Tools → Session Frontend → Automation.
+
+A new test goes next to the code it checks, inside `#if WITH_DEV_AUTOMATION_TESTS`, with a name that starts with `Newroz.`.
+
 Soruların için issue açabilir ya da toplulukta bize ulaşabilirsin. İyi hack'ler! 🚀

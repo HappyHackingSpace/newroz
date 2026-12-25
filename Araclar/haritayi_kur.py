@@ -29,7 +29,6 @@ KAPI_G = H["kapiGenisligi"]       # kapı boşluğu (m)
 
 KUP = unreal.load_asset("/Engine/BasicShapes/Cube.Cube")
 SILINDIR = unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
-DUZLEM = unreal.load_asset("/Engine/BasicShapes/Plane.Plane")
 
 # Türkçe ve Kurmancî harfli etiket yazı tipi (Araclar/yazitipi_kur.py üretir). Yoksa motorun yazı tipi kalır; ş, ı, ê görünmez.
 ETIKET_YAZITIPI = unreal.load_asset("/Game/Arayuz/Yazitipleri/Font_NotoSans_Etiket")
@@ -77,11 +76,7 @@ def renk_ornegi(ad, r, g, b, puruz=0.85):
 
 ANA = ana_malzeme()
 BAZALT = renk_ornegi("Bazalt", 0.045, 0.042, 0.04)
-TOPRAK = renk_ornegi("Toprak", 0.32, 0.26, 0.18)
-YOL = renk_ornegi("Yol", 0.18, 0.17, 0.16)
 SU = renk_ornegi("Su", 0.03, 0.12, 0.16, 0.1)
-CIMEN = renk_ornegi("Hevsel", 0.12, 0.22, 0.06)
-ISARET = renk_ornegi("Isaret", 0.9, 0.35, 0.05, 0.5)
 
 
 # --- Yardımcılar -------------------------------------------------------------
@@ -143,6 +138,19 @@ def eski(a):
     return str(a.get_folder_path()).split("/")[0] in ESKI_KLASORLER or a.get_actor_label() == "OyuncuBaslangici"
 
 
+# The kit is loaded before the level is touched: a missing mesh or surface would build a city without
+# it, and stopping half-way would leave a cleared level open in the editor for the next save to write
+parts = {"Cube": KUP, "Cylinder": SILINDIR, "Cone": unreal.load_asset("/Engine/BasicShapes/Cone.Cone"),
+         "Sphere": unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")}
+parts.update({name: unreal.load_asset(f"/Game/Modeller/Kit/SM_{name}") for name in ("ArchHead", "Pyramid", "Dome", "Gable", "Crown")})
+# Every surface build_kit.py made, by the name the builders ask for
+surfaces = {os.path.basename(s).split(".")[0][3:]: unreal.load_asset(s)
+            for s in unreal.EditorAssetLibrary.list_assets("/Game/Malzemeler", recursive=False) if "/MI_" in s}
+eksik = sorted(ad for ad, varlik in {**parts, **surfaces, "M_Terrain": unreal.load_asset("/Game/Malzemeler/M_Terrain")}.items() if not varlik)
+if eksik or not surfaces:
+    raise RuntimeError(f"Kit meshes or surfaces missing: {', '.join(eksik) or 'no MI_ surface at all'}. "
+                       "Run Araclar/build_kit.py first; the map is not touched.")
+
 if unreal.EditorAssetLibrary.does_asset_exist(HARITA):
     seviye.load_level(HARITA)
     mevcut = aktorler.get_all_level_actors()
@@ -169,12 +177,17 @@ gok = [a for a in aktorler.get_all_level_actors() if isinstance(a, unreal.SkyLig
 gok.light_component.set_editor_property("real_time_capture", True)
 gok.light_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
 
-# Zemin: 3 km'lik düz toprak (arazi daha sonra Veri/arazi_1009.r16'dan Landscape olarak gelecek)
-zemin = mesh_aktor(DUZLEM, cm(0, 0, 0))
-zemin.set_actor_label("Zemin")
-zemin.set_folder_path("Arazi")
-zemin.set_actor_scale3d(unreal.Vector(3000, 3000, 1))
-zemin.static_mesh_component.set_material(0, TOPRAK)
+# Terrain: the heightmap becomes a Landscape, with the mound, the slope down to Hevsel and the river bed.
+# A sample spans the stored height range in 65536 steps, and a Landscape moves 1/128 cm per step and scale unit.
+with open(os.path.join(PROJE, "Veri", "arazi.json"), encoding="utf-8") as f:
+    ARAZI = json.load(f)
+en_alcak, en_yuksek = ARAZI["yukseklikAraligiMetre"]
+arazi = unreal.SurTerrain.import_heightmap(
+    unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(), os.path.join(PROJE, "Veri", ARAZI["dosya"]),
+    ARAZI["boyut"], 2, ARAZI["aralikMetre"] * 100.0, (en_yuksek - en_alcak) * 100.0 * 128.0 / 65536.0,
+    (en_alcak + en_yuksek) / 2 * 100.0, unreal.load_asset("/Game/Malzemeler/M_Terrain"))
+arazi.set_actor_label("Arazi")
+arazi.set_folder_path("Arazi")
 
 # Walls: one SurWalls actor lays out the outer wall, its towers and gates and the citadel wall
 # from the plan, as instances of the building kit that Araclar/build_kit.py makes
@@ -183,11 +196,38 @@ plan.set_editor_property("outer_wall", [unreal.Vector2D(x, z) for x, z in H["dis
 plan.set_editor_property("major_towers", H["buyukBurclar"])
 plan.set_editor_property("gate_edges", [k["edge"] for k in H["kapilar"]])
 plan.set_editor_property("gate_width", KAPI_G)
+# How each gate is built: the keys of "yapi" in Veri/harita.json and the FSurGate field each one fills
+KAPI_YAPISI = {"gecit": "passages", "govdeGenislik": "block_width", "yukseklik": "height", "kemerGenislik": "arch_width",
+               "kemerYukseklik": "arch_height", "burcYaricap": "bastion_radius", "burcYukseklik": "bastion_height",
+               "burcCikinti": "bastion_offset", "pilastr": "pilasters", "kabartma": "reliefs"}
+YONLER = {"dogu": (1, 0), "bati": (-1, 0), "kuzey": (0, -1), "guney": (0, 1)}
+gates = []
+for k in H["kapilar"]:
+    gate = unreal.SurGate()
+    yapi = k.get("yapi", {})
+    for anahtar, alan in KAPI_YAPISI.items():
+        if anahtar in yapi:
+            gate.set_editor_property(alan, yapi[anahtar])
+    if "kitabeliBurc" in yapi:
+        gate.set_editor_property("inscribed_bastion", unreal.Vector2D(*YONLER[yapi["kitabeliBurc"]]))
+    gates.append(gate)
+plan.set_editor_property("gates", gates)
 plan.set_editor_property("citadel_wall", [unreal.Vector2D(x, z) for x, z in H["ickaleSuru"]])
 plan.set_editor_property("citadel_gate", unreal.Vector2D(H["ickaleKapisi"]["x"], H["ickaleKapisi"]["z"]))
+plan.set_editor_property("citadel_area", [unreal.Vector2D(x, z) for x, z in H["ickaleAlani"]])
+plan.set_editor_property("mound_height", H["hoyuk"]["h"])
+roads = []
+for r in H["yollar"]:
+    road = unreal.SurRoad()
+    road.set_editor_property("from", unreal.Vector2D(r["from"]["x"], r["from"]["z"]))
+    road.set_editor_property("to", unreal.Vector2D(r["to"]["x"], r["to"]["z"]))
+    road.set_editor_property("width", r["width"])
+    roads.append(road)
+plan.set_editor_property("roads", roads)
+plan.set_editor_property("places", {ad: unreal.Vector2D(p["x"], p["z"]) for ad, p in H["yerler"].items()})
 kit = unreal.SurKitSettings()
-kit.set_editor_property("parts", {"Cube": KUP, "Cylinder": SILINDIR, "ArchHead": unreal.load_asset("/Game/Modeller/Kit/SM_ArchHead")})
-kit.set_editor_property("materials", {name: unreal.load_asset(f"/Game/Malzemeler/MI_{name}") for name in ("Basalt", "DarkBasalt", "Limestone", "Wood")})
+kit.set_editor_property("parts", parts)
+kit.set_editor_property("materials", surfaces)
 walls = aktorler.spawn_actor_from_class(unreal.SurWalls, cm(0, 0, 0))
 walls.set_actor_label("SurWalls")
 walls.set_folder_path("Sur")
@@ -196,38 +236,30 @@ walls.set_editor_property("plan", plan)
 kit.set_editor_property("solid_below", 100.0)
 walls.set_editor_property("kit", kit)
 walls.rebuild()
+kit.set_editor_property("solid_below", 3.5)
+# Inside the walls: monuments, houses, stalls and lamps, from the same plan and kit
+city = aktorler.spawn_actor_from_class(unreal.SurCity, cm(0, 0, 0))
+city.set_actor_label("SurCity")
+city.set_folder_path("Sur")
+city.set_editor_property("plan", plan)
+city.set_editor_property("kit", kit)
+city.rebuild()
 for k in H["kapilar"]:
     etiket(k["id"], k["konum"]["x"], k["konum"]["z"], SUR_Y + 6, k["name"], "Sur/Kapilar")
 etiket("ickaleKapi", H["ickaleKapisi"]["x"], H["ickaleKapisi"]["z"], 14, "İçkale Kapısı")
 
-# Amida Höyük: İçkale'deki tepe (basık silindir)
-hy = H["hoyuk"]
-hoyuk = mesh_aktor(SILINDIR, cm(hy["x"], hy["z"], hy["h"] / 2))
-hoyuk.set_actor_label("AmidaHoyuk")
-hoyuk.set_folder_path("Arazi")
-hoyuk.set_actor_scale3d(unreal.Vector(hy["r"] * 2, hy["r"] * 2, hy["h"]))
-hoyuk.static_mesh_component.set_material(0, TOPRAK)
-
-# Caddeler
-for i, r in enumerate(H["yollar"]):
-    duvar(f"Cadde_{i}", "Yollar", r["from"]["x"], r["from"]["z"], r["to"]["x"], r["to"]["z"], 0.06, r["width"], YOL)
-
-# Dicle: nehir yatağını 40 m genişliğinde su şeridiyle göster (her 8 noktada bir parça)
+# Dicle: a strip of water at river level, a piece every 8 points. Wider than the channel so the banks cut its edge.
 d = H["dicle"]
 for i in range(0, len(d) - 8, 8):
     a, b = d[i], d[i + 8]
-    duvar(f"Dicle_{i:03d}", "Dicle", a["x"], a["z"], b["x"], b["z"], 0.1, 40.0, SU, 0.02)
-# Hevsel Bahçeleri: sur ile nehir arasındaki yeşil şerit
-for i in range(0, len(d) - 8, 8):
-    a, b = d[i], d[i + 8]
-    if -400 < a["z"] < 400:
-        duvar(f"Hevsel_{i:03d}", "Hevsel", a["x"] - 50, a["z"], b["x"] - 50, b["z"], 0.05, 60.0, CIMEN, 0.01)
+    duvar(f"Dicle_{i:03d}", "Dicle", a["x"], a["z"], b["x"], b["z"], 0.1, 60.0, SU, H["suSeviyesi"])
 
-# Önemli yerler: turuncu direk ve isim
+# Place names; the gates already carry theirs, above the arch
+kapi_etiketleri = {k["id"] for k in H["kapilar"]} | {"ickaleKapi"}
 for yer in HIKAYE["yerler"]:
+    if yer["id"] in kapi_etiketleri:
+        continue
     p = yer["pos"]
-    direk = kutu(f"Yer_{yer['id']}", "Yerler", cm(p["x"], p["z"], p.get("y", 0) + 2), (0.6, 0.6, 4.0), 0, ISARET)
-    direk.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     etiket(yer["id"], p["x"], p["z"], p.get("y", 0) + 6, yer["name"])
 
 # Oyuncu başlangıcı: Dört Yol (Gazi Caddesi ile Melik Ahmet Caddesi'nin kesiştiği yer)
@@ -240,5 +272,8 @@ for a in aktorler.get_all_level_actors():
     if a.get_path_name() not in korunan:
         a.set_editor_property("tags", list(a.tags) + [KURULAN])
 
-seviye.save_current_level()
-unreal.log("Newroz: SurIci haritası kuruldu ve kaydedildi.")
+if seviye.save_current_level():
+    unreal.log("Newroz: SurIci haritası kuruldu ve kaydedildi.")
+else:
+    # Raised, not only logged: an unattended run must not end as a success
+    raise RuntimeError("Newroz: SurIci could not be saved (read-only or locked file?); the map on disk is unchanged.")
