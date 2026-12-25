@@ -10,16 +10,15 @@
 ## 1. Oyunun akışı
 
 ```
-Açılış → Hikâye (Kawa ile Dehak, 8 bölüm) → Karakter oluşturma → Açık dünya: Amed ve çevresi
+2027, taş kapı → 1. bölüm: Kawa ile Dehak → taş kapı → sıradaki mitoloji, yeni harita → ...
 ```
 
-1. Oyun **Kawa ile Dehak** efsanesini anlatan hikâyeyle açılıyor; Newroz ateşleriyle bitiyor.
-2. Hikâyeden sonra oyuncu **kendi karakterini oluşturuyor**.
-3. Oyuncu, Newroz'dan sonraki Amed'de kendi hikâyesini yaşıyor:
-   - yan görevler
-   - mitolojiden canavarlar ve müttefikler
-   - dengbêjlerin anlattığı destanlar
-   - tarihsel katmanlar
+1. Oyun 2027'de altı arkadaşın surlarda taş kapıyı bulmasıyla başlıyor.
+2. Beş genci oynuyoruz, aralarında geçiş var. Kawa oynanan karakter değil, ilk bölümün kahramanı.
+3. İlk bölüm Kawa ile Dehak, Newroz ateşleriyle bitiyor. Sonra gençler başka mitolojilere geçiyor, harita ve mekânlar değişiyor.
+4. Bir oyuna 10 kişiye kadar bağlanılabilecek, hikâyedeki kararlar oylamayla verilecek.
+
+Ayrıntısı [HIKAYE.md](HIKAYE.md) içinde. Karakter oluşturmanın (aşağıda 4. başlık) bu akışta nereye geleceğini daha konuşmadık.
 
 ## 2. Kapsamlı hikâye
 
