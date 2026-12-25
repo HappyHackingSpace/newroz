@@ -259,7 +259,7 @@ void ADewGuard::Tick(float DeltaSeconds)
 		const FVector To = Kawa->GetActorLocation() - Here;
 		UCombat* Fight = GetWorld()->GetSubsystem<UCombat>();
 		if (Fight && !bHallowed && To.Size2D() < Sentry::BlowReach && FMath::Abs(To.Z) < 150.0
-			&& FVector::DotProduct(GetActorForwardVector(), To.GetSafeNormal2D()) > FMath::Cos(FMath::DegreesToRadians(Sentry::BlowHalfArc)))
+			&& FVector::DotProduct(GetActorForwardVector(), To.GetSafeNormal2D()) > FMath::Cos(FMath::DegreesToRadians(Sentry::BlowHalfArc)) && UCombat::Clear(*this, *Kawa))
 		{
 			Fight->Hurt(StrikeDamage, *this);
 		}
