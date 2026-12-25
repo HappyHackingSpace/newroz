@@ -68,10 +68,22 @@ void UTranslations::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	TArray<FPolyglotTextData> Known;
 	Known.Reserve(Lines->Num());
+	int32 Skipped = 0;
 	for (const TSharedPtr<FJsonValue>& One : *Lines)
 	{
-		const FJsonObject& Line = *One->AsObject();
-		FPolyglotTextData Entry(ELocalizedTextSourceCategory::Game, Line.GetStringField(TEXT("alan")), Line.GetStringField(TEXT("anahtar")), Line.GetStringField(Tongue::Written), Tongue::Written);
+		const TSharedPtr<FJsonObject>* Read = nullptr;
+		FString Field, Key, Source;
+		if (!One->TryGetObject(Read) || !(*Read)->TryGetStringField(TEXT("anahtar"), Key) || Key.IsEmpty() ||
+			!(*Read)->TryGetStringField(Tongue::Written, Source) || Source.IsEmpty())
+		{
+			// The engine stops the game on an entry without a key or a source text, so a slip in the file must not reach it
+			UE_LOG(LogTranslations, Warning, TEXT("Veri/ceviriler.json: line %d has no key or no Turkish text and is left out"), Known.Num() + Skipped + 1);
+			++Skipped;
+			continue;
+		}
+		const FJsonObject& Line = **Read;
+		Line.TryGetStringField(TEXT("alan"), Field);
+		FPolyglotTextData Entry(ELocalizedTextSourceCategory::Game, Field, Key, Source, Tongue::Written);
 		for (const FString& Code : Languages())
 		{
 			FString Said;
@@ -89,6 +101,7 @@ void UTranslations::Initialize(FSubsystemCollectionBase& Collection)
 		else
 		{
 			UE_LOG(LogTranslations, Warning, TEXT("Veri/ceviriler.json: %s/%s is left out: %s"), *Entry.GetNamespace(), *Entry.GetKey(), *Why.ToString());
+			++Skipped;
 		}
 	}
 	Total = Known.Num();
@@ -101,7 +114,8 @@ void UTranslations::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		GConfig->GetString(Tongue::Section, Tongue::Choice, Wanted, GGameIni);
 	}
-	if (Languages().Contains(Wanted) && Language() != Wanted)
+	// In the editor the culture belongs to the whole program, and game texts are not swapped there anyway
+	if (!GIsEditor && Languages().Contains(Wanted) && Language() != Wanted)
 	{
 		FInternationalization::Get().SetCurrentCulture(Wanted);
 	}
