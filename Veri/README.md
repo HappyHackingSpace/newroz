@@ -4,7 +4,7 @@ Bu klasördeki dosyalar Three.js web sürümünün (`web-son-surum` etiketi) kod
 
 | Dosya | İçinde ne var |
 | --- | --- |
-| `harita.json` | Dış sur köşeleri, büyük burçlar, dört kapı ve her birinin yapısı (`yapi`: geçit sayısı, burçlar, kitabe, kabartma), İçkale suru ve kapısı, Amida Höyük, caddeler, önemli yapıların konumları, Dicle'nin yolu, köprü, su seviyesi, dêw devriye yolları (#12) |
+| `harita.json` | Dış sur köşeleri, büyük burçlar, dört kapı ve her birinin yapısı (`yapi`: geçit sayısı, burçlar, kitabe, kabartma), İçkale suru ve kapısı, Amida Höyük, caddeler, önemli yapıların konumları, Dicle'nin yolu, köprü, su seviyesi, dêw devriye yolları (#12), tavla masalarının yerleri |
 | `hikaye.json` | 37 önemli yer, 7 görev, karakterler ve 8 bölümün metinleri |
 | `sinema.json` | Açılış uçuşunun ve jeneriğin kamera yolu ile yazıları |
 | `katkida_bulunanlar.json` | Jenerikteki isimler; derlerken `Araclar/katkida_bulunanlar.py` git geçmişinden günceller |

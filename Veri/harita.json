@@ -2069,5 +2069,20 @@
    "iskenderPasa",
    "nebi"
   ]
+ },
+ "tavla": {
+  "aciklama": "Tavla masaları (#107). x, z: plan metresi; yon: masanın dönüşü (derece, 0 = oyuncu batıda oturur, doğuya bakar). Masa bu noktaya en yakın açık, düz zemine kurulur; başında halktan biri bekler.",
+  "masalar": [
+   {
+    "x": -8.5,
+    "z": -14,
+    "yon": 0
+   },
+   {
+    "x": -44,
+    "z": 12,
+    "yon": 90
+   }
+  ]
  }
 }

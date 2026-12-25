@@ -106,6 +106,17 @@ The game starts in Kurmancî; Turkish and English can be chosen with the console
 
 After adding or changing a text in the code, run `python3 Araclar/check_translations.py --write`: it adds the new text to the file and clears lines whose Turkish changed. Without `--write` it lists what is missing in each language. Kurmancî lines are written or read by someone who knows the language, never taken from a translation program.
 
+### Tavla
+
+Townspeople wait at tavla tables (set out from `tavla` in `Veri/harita.json`). `E` at a table sits down to a game with the full rules: entering from the bar, hits, bearing off, both dice played whenever they can be, mars. Getting up keeps the game on the board for next time.
+
+| | Keyboard and mouse | Gamepad | Phone |
+| --- | --- | --- | --- |
+| Roll, new game | `Space`, `Enter` or a click | A / ✕ | Tap |
+| Move | Click a checker, then where it goes | | Tap a checker, then where it goes |
+| Choose a move, play it | `A` / `D`, then `Space` | D-pad left / right, then A / ✕ | |
+| Get up | `E` or `Esc` | B / ○ | The Kalk button |
+
 ## Başlarken
 
 1. **Unreal Engine'i kur:** [Epic Games Launcher](https://store.epicgames.com/download) → Unreal Engine → Kitaplık → Motor Sürümleri → **+**. `Newroz.uproject` içindeki sürümü seç.
