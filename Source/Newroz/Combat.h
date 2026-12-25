@@ -32,6 +32,9 @@ public:
 	/** The share of a blow that still gets through a raised guard. */
 	static constexpr float GuardLetsThrough = 0.25f;
 
+	/** Nothing solid stands between the two, so a blow can land: reach alone would strike through a wall. */
+	static bool Clear(const AActor& From, const AActor& To);
+
 	/** The camera shakes and the screen flashes red with a blow; off for players who cannot have that ([/Script/Newroz.Combat] in DefaultGame.ini, and the settings screen once it is in). */
 	UPROPERTY(Config)
 	bool bShakeAndFlash = true;

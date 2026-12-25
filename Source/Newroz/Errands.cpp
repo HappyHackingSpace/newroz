@@ -283,6 +283,7 @@ void UErrands::Offer(AKawaCharacter& Kawa)
 	Sign->SetCastShadow(false);
 	Sign->RegisterComponent();
 	Mark = Sign;
+	ShownAsk = INDEX_NONE;
 	UE_LOG(LogErrands, Log, TEXT("%s has an errand: %s"), *Nearest->Ad, *Kind.Id.ToString());
 }
 
@@ -400,7 +401,13 @@ void UErrands::ShowMark()
 		return;
 	}
 	Mark->SetVisibility(Now == EErrandStage::Offered || Now == EErrandStage::Return);
-	Mark->SetText(FText::FromString(Now == EErrandStage::Return ? TEXT("?") : TEXT("!")));
+	// Setting a text rebuilds what draws it even when nothing changed
+	const bool bAsk = Now == EErrandStage::Return;
+	if (ShownAsk != int32(bAsk))
+	{
+		ShownAsk = bAsk;
+		Mark->SetText(FText::FromString(bAsk ? TEXT("?") : TEXT("!")));
+	}
 	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		// Text reads from its +X side, so it is turned to look back at the camera

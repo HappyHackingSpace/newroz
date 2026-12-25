@@ -54,6 +54,8 @@ namespace Sentry
 	// Its blow reaches a little past where it stopped, so stepping straight back does not save Kawa; rolling does
 	constexpr float BlowReach = 215.f;
 	constexpr float BlowHalfArc = 60.f;
+	// How far outside a refuge's edge a dêw keeps when it walks round one (cm)
+	constexpr double Berth = 150.0;
 	constexpr float FadeOut = 0.35f;
 	constexpr float FadeIn = 0.7f;
 }
@@ -108,10 +110,14 @@ void ADewGuard::Hurt(float Damage, const AActor& From, bool bHeavy)
 	}
 	Life = FMath::Max(0.f, Life - Damage);
 	LandIn = -1.f;
-	LastSeen = From.GetActorLocation();
-	Unseen = 0.f;
-	Doubt = 1.f;
-	const FVector Away = (GetActorLocation() - LastSeen).GetSafeNormal2D();
+	// Only the player's own blow tells it where the player is: a friend's must not keep a chase alive that the player has slipped
+	if (&From == UGameplayStatics::GetPlayerPawn(this, 0))
+	{
+		LastSeen = From.GetActorLocation();
+		Unseen = 0.f;
+		Doubt = 1.f;
+	}
+	const FVector Away = (GetActorLocation() - From.GetActorLocation()).GetSafeNormal2D();
 	UE_LOG(LogDewPatrol, Log, TEXT("%s takes %.0f, %.0f left"), *GetName(), Damage, Life);
 	if (Life <= 0.f)
 	{
@@ -154,7 +160,8 @@ bool ADewGuard::Sees(const AKawaCharacter& Kawa) const
 	const FVector Chest = Kawa.GetActorLocation() + FVector(0.f, 0.f, 40.f);
 	const FVector To = Chest - Eye;
 	const bool bLooking = State == EDewMind::Chase;
-	if (To.Size() > (bLooking ? Sentry::ChaseSight : SightRange))
+	const UDewPatrols* Patrols = GetWorld()->GetSubsystem<UDewPatrols>();
+	if (To.Size() > (bLooking ? Sentry::ChaseSight : SightRange) || (Patrols && Patrols->Sheltered(Kawa.GetActorLocation())))
 	{
 		return false;
 	}
@@ -192,7 +199,9 @@ void ADewGuard::Go(const FVector& To, float Speed, float DeltaSeconds)
 		SideAngle = FMath::RandBool() ? 75.f : -75.f;
 	}
 	Sidestep -= DeltaSeconds;
-	AddMovementInput((To - GetActorLocation()).GetSafeNormal2D().RotateAngleAxis(Sidestep > 0.f ? SideAngle : 0.f, FVector::UpVector));
+	const UDewPatrols* Patrols = GetWorld()->GetSubsystem<UDewPatrols>();
+	const FVector Aim = Patrols ? Patrols->Around(GetActorLocation(), To) : To;
+	AddMovementInput((Aim - GetActorLocation()).GetSafeNormal2D().RotateAngleAxis(Sidestep > 0.f ? SideAngle : 0.f, FVector::UpVector));
 }
 
 void ADewGuard::Face(const FVector& At, float DeltaSeconds)
@@ -201,15 +210,25 @@ void ADewGuard::Face(const FVector& At, float DeltaSeconds)
 	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.f, Want.Yaw, 0.f), DeltaSeconds, 160.f));
 }
 
-void ADewGuard::ShowMark() const
+void ADewGuard::ShowMark()
 {
+	// Setting a text rebuilds what draws it even when nothing changed, so each is set only when it does
 	const bool bSure = State == EDewMind::Chase;
 	Mark->SetVisibility(bSure || Doubt > 0.05f);
-	Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
-	Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	if (ShownSure != int32(bSure))
+	{
+		ShownSure = bSure;
+		Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
+		Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	}
 	// One stroke for each fifth of its health left, shown once it has been hit
 	Pips->SetVisibility(Life < FullHealth);
-	Pips->SetText(FText::FromString(FString::ChrN(FMath::CeilToInt32(Life / FullHealth * 5.f), TEXT('I'))));
+	const int32 Strokes = FMath::CeilToInt32(Life / FullHealth * 5.f);
+	if (ShownStrokes != Strokes)
+	{
+		ShownStrokes = Strokes;
+		Pips->SetText(FText::FromString(FString::ChrN(Strokes, TEXT('I'))));
+	}
 	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		// Text reads from its +X side, so it is turned to look back at the camera
@@ -226,16 +245,21 @@ void ADewGuard::Tick(float DeltaSeconds)
 	AKawaCharacter* Kawa = Cast<AKawaCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	if (!Kawa || Points.IsEmpty() || (Patrols && Patrols->Busy()))
 	{
+		// Its swing plays on while it is held, so a blow kept for later would land with no swing to see
+		LandIn = -1.f;
 		return;
 	}
 	const FVector Here = GetActorLocation();
+	const bool bSafe = Patrols && Patrols->Sheltered(Kawa->GetActorLocation());
+	// Pushed or fallen onto a refuge's ground itself, where it does not strike either
+	const bool bHallowed = bSafe || (Patrols && Patrols->Sheltered(Here));
 	Rest -= DeltaSeconds;
 	if (LandIn >= 0.f && (LandIn -= DeltaSeconds) < 0.f)
 	{
 		const FVector To = Kawa->GetActorLocation() - Here;
 		UCombat* Fight = GetWorld()->GetSubsystem<UCombat>();
-		if (Fight && To.Size2D() < Sentry::BlowReach && FMath::Abs(To.Z) < 150.0
-			&& FVector::DotProduct(GetActorForwardVector(), To.GetSafeNormal2D()) > FMath::Cos(FMath::DegreesToRadians(Sentry::BlowHalfArc)))
+		if (Fight && !bHallowed && To.Size2D() < Sentry::BlowReach && FMath::Abs(To.Z) < 150.0
+			&& FVector::DotProduct(GetActorForwardVector(), To.GetSafeNormal2D()) > FMath::Cos(FMath::DegreesToRadians(Sentry::BlowHalfArc)) && UCombat::Clear(*this, *Kawa))
 		{
 			Fight->Hurt(StrikeDamage, *this);
 		}
@@ -264,7 +288,7 @@ void ADewGuard::Tick(float DeltaSeconds)
 	{
 	case EDewMind::Patrol:
 	{
-		const bool bHeard = !bSeen && Kawa->GetVelocity().Size2D() > Sentry::RunHeard && FVector::Dist(Here, Kawa->GetActorLocation()) < HearRange;
+		const bool bHeard = !bSeen && !bSafe && Kawa->GetVelocity().Size2D() > Sentry::RunHeard && FVector::Dist(Here, Kawa->GetActorLocation()) < HearRange;
 		if (bSeen || bHeard)
 		{
 			LastSeen = Kawa->GetActorLocation();
@@ -307,7 +331,7 @@ void ADewGuard::Tick(float DeltaSeconds)
 	case EDewMind::Chase:
 	{
 		const FVector Gap = Kawa->GetActorLocation() - Here;
-		if (bSeen && Gap.Size2D() < StrikeReach && FMath::Abs(Gap.Z) < 150.0)
+		if (!bHallowed && bSeen && Gap.Size2D() < StrikeReach && FMath::Abs(Gap.Z) < 150.0)
 		{
 			Face(Kawa->GetActorLocation(), DeltaSeconds * 3.f);
 			if (Rest <= 0.f)
@@ -321,11 +345,16 @@ void ADewGuard::Tick(float DeltaSeconds)
 			break;
 		}
 		const double Strayed = FVector::Dist2D(Here, Points[FMath::Clamp(Next, 0, Points.Num() - 1)]);
-		if (Unseen > Sentry::GiveUp || Strayed > Sentry::Leash)
+		// It turns back at the threshold: it follows nobody into a place of worship and does not cross one
+		if (Unseen > Sentry::GiveUp || Strayed > Sentry::Leash || bHallowed)
 		{
 			Doubt = 0.f;
 			Become(EDewMind::Return);
 			UE_LOG(LogDewPatrol, Log, TEXT("%s gives up the chase"), *GetName());
+			if (bSafe)
+			{
+				Kawa->Soyle(FText::FromString(TEXT("Sığınak")), FText::FromString(TEXT("Dêw'ler ibadethaneye girmez. Burada güvendesin; çekiç de burada inmez.")), 5.f);
+			}
 			break;
 		}
 		Go(LastSeen, Sentry::ChaseSpeed, DeltaSeconds);
@@ -356,6 +385,17 @@ void ADewGuard::Tick(float DeltaSeconds)
 bool UDewPatrols::DoesSupportWorldType(const EWorldType::Type Type) const
 {
 	return Type == EWorldType::Game || Type == EWorldType::PIE;
+}
+
+bool UDewPatrols::Busy() const
+{
+	if (bCatching)
+	{
+		return true;
+	}
+	// A cutscene, the anvil or photo mode has the view: the player cannot steer, so being hunted meanwhile is unfair
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	return Player && Player->GetPawn() && Player->GetViewTarget() != Player->GetPawn();
 }
 
 int32 UDewPatrols::Guards() const
@@ -401,6 +441,65 @@ void UDewPatrols::StartOver()
 	Remember();
 }
 
+bool UDewPatrols::Sheltered(const FVector& At) const
+{
+	return Refuges.ContainsByPredicate([&At](const TPair<FVector2D, double>& One) { return FVector2D::Distance(FVector2D(At), One.Key) < One.Value; });
+}
+
+FVector UDewPatrols::Around(const FVector& From, const FVector& To) const
+{
+	const FVector2D Origin(From);
+	const FVector2D Goal(To);
+	for (const TPair<FVector2D, double>& One : Refuges)
+	{
+		const double Clear = One.Value + Sentry::Berth;
+		const FVector2D Closest = FMath::ClosestPointOnSegment2D(One.Key, Origin, Goal);
+		const double Pass = FVector2D::Distance(Closest, One.Key);
+		const double Off = FVector2D::Distance(Origin, One.Key);
+		// Someone standing right beside the edge has taken no refuge: the berth is for passing by, not for reaching him
+		const bool bBeside = FVector2D::Distance(Goal, One.Key) < Clear + Sentry::Berth;
+		if (Off >= One.Value && Pass >= One.Value && (Pass >= Clear || bBeside))
+		{
+			continue;
+		}
+		// From inside, which only a fall or a push does, straight out by the shortest way
+		FVector2D Side = ((Off < Clear ? Origin : Closest) - One.Key).GetSafeNormal();
+		if (Side.IsNearlyZero())
+		{
+			Side = (Goal - Origin).GetSafeNormal().GetRotated(90.f);
+		}
+		return FVector(One.Key + Side * (Clear + Sentry::Berth), From.Z);
+	}
+	return To;
+}
+
+void UDewPatrols::MarkRefuges(const FJsonObject& Duty)
+{
+	Refuges.Reset();
+	const TArray<TSharedPtr<FJsonValue>>* Named = nullptr;
+	const TArray<TSharedPtr<FJsonValue>>* Listed = nullptr;
+	const TSharedPtr<FJsonObject> Story = PlanData::Read(TEXT("hikaye.json"));
+	if (!Duty.TryGetArrayField(TEXT("siginaklar"), Named) || !Story || !Story->TryGetArrayField(TEXT("yerler"), Listed))
+	{
+		return;
+	}
+	for (const TSharedPtr<FJsonValue>& Name : *Named)
+	{
+		const TSharedPtr<FJsonValue>* Found = Listed->FindByPredicate([&Name](const TSharedPtr<FJsonValue>& One) { return One->AsObject()->GetStringField(TEXT("id")) == Name->AsString(); });
+		const TSharedPtr<FJsonObject>* Pos = nullptr;
+		double Radius = 0.0;
+		if (Found && (*Found)->AsObject()->TryGetObjectField(TEXT("pos"), Pos) && (*Found)->AsObject()->TryGetNumberField(TEXT("r"), Radius))
+		{
+			Refuges.Emplace(FVector2D((*Pos)->GetNumberField(TEXT("x")), (*Pos)->GetNumberField(TEXT("z"))) * 100.0, Radius * 100.0);
+		}
+		else
+		{
+			UE_LOG(LogDewPatrol, Warning, TEXT("Refuge '%s' (devriye.siginaklar) is no place with a pos and r in hikaye.json"), *Name->AsString());
+		}
+	}
+	UE_LOG(LogDewPatrol, Log, TEXT("%d places of worship are a refuge"), Refuges.Num());
+}
+
 void UDewPatrols::SetOut()
 {
 	UWorld& World = *GetWorld();
@@ -411,6 +510,7 @@ void UDewPatrols::SetOut()
 		UE_LOG(LogDewPatrol, Warning, TEXT("The plan sets no watch (devriye), so no dêw patrols"));
 		return;
 	}
+	MarkRefuges(**Duty);
 	const auto Ground = [&World](double X, double Z)
 	{
 		// Plan metres to world centimetres, dropped onto whatever ground is there

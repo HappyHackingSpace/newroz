@@ -188,13 +188,17 @@ void ACompanion::Tick(float DeltaSeconds)
 	const UDewPatrols* Patrols = GetWorld()->GetSubsystem<UDewPatrols>();
 	if (!Kawa || (Patrols && Patrols->Busy()))
 	{
+		// As with the dêws: a blow kept through the hold would land after her swing is long over
+		LandIn = -1.f;
 		return;
 	}
 	const FVector Here = GetActorLocation();
 	BlowIn -= DeltaSeconds;
 	MendIn -= DeltaSeconds;
-	if (LandIn >= 0.f && (LandIn -= DeltaSeconds) < 0.f && Foe.IsValid() && Foe->Alive()
-		&& FVector::Dist2D(Here, Foe->GetActorLocation()) < Friend::BlowReach + 60.f)
+	// No blow of hers lands on a refuge's ground either, whichever of the two stands on it
+	const auto Sheltered = [Patrols](const FVector& At) { return Patrols && Patrols->Sheltered(At); };
+	if (LandIn >= 0.f && (LandIn -= DeltaSeconds) < 0.f && Foe.IsValid() && Foe->Alive() && !Sheltered(Here) && !Sheltered(Foe->GetActorLocation())
+		&& FVector::Dist2D(Here, Foe->GetActorLocation()) < Friend::BlowReach + 60.f && FMath::Abs(Here.Z - Foe->GetActorLocation().Z) < 150.0 && UCombat::Clear(*this, *Foe))
 	{
 		Foe->Hurt(Damage(), *this, false);
 		++Struck;
@@ -229,7 +233,7 @@ void ACompanion::Tick(float DeltaSeconds)
 		else
 		{
 			SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.f, To.Rotation().Yaw, 0.f), DeltaSeconds, 400.f));
-			if (BlowIn <= 0.f)
+			if (BlowIn <= 0.f && !Sheltered(Here) && !Sheltered(Dew->GetActorLocation()))
 			{
 				const TCHAR* Clip = Anim(TEXT("Punch_Cross")) ? TEXT("Punch_Cross") : TEXT("Sword_Attack");
 				TekSeferlik(Clip, 1.f);
