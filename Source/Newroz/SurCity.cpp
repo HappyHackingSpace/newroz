@@ -631,7 +631,8 @@ void ASurCity::Rebuild()
 		S.Box(34, 10, 11, Mat::Basalt, 0, 0, 10);
 		S.Box(34.4, 0.5, 11.4, Mat::Limestone, 0, 10, 10);
 		S.Arches(34, 9, 0.8, 3, 6.4, 7, Mat::Ablak, 0, 0, 4.2);
-		S.Box(34, 5, 1.2, Mat::Basalt, 0, 0, -12);
+		// The court is walled on three sides and closed by the hall on the fourth, so its way in is a door in the back wall
+		S.Arches(34, 5, 1.2, 2.4, 3.6, 1, Mat::Basalt, 0, 0, -12);
 		S.Box(1.2, 5, 20, Mat::Basalt, -17, 0, -2);
 		S.Box(1.2, 5, 20, Mat::Basalt, 17, 0, -2);
 		SquareMinaret(S, -15, -9, 5.2, 34);
