@@ -1,5 +1,4 @@
 """CI kontrolleri: Unreal projesinin repoda bozulmadığından emin olur."""
-import glob
 import json
 import subprocess
 import sys
@@ -11,12 +10,32 @@ def git_dosyalari(*desenler):
 
 
 def json_kontrol():
-    dosyalar = glob.glob("*.uproject") + glob.glob("Plugins/*/*.uplugin")
+    # The game reads Veri/*.json while it runs and nothing compiles them, so a slip made by hand
+    # (a missing comma, a quest at a place that was renamed) would otherwise only show in the game
+    hatali = 0
+    okunan = {}
+    dosyalar = git_dosyalari("*.uproject", "*.uplugin", "*.json")
     for d in dosyalar:
-        with open(d, encoding="utf-8") as f:
-            json.load(f)
-    print("tamam:", dosyalar or "henüz .uproject yok")
-    return 0
+        try:
+            with open(d, encoding="utf-8") as f:
+                okunan[d] = json.load(f)
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            satir = getattr(e, "lineno", 1)
+            print(f"::error file={d},line={satir}::Not valid JSON: {e}")
+            hatali = 1
+    hikaye = okunan.get("Veri/hikaye.json")
+    if isinstance(hikaye, dict):
+        kimlikler = [y.get("id") for y in hikaye.get("yerler", [])]
+        for k in sorted({k for k in kimlikler if kimlikler.count(k) > 1}, key=str):
+            print(f"::error file=Veri/hikaye.json::Two places share the id {k!r}; each place needs its own.")
+            hatali = 1
+        for g in hikaye.get("gorevler", []):
+            if g.get("landmarkId") not in kimlikler:
+                print(f"::error file=Veri/hikaye.json::The quest {g.get('title')!r} is at {g.get('landmarkId')!r}, which is not a place in yerler.")
+                hatali = 1
+    if not hatali:
+        print("ok:", len(dosyalar), "JSON files")
+    return hatali
 
 
 def lfs_kontrol():
