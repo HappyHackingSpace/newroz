@@ -77,6 +77,14 @@
     "x": 167,
     "y": 0,
     "z": 17.5
+   },
+   "yapi": {
+    "gecit": 1,
+    "yukseklik": 13.5,
+    "kemerGenislik": 5.0,
+    "kemerYukseklik": 6.6,
+    "burcYaricap": 4.0,
+    "burcYukseklik": 14.0
    }
   },
   {
@@ -87,6 +95,14 @@
     "x": 0,
     "y": 0,
     "z": 165
+   },
+   "yapi": {
+    "gecit": 1,
+    "burcYaricap": 6.0,
+    "burcYukseklik": 17.5,
+    "burcCikinti": 2.0,
+    "pilastr": true,
+    "kabartma": true
    }
   },
   {
@@ -97,6 +113,14 @@
     "x": -204.5,
     "y": 0,
     "z": 24
+   },
+   "yapi": {
+    "gecit": 3,
+    "govdeGenislik": 19.0,
+    "burcYaricap": 6.0,
+    "burcYukseklik": 20.0,
+    "burcCikinti": 2.0,
+    "kabartma": true
    }
   },
   {
@@ -107,6 +131,15 @@
     "x": 0,
     "y": 0,
     "z": -145
+   },
+   "yapi": {
+    "gecit": 1,
+    "burcYaricap": 6.5,
+    "burcYukseklik": 18.0,
+    "burcCikinti": 2.0,
+    "pilastr": true,
+    "kabartma": true,
+    "kitabeliBurc": "dogu"
    }
   }
  ],

@@ -183,6 +183,22 @@ plan.set_editor_property("outer_wall", [unreal.Vector2D(x, z) for x, z in H["dis
 plan.set_editor_property("major_towers", H["buyukBurclar"])
 plan.set_editor_property("gate_edges", [k["edge"] for k in H["kapilar"]])
 plan.set_editor_property("gate_width", KAPI_G)
+# How each gate is built: the keys of "yapi" in Veri/harita.json and the FSurGate field each one fills
+KAPI_YAPISI = {"gecit": "passages", "govdeGenislik": "block_width", "yukseklik": "height", "kemerGenislik": "arch_width",
+               "kemerYukseklik": "arch_height", "burcYaricap": "bastion_radius", "burcYukseklik": "bastion_height",
+               "burcCikinti": "bastion_offset", "pilastr": "pilasters", "kabartma": "reliefs"}
+YONLER = {"dogu": (1, 0), "bati": (-1, 0), "kuzey": (0, -1), "guney": (0, 1)}
+gates = []
+for k in H["kapilar"]:
+    gate = unreal.SurGate()
+    yapi = k.get("yapi", {})
+    for anahtar, alan in KAPI_YAPISI.items():
+        if anahtar in yapi:
+            gate.set_editor_property(alan, yapi[anahtar])
+    if "kitabeliBurc" in yapi:
+        gate.set_editor_property("inscribed_bastion", unreal.Vector2D(*YONLER[yapi["kitabeliBurc"]]))
+    gates.append(gate)
+plan.set_editor_property("gates", gates)
 plan.set_editor_property("citadel_wall", [unreal.Vector2D(x, z) for x, z in H["ickaleSuru"]])
 plan.set_editor_property("citadel_gate", unreal.Vector2D(H["ickaleKapisi"]["x"], H["ickaleKapisi"]["z"]))
 plan.set_editor_property("citadel_area", [unreal.Vector2D(x, z) for x, z in H["ickaleAlani"]])
