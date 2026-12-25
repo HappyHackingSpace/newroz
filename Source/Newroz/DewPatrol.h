@@ -45,7 +45,7 @@ public:
 	void StandDown();
 
 	/** A blow of the hammer: it staggers back, knows where Kawa is, and falls when its health is gone. */
-	void Hurt(float Damage, const AActor& From, bool bHeavy);
+	virtual void Hurt(float Damage, const AActor& From, bool bHeavy);
 	bool Alive() const { return State != EDewMind::Down; }
 	float Health() const { return Life; }
 
@@ -54,7 +54,7 @@ public:
 	float Suspicion() const { return Doubt; }
 	bool Sees(const AKawaCharacter& Kawa) const;
 
-private:
+protected:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UTextRenderComponent> Mark;
 
@@ -64,6 +64,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<USoundBase> Alarm;
 
+	/** What it starts with; Dehak himself takes more to bring down (#167). */
+	float MaxLife = FullHealth;
 	float Life = FullHealth;
 	float Rest = 0.f;
 	float LandIn = -1.f;

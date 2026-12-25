@@ -222,8 +222,8 @@ void ADewGuard::ShowMark()
 		Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
 	}
 	// One stroke for each fifth of its health left, shown once it has been hit
-	Pips->SetVisibility(Life < FullHealth);
-	const int32 Strokes = FMath::CeilToInt32(Life / FullHealth * 5.f);
+	Pips->SetVisibility(Life < MaxLife);
+	const int32 Strokes = FMath::CeilToInt32(Life / MaxLife * 5.f);
 	if (ShownStrokes != Strokes)
 	{
 		ShownStrokes = Strokes;

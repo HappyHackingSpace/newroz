@@ -184,7 +184,9 @@ void UWeather::Fall()
 	{
 		return;
 	}
-	const int32 Wanted = FMath::RoundToInt32(Seeds.Num() * Rain);
+	// No rain in the temple room, which stands closed high above the city (#167)
+	const bool bIndoors = Player->PlayerCameraManager->GetCameraLocation().Z > 20000.0;
+	const int32 Wanted = bIndoors ? 0 : FMath::RoundToInt32(Seeds.Num() * Rain);
 	if (Wanted == 0 && Shown == 0)
 	{
 		return;

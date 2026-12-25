@@ -11,6 +11,7 @@
 #include "GorevYoneticisi.h"
 #include "KawaCharacter.h"
 #include "PadHints.h"
+#include "SonSavas.h"
 
 void ANewrozHUD::Yaz(const FString& Metin, float X, float Y, const FLinearColor& Renk, UFont* Yazi, float Olcek, bool bOrtala)
 {
@@ -180,6 +181,17 @@ void ANewrozHUD::GoreviCiz(float Olcek)
 		Ust1 = FString::Printf(TEXT("GÖREVLER %d/%d"), Gorevler->Sayi(), Gorevler->Sayi());
 		Baslik = TEXT("Bütün görevler bitti");
 		Aciklama = TEXT("Newroz pîroz be! Sur İçi'nde dolaşmaya devam edebilirsin.");
+		const USonSavas* Son = GetWorld()->GetSubsystem<USonSavas>();
+		if (const TOptional<FSonHedef> Hedef = Son ? Son->Hedef() : TOptional<FSonHedef>())
+		{
+			Baslik = Hedef->Baslik;
+			Aciklama = Hedef->Aciklama;
+			if (Hedef->bIsaret && GetOwningPawn())
+			{
+				Alt = FString::Printf(TEXT("Hedefe %.0f m"), FVector::Dist2D(GetOwningPawn()->GetActorLocation(), Hedef->Yer) / 100.0);
+				HedefIsareti(Hedef->Yer, Hedef->YerAdi, Olcek);
+			}
+		}
 	}
 
 	const TArray<FString> BaslikSatirlari = Sar(Baslik, Kucuk, BaslikOlcek, Genislik - 2.f * Ic);
