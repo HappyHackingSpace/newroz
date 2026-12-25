@@ -64,6 +64,10 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Sıfırla | `R` | |
 | Çık | `P` ya da `Esc` | B / ○ |
 
+### Weather
+
+The weather changes by itself: mostly clear, with rain, mist and dust in between. In the console (`~`), `newroz.Hava acik|yagmur|sis|toz` turns it by hand. How long a weather lasts and how slowly it turns are set in `Config/DefaultGame.ini` under `[/Script/Newroz.Weather]` (`ChangeMinutes`, `TurnSeconds`; `ChangeMinutes=0` keeps it as it is).
+
 ## Başlarken
 
 1. **Unreal Engine'i kur:** [Epic Games Launcher](https://store.epicgames.com/download) → Unreal Engine → Kitaplık → Motor Sürümleri → **+**. `Newroz.uproject` içindeki sürümü seç.

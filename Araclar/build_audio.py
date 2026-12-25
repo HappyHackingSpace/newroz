@@ -25,7 +25,7 @@ VARIATIONS = 4
 WIND_SECONDS = 8.0
 # A loop's end is blended into its start over this long, so the seam cannot be heard
 LOOP_BLEND = 1.0
-LOOPS = ("S_Wind", "S_Fire", "S_Crowd", "S_Water")
+LOOPS = ("S_Wind", "S_Fire", "S_Crowd", "S_Water", "S_Rain")
 
 
 def biquad(kind, freq, q, gain_db=0.0):
@@ -164,6 +164,23 @@ def water(rng):
     return normalised(looped(flow), 0.5)
 
 
+def rain():
+    """Steady rain on stone: a broad hiss, with the patter of single drops close by on top of it."""
+    rng = random.Random(38)
+    seconds = 6.0
+    count = int((seconds + LOOP_BLEND) * RATE)
+    hiss = filtered(filtered([rng.uniform(-1, 1) for _ in range(count)], "highpass", 1400, 0.7), "lowpass", 7000, 0.7)
+    patter = [0.0] * count
+    for _ in range(int(seconds * 55)):
+        at = rng.randrange(count - 400)
+        loud = rng.uniform(0.3, 1.0)
+        for k in range(int(rng.uniform(60, 220))):
+            patter[at + k] += rng.uniform(-1, 1) * loud * math.exp(-k / 35)
+    patter = filtered(patter, "bandpass", 3200, 0.8)
+    mix = [h * 0.55 * swell(i, seconds, ((3, 0.12, 0.0), (7, 0.08, 1.1))) + d * 0.9 for i, (h, d) in enumerate(zip(hiss, patter))]
+    return normalised(looped(mix), 0.5)
+
+
 def hammer():
     """One blow on the anvil: three partials that fall in pitch as the ring dies."""
     waves = {"triangle": lambda p: 2 / math.pi * math.asin(math.sin(p)), "square": lambda p: 1.0 if math.sin(p) >= 0 else -1.0, "sine": math.sin}
@@ -218,6 +235,7 @@ def synthesise(folder):
     sounds["S_Crowd"] = crowd(rng)
     sounds["S_Water"] = water(rng)
     sounds["S_Hammer"] = hammer()
+    sounds["S_Rain"] = rain()
     sounds["S_Dum"] = drum(True)
     sounds["S_Tek"] = drum(False)
     paths = {}
