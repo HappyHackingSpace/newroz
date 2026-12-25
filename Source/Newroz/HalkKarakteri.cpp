@@ -1,22 +1,52 @@
 #include "HalkKarakteri.h"
 #include "Errands.h"
+#include "PlanData.h"
 
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "KawaCharacter.h"
 #include "KurmanciAdlar.h"
 
-namespace
+// Named, not anonymous: file-local names of different files must not meet when the module is compiled as one unit
+namespace TownTalk
 {
-	/** Halkın Kawa'ya söyledikleri: Kurmancî ve Türkçesi. Kurmancî metinler gözden geçirilmeli (#96). */
-	const TCHAR* Sozler[] = {
-		TEXT("Roj baş, hosta Kawa! (Günaydın, Kawa usta!)"),
-		TEXT("Newroz nêzîk e. (Newroz yaklaşıyor.)"),
-		TEXT("Tu çawa yî? (Nasılsın?)"),
-		TEXT("Bi xêr hatî Amedê! (Amed'e hoş geldin!)"),
-		TEXT("Dehak dîsa ciwanan dixwaze... (Dehak yine gençleri istiyor...)"),
-		TEXT("Agirê Newrozê dê dîsa vêkeve. (Newroz ateşi yine yanacak.)"),
-	};
+	// Kawa is talking to someone while he stands this near (cm); past it the line closes
+	constexpr double Earshot = 350.0;
+	constexpr float LineSeconds = 6.f;
+
+	/** The conversations of Veri/diyaloglar.json, read once. */
+	const TArray<TArray<FString>>& All()
+	{
+		static TArray<TArray<FString>> Talks;
+		static bool bRead = false;
+		if (!bRead)
+		{
+			bRead = true;
+			const TSharedPtr<FJsonObject> Data = PlanData::Read(TEXT("diyaloglar.json"));
+			const TArray<TSharedPtr<FJsonValue>>* Listed = nullptr;
+			if (Data && Data->TryGetArrayField(TEXT("halk"), Listed))
+			{
+				for (const TSharedPtr<FJsonValue>& One : *Listed)
+				{
+					TArray<FString> Lines;
+					for (const TSharedPtr<FJsonValue>& Line : One->AsArray())
+					{
+						Lines.Add(Line->AsString());
+					}
+					// An empty list has no first line to say
+					if (!Lines.IsEmpty())
+					{
+						Talks.Add(MoveTemp(Lines));
+					}
+				}
+			}
+			if (Talks.IsEmpty())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("Veri/diyaloglar.json has no conversations (halk): the townspeople have nothing to say"));
+			}
+		}
+		return Talks;
+	}
 }
 
 AHalkKarakteri::AHalkKarakteri()
@@ -95,6 +125,16 @@ void AHalkKarakteri::Tick(float DeltaSeconds)
 			const FRotator Hedef = (Kisi->GetActorLocation() - GetActorLocation()).GetSafeNormal2D().Rotation();
 			SetActorRotation(FMath::RInterpTo(GetActorRotation(), Hedef, DeltaSeconds, 6.f));
 		}
+		if (AKawaCharacter* Kawa = Cast<AKawaCharacter>(Muhatap.Get());
+			Kawa && FVector::Dist2D(Kawa->GetActorLocation(), GetActorLocation()) > TownTalk::Earshot)
+		{
+			// He has walked off: the line does not follow him down the street
+			if (Kawa->KonusmaVar() && Kawa->GetKonusan().ToString() == Ad)
+			{
+				Kawa->Soyle(FText::GetEmpty(), FText::GetEmpty(), 0.f);
+			}
+			DurumSure = 0.f;
+		}
 		if (DurumSure <= 0.f) DurumaGec(bSohbetci ? EDurum::Sohbet : EDurum::Dur, bSohbetci ? 1e9f : 2.f);
 		break;
 	case EDurum::AteseKos:
@@ -150,21 +190,45 @@ void AHalkKarakteri::HalayaKatil(bool bKatil, AActor* MerkezKisi)
 	}
 }
 
+bool AHalkKarakteri::MoreToSay() const
+{
+	return Durum == EDurum::Konus && TownTalk::All().IsValidIndex(Talk) && TalkLine + 1 < TownTalk::All()[Talk].Num();
+}
+
 FText AHalkKarakteri::EtkilesimYazisi() const
 {
-	return FText::FromString(FString::Printf(TEXT("%s ile konuş"), *Ad));
+	return FText::FromString(MoreToSay() ? FString(TEXT("Devam et")) : FString::Printf(TEXT("%s ile konuş"), *Ad));
 }
 
 void AHalkKarakteri::Etkiles(AKawaCharacter* Kawa)
 {
 	GetCharacterMovement()->StopMovementImmediately();
+	// Read before the state changes: E in the middle of a conversation goes on to its next line
+	const bool bNext = MoreToSay();
 	Muhatap = Kawa;
-	DurumaGec(EDurum::Konus, 4.f);
+	DurumaGec(EDurum::Konus, TownTalk::LineSeconds);
 	// Someone with an errand for Kawa (#108) talks about that instead of a greeting
 	UErrands* Errands = GetWorld()->GetSubsystem<UErrands>();
-	if (Kawa && !(Errands && Errands->Talk(*this, *Kawa)))
+	const TArray<TArray<FString>>& Talks = TownTalk::All();
+	if (!Kawa || (Errands && Errands->Talk(*this, *Kawa)) || Talks.IsEmpty())
 	{
-		const int32 Sira = FMath::RandRange(0, UE_ARRAY_COUNT(Sozler) - 1);
-		Kawa->Soyle(FText::FromString(Ad), FText::FromString(Sozler[Sira]), 4.f);
+		// Whatever they were in the middle of saying is dropped
+		TalkLine = MAX_int32 - 1;
+		return;
 	}
+	if (bNext)
+	{
+		++TalkLine;
+	}
+	else
+	{
+		// A different conversation from the one this person had last, when there is more than one
+		const int32 Was = Talk;
+		do
+		{
+			Talk = FMath::RandRange(0, Talks.Num() - 1);
+		} while (Talk == Was && Talks.Num() > 1);
+		TalkLine = 0;
+	}
+	Kawa->Soyle(FText::FromString(Ad), FText::FromString(Talks[Talk][TalkLine]), TownTalk::LineSeconds);
 }
