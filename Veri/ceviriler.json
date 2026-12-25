@@ -2,6 +2,97 @@
  "aciklama": "Oyundaki metinlerin çevirileri. alan ve anahtar koddaki NSLOCTEXT ile aynıdır; tr koddaki Türkçe metindir, elle değiştirilmez. ku (Kurmancî) ve en (İngilizce) satırlarını doldur; boş kalan satır oyunda Türkçe görünür. {0} gibi yer tutucuları aynen bırak. Kurmancî satırı, dili bilen biri yazmalı ya da okumalı (docs/SOZLUK.md). Yeni metinler için: python3 Araclar/check_translations.py --write",
  "metinler": [
   {
+   "alan": "Acilis",
+   "anahtar": "Dicle",
+   "tr": "Dicle",
+   "ku": "",
+   "en": "Tigris"
+  },
+  {
+   "alan": "Acilis",
+   "anahtar": "Firat",
+   "tr": "Fırat",
+   "ku": "",
+   "en": "Euphrates"
+  },
+  {
+   "alan": "Acilis",
+   "anahtar": "Mezopotamya",
+   "tr": "M E Z O P O T A M Y A",
+   "ku": "",
+   "en": "M E S O P O T A M I A"
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "Baslik",
+   "tr": "Kurmancî Ad Önerici",
+   "ku": "",
+   "en": "Kurmancî Name Suggester"
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "Bos",
+   "tr": "Bir ad yazın ya da \"Rastgele Ad\" düğmesine basın.",
+   "ku": "",
+   "en": "Type a name or press \"Random Name\"."
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "Erkek",
+   "tr": "Erkek",
+   "ku": "",
+   "en": "Male"
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "Ipucu",
+   "tr": "İsim yaz ya da rastgele seç…",
+   "ku": "",
+   "en": "Type a name or pick one at random…"
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "Kadin",
+   "tr": "Kadın",
+   "ku": "",
+   "en": "Female"
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "Onayla",
+   "tr": "Onayla",
+   "ku": "",
+   "en": "Confirm"
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "OzelAd",
+   "tr": "Özel ad — listede anlamı bulunamadı.",
+   "ku": "",
+   "en": "Custom name: no meaning found in the list."
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "Rastgele",
+   "tr": "Rastgele Ad",
+   "ku": "",
+   "en": "Random Name"
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "Sayac",
+   "tr": "{0} Kurmancî ad",
+   "ku": "",
+   "en": "{0} Kurmancî names"
+  },
+  {
+   "alan": "AdOnerici",
+   "anahtar": "Tumu",
+   "tr": "Tümü",
+   "ku": "",
+   "en": "All"
+  },
+  {
    "alan": "Gorev",
    "anahtar": "Bitti",
    "tr": "Görev tamamlandı · {0}/{1}",
