@@ -144,6 +144,11 @@ void FSurPlace::Ball(double W, double H, double D, FName Material, double LX, do
 	Part(SurPart::Sphere, Material, FVector(W, D, H), LX, LY, LZ, 0, 0);
 }
 
+void FSurPlace::Crown(double W, double H, double D, FName Material, double LX, double LY, double LZ, double Ry) const
+{
+	Part(SurPart::Crown, Material, FVector(W, D, H), LX, LY, LZ, Ry, 0);
+}
+
 void FSurPlace::Arches(double Width, double Height, double Depth, double ArchW, double ArchH, int32 Count, FName Material,
 	double LX, double LY, double LZ, double Ry) const
 {

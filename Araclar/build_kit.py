@@ -67,6 +67,9 @@ FLATS = {
     "Awning3": ((0.1, 0.2, 0.4), 0.9, 0.0, 0.0),
 }
 
+# Leaf greens, light and dark; each tree lands somewhere between them
+LEAF = ((0.075, 0.125, 0.025), (0.018, 0.048, 0.012))
+
 # Blend weights from the surface normal, sharpened so the three projections don't smear into each other
 WEIGHTS = "float3 w = pow(abs(N), 4); w /= dot(w, 1); float3 p = WP * Scale;"
 
@@ -523,6 +526,31 @@ def flat(master, name, color, roughness, metallic, glow):
     return mi
 
 
+def leaf_material():
+    """Foliage whose green differs from instance to instance, so a row of trees is not one flat colour."""
+    mat = load_or_create(MATERIALS, "M_Leaf", unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(mat)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    light = expr(mat, unreal.MaterialExpressionVectorParameter, -700, 0, parameter_name="Light",
+                 default_value=unreal.LinearColor(*LEAF[0], 1))
+    dark = expr(mat, unreal.MaterialExpressionVectorParameter, -700, 200, parameter_name="Dark",
+                default_value=unreal.LinearColor(*LEAF[1], 1))
+    pick = expr(mat, unreal.MaterialExpressionPerInstanceRandom, -700, 400)
+    color = expr(mat, unreal.MaterialExpressionLinearInterpolate, -400, 100)
+    link(light, color, "A")
+    link(dark, color, "B")
+    link(pick, color, "Alpha")
+    mel.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    roughness = expr(mat, unreal.MaterialExpressionConstant, -400, 400, r=0.85)
+    mel.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    mi = load_or_create(MATERIALS, "MI_Leaf", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, mat)
+    eal.save_loaded_asset(mi)
+    return mi
+
+
 # --- Kit meshes -------------------------------------------------------------
 def sub(a, b):
     return tuple(x - y for x, y in zip(a, b))
@@ -648,6 +676,56 @@ def dome(rings=6, segments=20):
     return mesh
 
 
+def value_noise(x, y):
+    def corner(cx, cy):
+        s = math.sin(cx * 127.1 + cy * 311.7) * 43758.5453
+        return s - math.floor(s)
+    cx, cy = math.floor(x), math.floor(y)
+    fx, fy = x - cx, y - cy
+    ux, uy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    low = corner(cx, cy) + (corner(cx + 1, cy) - corner(cx, cy)) * ux
+    high = corner(cx, cy + 1) + (corner(cx + 1, cy + 1) - corner(cx, cy + 1)) * ux
+    return low + (high - low) * uy
+
+
+def crown(detail=2):
+    """Tree crown about 1 m across, centred on the origin: a ball pushed in and out by noise, as the web version shaped it."""
+    t = (1 + math.sqrt(5)) / 2
+    points = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t),
+              (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    faces = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+             (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+
+    def unit(p):
+        length = math.sqrt(dot(p, p))
+        return tuple(c / length for c in p)
+
+    points = [unit(p) for p in points]
+    for _ in range(detail):
+        halfway = {}
+
+        def middle(a, b):
+            key = (min(a, b), max(a, b))
+            if key not in halfway:
+                points.append(unit(tuple((points[a][i] + points[b][i]) / 2 for i in range(3))))
+                halfway[key] = len(points) - 1
+            return halfway[key]
+
+        split = []
+        for a, b, c in faces:
+            ab, bc, ca = middle(a, b), middle(b, c), middle(c, a)
+            split += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        faces = split
+    mesh = Mesh()
+    for x, y, z in points:
+        # Two octaves over the ball, between 0.8 and 1.25 of its radius
+        bump = 0.8 + (value_noise(x * 2 + 5, y * 2 + z * 2) * 0.65 + value_noise(x * 4 + 10, y * 4 + z * 4) * 0.35) * 0.45
+        mesh.vertex((50 * x * bump, 50 * y * bump, 50 * z * bump))
+    for a, b, c in faces:
+        mesh.triangle(a, b, c, tuple(sum(mesh.points[i][axis] for i in (a, b, c)) for axis in range(3)))
+    return mesh
+
+
 def static_mesh(name, mesh, material):
     asset = load_or_create(MESHES, name, unreal.StaticMesh)
     asset.set_editor_property("static_materials", [unreal.StaticMaterial(material_interface=material, material_slot_name="Surface")])
@@ -689,6 +767,7 @@ def main():
     static_mesh("SM_Pyramid", pyramid(), surfaces["DarkBasalt"])
     static_mesh("SM_Gable", gable(), surfaces["DarkBasalt"])
     static_mesh("SM_Dome", dome(), surfaces["Basalt"])
+    static_mesh("SM_Crown", crown(), leaf_material())
     unreal.log("Newroz: building kit is ready.")
 
 

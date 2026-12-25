@@ -8,7 +8,7 @@ namespace
 		const FName Plaster("Plaster"), Roof("Roof"), Wood("Wood"), LightWood("LightWood");
 		const FName Gold("Gold"), Copper("Copper"), Iron("Iron"), Lead("Lead"), Tile("Tile");
 		const FName Ember("Ember"), Kilim("Kilim"), Lamp("Lamp"), Window("Window");
-		const FName Water("Water"), Street("Street");
+		const FName Water("Water"), Street("Street"), Leaf("Leaf");
 		const FName Awnings[] = {"Awning0", "Awning1", "Awning2", "Awning3"};
 	}
 
@@ -707,7 +707,10 @@ void ASurCity::Rebuild()
 
 	// Details draw from their own sequence, so adding one never moves a house
 	FRandom Detail(1071);
+	// Trees draw from a stream of their own for the same reason
+	FRandom Leafy(2203);
 	int32 Kabaltis = 0;
+	int32 Trees = 0;
 
 	auto House = [&](const FVector2D& At, double W, double D, double Rot)
 	{
@@ -774,12 +777,18 @@ void ASurCity::Rebuild()
 				HP.Box(W * 0.42, 2, 1.1, Mat::LightWood, Side * W * 0.12, H * 0.48, D / 2 + 0.55);
 			}
 		}
-		// The web version places a courtyard tree with these draws; trees come later with real
-		// foliage, and the draws keep the sequence in step
+		// A mulberry in the courtyard
 		if (Rand() < 0.7)
 		{
-			Rand();
-			Rand();
+			// In the middle of the court and no wider than it: most crowns sit below the roofs around them,
+			// and one grown past the court would stand inside the back wing
+			const double Court = D - 5.3;
+			const double TX = -Side * 1.8 + (Rand() - 0.5);
+			const double TZ = 1.95 + (Rand() - 0.5) * 0.6;
+			const double Grown = FMath::Min(0.9 + Leafy() * 0.8, (Court + 0.6) / 4.4);
+			HP.Cyl(0.16 * Grown, 2.6 * Grown, Mat::Wood, TX, 0, TZ);
+			HP.Crown(4.4 * Grown, 3.4 * Grown, 4.4 * Grown, Mat::Leaf, TX, 4.0 * Grown, TZ, Leafy() * UE_TWO_PI);
+			++Trees;
 		}
 	};
 
@@ -963,7 +972,7 @@ void ASurCity::Rebuild()
 		const FVector2D Facing = F.Value - F.Key;
 		Fountain(Place(F.Key, FMath::Atan2(Facing.X, Facing.Y)));
 	}
-	UE_LOG(LogTemp, Display, TEXT("%s: %d kabalti, %d fountains"), *GetName(), Kabaltis, Fountains.Num());
+	UE_LOG(LogTemp, Display, TEXT("%s: %d kabalti, %d fountains, %d trees"), *GetName(), Kabaltis, Fountains.Num(), Trees);
 
 	// ================= STREET LAMPS =================
 	TArray<FVector2D> Lamps;
