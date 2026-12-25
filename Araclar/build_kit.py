@@ -52,7 +52,6 @@ FLATS = {
     "Roof": ((0.19, 0.155, 0.115), 0.95, 0.0, 0.0),
     "LightWood": ((0.45, 0.3, 0.17), 0.7, 0.0, 0.0),
     "Tile": ((0.45, 0.16, 0.09), 0.8, 0.0, 0.0),
-    "Kilim": ((0.45, 0.07, 0.06), 0.9, 0.0, 0.0),
     "Water": ((0.03, 0.12, 0.16), 0.08, 0.0, 0.0),
     "Gold": ((1.0, 0.71, 0.29), 0.3, 1.0, 0.0),
     "Copper": ((0.95, 0.5, 0.34), 0.35, 1.0, 0.0),
@@ -526,6 +525,44 @@ def flat(master, name, color, roughness, metallic, glow):
     return mi
 
 
+# A woven floor: bands of diamonds, zigzags and plain stripes in madder red, indigo, cream and ochre.
+# Drawn from the cube's own texture coordinates, so the bands follow the carpet however its house is turned.
+KILIM = """
+float v = UV.y * 14.0;
+float row = fmod(floor(v), 4.0);
+float f = frac(v);
+float3 red = float3(0.42, 0.065, 0.055), ink = float3(0.03, 0.05, 0.14), cream = float3(0.62, 0.5, 0.34), ochre = float3(0.5, 0.27, 0.06);
+float edge = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
+if (edge < 0.03) return ink;
+if (row < 0.5) { float d = abs(frac(UV.x * 9.0 + 0.5) - 0.5) * 2.0 + abs(f - 0.5) * 2.0; return d < 0.55 ? cream : (d < 0.8 ? ink : red); }
+if (row < 1.5) return (f < 0.14 || f > 0.86) ? ink : red;
+if (row < 2.5) { float z = abs(frac(UV.x * 12.0) - 0.5) * 2.0; return abs(f - z) < 0.2 ? ochre : ink; }
+return (f < 0.14 || f > 0.86) ? cream : red;
+"""
+
+
+def kilim_material():
+    mat = load_or_create(MATERIALS, "M_Kilim", unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(mat)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    uv = expr(mat, unreal.MaterialExpressionTextureCoordinate, -700, 0)
+    weave = custom(mat, -450, 0, KILIM, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ["UV"])
+    link(uv, weave, "UV")
+    mel.connect_material_property(weave, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = expr(mat, unreal.MaterialExpressionConstant, -450, 200, r=0.95)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    # The instance keeps its name and place, so the map's references to it stay valid
+    mi = load_or_create(MATERIALS, "MI_Kilim", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, mat)
+    mel.clear_all_material_instance_parameters(mi)
+    mel.update_material_instance(mi)
+    # Asked for outright: changing the parent alone does not mark the instance as changed
+    eal.save_loaded_asset(mi, False)
+    return mi
+
+
 def leaf_material():
     """Foliage whose green differs from instance to instance, so a row of trees is not one flat colour."""
     mat = load_or_create(MATERIALS, "M_Leaf", unreal.Material, unreal.MaterialFactoryNew())
@@ -762,6 +799,7 @@ def main():
     flat_master = flat_material()
     for name, spec in FLATS.items():
         flat(flat_master, name, *spec)
+    kilim_material()
     terrain_material()
     static_mesh("SM_ArchHead", arch_head(), surfaces["Basalt"])
     static_mesh("SM_Pyramid", pyramid(), surfaces["DarkBasalt"])
