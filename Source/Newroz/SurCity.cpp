@@ -863,7 +863,6 @@ void ASurCity::Rebuild()
 		Rand();
 		// Back wing (two storeys), side wing, street wall
 		HP.Box(W, H, 4.4, Body, 0, 0, -D / 2 + 2.2);
-		HP.Box(W + 0.2, 0.35, 4.6, Mat::Roof, 0, H, -D / 2 + 2.2);
 		const int32 Side = Rand() < 0.5 ? -1 : 1;
 		const double H2 = H * (0.6 + Rand() * 0.3);
 		HP.Box(3.6, H2, D - 5.2, Body, Side * (W / 2 - 1.8), 0, 0.4);
@@ -876,8 +875,9 @@ void ASurCity::Rebuild()
 		const bool bStair = H2 + 0.35 <= D - 5.5 && Luck[1] < (bOpen ? 0.8 : 0.25);
 		if (bStair)
 		{
-			// The roof it leads to has to carry whoever climbs it
+			// The roof it leads to has to carry whoever climbs it, and so has the higher one a jump away
 			HP.Deck(3.8, 0.35, D - 5, Mat::Roof, Side * (W / 2 - 1.8), H2, 0.4);
+			HP.Deck(W + 0.2, 0.35, 4.6, Mat::Roof, 0, H, -D / 2 + 2.2);
 			// Along the court face of the side wing, rising towards the back. Every step stands on the ground, so each can be walked up.
 			for (int32 I = 0; I * Rise < H2 + 0.35; ++I)
 			{
@@ -888,6 +888,7 @@ void ASurCity::Rebuild()
 		else
 		{
 			HP.Box(3.8, 0.35, D - 5, Mat::Roof, Side * (W / 2 - 1.8), H2, 0.4);
+			HP.Box(W + 0.2, 0.35, 4.6, Mat::Roof, 0, H, -D / 2 + 2.2);
 		}
 		const bool bStreetTall = Rand() < 0.35;
 		const double StreetH = bStreetTall ? H * 0.9 : 3.6;
