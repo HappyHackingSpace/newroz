@@ -37,10 +37,10 @@ namespace
 	const FLinearColor RenkOnaylaDugme()    { return Hex(229, 169, 76, 1.0f); }  // .btn.primary (#f2c46d/#d88f2b)
 	const FLinearColor RenkKoyuYazi()       { return Hex(25, 18, 8, 1.0f); }     // #191208
 
-	UTextBlock* MetinOlustur(UWidgetTree* Agac, const FString& Metin, int32 Boyut, const FLinearColor& Renk, bool bKalin = false)
+	UTextBlock* MetinOlustur(UWidgetTree* Agac, const FText& Metin, int32 Boyut, const FLinearColor& Renk, bool bKalin = false)
 	{
 		UTextBlock* TB = Agac->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
-		TB->SetText(FText::FromString(Metin));
+		TB->SetText(Metin);
 		FSlateFontInfo Yazi = TB->GetFont();
 		Yazi.Size = Boyut;
 		if (bKalin) Yazi.TypefaceFontName = FName(TEXT("Bold"));
@@ -50,7 +50,7 @@ namespace
 		return TB;
 	}
 
-	UButton* DugmeOlustur(UWidgetTree* Agac, const FString& Etiket, int32 Boyut, const FLinearColor& ArkaPlan, const FLinearColor& YaziRengi, bool bKalin = true)
+	UButton* DugmeOlustur(UWidgetTree* Agac, const FText& Etiket, int32 Boyut, const FLinearColor& ArkaPlan, const FLinearColor& YaziRengi, bool bKalin = true)
 	{
 		UButton* Dugme = Agac->ConstructWidget<UButton>(UButton::StaticClass());
 		Dugme->SetBackgroundColor(ArkaPlan);
@@ -104,9 +104,9 @@ void UAdOnericiWidget::ArayuzuKur()
 
 	// 1. Satır: Cinsiyet filtre çipleri (.name-filters)
 	UHorizontalBox* FiltreSatiri = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
-	TumuDugmesi = DugmeOlustur(WidgetTree, TEXT("Tümü"), 12, RenkChipAktif(), RenkAltinAcik());
-	KadinDugmesi = DugmeOlustur(WidgetTree, TEXT("Kadın"), 12, RenkChipNormal(), RenkSoluk());
-	ErkekDugmesi = DugmeOlustur(WidgetTree, TEXT("Erkek"), 12, RenkChipNormal(), RenkSoluk());
+	TumuDugmesi = DugmeOlustur(WidgetTree, NSLOCTEXT("AdOnerici", "Tumu", "Tümü"), 12, RenkChipAktif(), RenkAltinAcik());
+	KadinDugmesi = DugmeOlustur(WidgetTree, NSLOCTEXT("AdOnerici", "Kadin", "Kadın"), 12, RenkChipNormal(), RenkSoluk());
+	ErkekDugmesi = DugmeOlustur(WidgetTree, NSLOCTEXT("AdOnerici", "Erkek", "Erkek"), 12, RenkChipNormal(), RenkSoluk());
 
 	TumuDugmesi->OnClicked.AddDynamic(this, &UAdOnericiWidget::TumuSecildi);
 	KadinDugmesi->OnClicked.AddDynamic(this, &UAdOnericiWidget::KadinSecildi);
@@ -132,7 +132,7 @@ void UAdOnericiWidget::ArayuzuKur()
 	UHorizontalBox* GirisSatiri = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 
 	AdKutusu = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass());
-	AdKutusu->SetHintText(FText::FromString(TEXT("İsim yaz ya da rastgele seç…")));
+	AdKutusu->SetHintText(NSLOCTEXT("AdOnerici", "Ipucu", "İsim yaz ya da rastgele seç…"));
 	{
 		FEditableTextBoxStyle Stil = AdKutusu->WidgetStyle;
 		FSlateBrush KoyuKutu;
@@ -160,7 +160,7 @@ void UAdOnericiWidget::ArayuzuKur()
 		S->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
 	}
 
-	UButton* RastgeleDugme = DugmeOlustur(WidgetTree, TEXT("Rastgele Ad"), 13, RenkChipNormal(), RenkAltinAcik());
+	UButton* RastgeleDugme = DugmeOlustur(WidgetTree, NSLOCTEXT("AdOnerici", "Rastgele", "Rastgele Ad"), 13, RenkChipNormal(), RenkAltinAcik());
 	RastgeleDugme->OnClicked.AddDynamic(this, &UAdOnericiWidget::RastgeleTiklandi);
 	GirisSatiri->AddChildToHorizontalBox(RastgeleDugme);
 
@@ -185,8 +185,8 @@ void UAdOnericiWidget::ArayuzuKur()
 	NotSatiri->AddChildToHorizontalBox(AltinSeritKutusu);
 
 	UVerticalBox* NotIcerik = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
-	NotBaslikMetni = MetinOlustur(WidgetTree, TEXT(""), 13, RenkAltinAcik(), true);
-	NotAnlamMetni = MetinOlustur(WidgetTree, TEXT(""), 12, RenkNotMetin(), false);
+	NotBaslikMetni = MetinOlustur(WidgetTree, FText::GetEmpty(), 13, RenkAltinAcik(), true);
+	NotAnlamMetni = MetinOlustur(WidgetTree, FText::GetEmpty(), 12, RenkNotMetin(), false);
 
 	if (UVerticalBoxSlot* S = NotIcerik->AddChildToVerticalBox(NotBaslikMetni))
 	{
@@ -209,14 +209,14 @@ void UAdOnericiWidget::ArayuzuKur()
 	UHorizontalBox* AltSatir = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 
 	const int32 ToplamAd = UKurmanciAdKutuphanesi::TumAdlar().Num();
-	UTextBlock* SayacMetni = MetinOlustur(WidgetTree, FString::Printf(TEXT("%d Kurmancî ad"), ToplamAd), 11, RenkSoluk(), false);
+	UTextBlock* SayacMetni = MetinOlustur(WidgetTree, FText::Format(NSLOCTEXT("AdOnerici", "Sayac", "{0} Kurmancî ad"), ToplamAd), 11, RenkSoluk(), false);
 	if (UHorizontalBoxSlot* S = AltSatir->AddChildToHorizontalBox(SayacMetni))
 	{
 		S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		S->SetVerticalAlignment(VAlign_Center);
 	}
 
-	UButton* OnaylaDugme = DugmeOlustur(WidgetTree, TEXT("Onayla"), 13, RenkOnaylaDugme(), RenkKoyuYazi(), true);
+	UButton* OnaylaDugme = DugmeOlustur(WidgetTree, NSLOCTEXT("AdOnerici", "Onayla", "Onayla"), 13, RenkOnaylaDugme(), RenkKoyuYazi(), true);
 	OnaylaDugme->OnClicked.AddDynamic(this, &UAdOnericiWidget::OnaylaTiklandi);
 	AltSatir->AddChildToHorizontalBox(OnaylaDugme);
 
@@ -286,21 +286,21 @@ void UAdOnericiWidget::NotuGuncelle()
 	const FString Girilen = GetSeciliAd();
 	if (Girilen.IsEmpty())
 	{
-		NotBaslikMetni->SetText(FText::FromString(TEXT("Kurmancî Ad Önerici")));
-		NotAnlamMetni->SetText(FText::FromString(TEXT("Bir ad yazın ya da \"Rastgele Ad\" düğmesine basın.")));
+		NotBaslikMetni->SetText(NSLOCTEXT("AdOnerici", "Baslik", "Kurmancî Ad Önerici"));
+		NotAnlamMetni->SetText(NSLOCTEXT("AdOnerici", "Bos", "Bir ad yazın ya da \"Rastgele Ad\" düğmesine basın."));
 		return;
 	}
 
 	if (bKayitBulundu)
 	{
-		const FString Cinsiyet = (MevcutKayit.Cinsiyet == TEXT("kadin")) ? TEXT("Kadın") : TEXT("Erkek");
-		NotBaslikMetni->SetText(FText::FromString(FString::Printf(TEXT("%s (%s)"), *MevcutKayit.Ad, *Cinsiyet)));
+		const FText Cinsiyet = MevcutKayit.Cinsiyet == TEXT("kadin") ? NSLOCTEXT("AdOnerici", "Kadin", "Kadın") : NSLOCTEXT("AdOnerici", "Erkek", "Erkek");
+		NotBaslikMetni->SetText(FText::Format(INVTEXT("{0} ({1})"), FText::FromString(MevcutKayit.Ad), Cinsiyet));
 		NotAnlamMetni->SetText(FText::FromString(MevcutKayit.Anlam));
 	}
 	else
 	{
 		NotBaslikMetni->SetText(FText::FromString(Girilen));
-		NotAnlamMetni->SetText(FText::FromString(TEXT("Özel ad — listede anlamı bulunamadı.")));
+		NotAnlamMetni->SetText(NSLOCTEXT("AdOnerici", "OzelAd", "Özel ad — listede anlamı bulunamadı."));
 	}
 }
 

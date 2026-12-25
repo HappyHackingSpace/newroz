@@ -58,6 +58,10 @@ private:
 	float SapmaSure = 0.f;
 	float SapmaAcisi = 0.f;
 	TWeakObjectPtr<AActor> Muhatap;
+	/** Which conversation of Veri/diyaloglar.json this person is in with Kawa, and the line they are on. */
+	int32 Talk = INDEX_NONE;
+	int32 TalkLine = 0;
+	bool MoreToSay() const;
 
 	void YeniYon();
 	void DurumaGec(EDurum Yeni, float Sure);

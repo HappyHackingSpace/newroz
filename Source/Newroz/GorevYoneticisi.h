@@ -65,6 +65,9 @@ public:
 	DECLARE_MULTICAST_DELEGATE_OneParam(FGorevBitti, const FGorevSatiri& /*Biten*/);
 	FGorevBitti GorevBitti;
 
+	/** Fired when Sifirla starts everything over, so whatever else is saved can start over with it. */
+	FSimpleMulticastDelegate StartedOver;
+
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UDataTable> Tablo;
