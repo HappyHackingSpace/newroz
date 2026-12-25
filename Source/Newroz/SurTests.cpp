@@ -120,6 +120,8 @@ namespace
 		{
 			FTransform Frame;
 			FVector Half;
+			/** A tower is round: taken for a square it would close a gate that runs askew past it. */
+			bool bRound = false;
 		};
 		TArray<FBox> Boxes;
 
@@ -132,6 +134,7 @@ namespace
 				{
 					continue;
 				}
+				const bool bRound = Component->GetStaticMesh() && Component->GetStaticMesh()->GetName() == TEXT("Cylinder");
 				for (int32 I = 0; I < Component->GetInstanceCount(); ++I)
 				{
 					FTransform Frame;
@@ -139,7 +142,7 @@ namespace
 					// Kit meshes are a metre across
 					const FVector Half = Frame.GetScale3D().GetAbs() * 50.0;
 					Frame.SetScale3D(FVector::OneVector);
-					Boxes.Add({Frame, Half});
+					Boxes.Add({Frame, Half, bRound});
 				}
 			}
 		}
@@ -153,7 +156,10 @@ namespace
 				const FVector Local = Box.Frame.InverseTransformPosition(FSurPlan::ToWorld(At));
 				const double Bottom = Box.Frame.GetLocation().Z - Box.Half.Z;
 				const double Top = Box.Frame.GetLocation().Z + Box.Half.Z;
-				if (Top > Knee && Bottom < Head && FMath::Abs(Local.X) < Box.Half.X + Radius && FMath::Abs(Local.Y) < Box.Half.Y + Radius)
+				const bool bNear = Box.bRound
+					? Local.Size2D() < FMath::Max(Box.Half.X, Box.Half.Y) + Radius
+					: FMath::Abs(Local.X) < Box.Half.X + Radius && FMath::Abs(Local.Y) < Box.Half.Y + Radius;
+				if (Top > Knee && Bottom < Head && bNear)
 				{
 					return true;
 				}
@@ -295,34 +301,55 @@ bool FSurWallsTest::RunTest(const FString&)
 	const FSolids Solids(*Walls);
 	TestTrue(TEXT("the walls are solid"), Solids.Boxes.Num() > 100);
 
-	const TArray<FVector2D>& Wall = Walls->Plan.OuterWall;
 	constexpr double Reach = 14.0;
-	for (int32 Edge = 0; Edge < Wall.Num(); ++Edge)
+	// Someone walking in a metre and a half off the middle of the arch still gets through: the gate is not a slit
+	constexpr double Aside = 1.5;
+	const auto Walk = [&](const TCHAR* Name, int32 Edge, const FVector2D& A, const FVector2D& B, const FVector2D* Gate)
 	{
-		const FVector2D& A = Wall[Edge];
-		const FVector2D& B = Wall[(Edge + 1) % Wall.Num()];
 		const FVector2D Along = (B - A).GetSafeNormal();
 		const FVector2D Across(-Along.Y, Along.X);
 		const double Length = FVector2D::Distance(A, B);
-		const bool bGate = Walls->Plan.GateEdges.Contains(Edge);
+		const double GateAt = Gate ? FVector2D::DotProduct(*Gate - A, Along) : 0.0;
 		const auto Open = [&](double Metres)
 		{
 			const FVector2D Spot = A + Along * Metres;
 			return !Solids.BlockedBetween(Spot - Across * Reach, Spot + Across * Reach);
 		};
-		if (bGate)
+		if (Gate)
 		{
-			TestTrue(FString::Printf(TEXT("the gate on edge %d can be walked through"), Edge), Open(Length / 2));
+			for (const double Off : {-Aside, 0.0, Aside})
+			{
+				TestTrue(FString::Printf(TEXT("the gate on %s edge %d can be walked through %.1f m off its middle"), Name, Edge, Off), Open(GateAt + Off));
+			}
 		}
 		// Every step along the edge, not a few samples: a tower alone must not pass for a missing stretch of wall
 		int32 Gaps = 0;
 		for (double Metres = 0; Metres <= Length; Metres += 1.5)
 		{
-			const bool bInGate = bGate && FMath::Abs(Metres - Length / 2) < Walls->Plan.GateWidth / 2 + 0.5;
+			const bool bInGate = Gate && FMath::Abs(Metres - GateAt) < Walls->Plan.GateWidth / 2 + 0.5;
 			Gaps += !bInGate && Open(Metres) ? 1 : 0;
 		}
-		TestEqual(FString::Printf(TEXT("places where the wall on edge %d can be crossed"), Edge), Gaps, 0);
+		TestEqual(FString::Printf(TEXT("places where the wall on %s edge %d can be crossed"), Name, Edge), Gaps, 0);
+	};
+	const TArray<FVector2D>& Wall = Walls->Plan.OuterWall;
+	for (int32 Edge = 0; Edge < Wall.Num(); ++Edge)
+	{
+		const FVector2D& A = Wall[Edge];
+		const FVector2D& B = Wall[(Edge + 1) % Wall.Num()];
+		const FVector2D Middle = (A + B) / 2;
+		Walk(TEXT("outer"), Edge, A, B, Walls->Plan.GateEdges.Contains(Edge) ? &Middle : nullptr);
 	}
+	// The citadel's wall is an open line with its one gate somewhere along it
+	const TArray<FVector2D>& Keep = Walls->Plan.CitadelWall;
+	int32 KeepGates = 0;
+	for (int32 Edge = 0; Edge + 1 < Keep.Num(); ++Edge)
+	{
+		const FVector2D& Gate = Walls->Plan.CitadelGate;
+		const bool bGate = FVector2D::Distance(Gate, FMath::ClosestPointOnSegment2D(Gate, Keep[Edge], Keep[Edge + 1])) <= SurWall::CitadelThickness;
+		KeepGates += bGate;
+		Walk(TEXT("citadel"), Edge, Keep[Edge], Keep[Edge + 1], bGate ? &Gate : nullptr);
+	}
+	TestEqual(TEXT("gates in the citadel wall"), KeepGates, Keep.Num() > 1 ? 1 : 0);
 	return true;
 }
 
