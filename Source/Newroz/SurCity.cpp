@@ -596,6 +596,24 @@ void ASurCity::Rebuild()
 		return Found ? *Found : FVector2D::ZeroVector;
 	};
 	TArray<FReserved> Reserved;
+	// Monuments larger than the circle kept clear for them, as rectangles in the plan (centre, half size).
+	// A house whose lot reaches one is left out rather than moved: turning a lot down changes every random
+	// draw after it, and with them every house built later.
+	struct FFootprint
+	{
+		FVector2D At;
+		FVector2D Half;
+	};
+	TArray<FFootprint> Footprints;
+	int32 LeftOut = 0;
+	auto AgainstMonument = [&Footprints](const FVector2D& P, double R)
+	{
+		return Footprints.ContainsByPredicate([&P, R](const FFootprint& F)
+		{
+			const FVector2D Away = ((P - F.At).GetAbs() - F.Half).ComponentMax(FVector2D::ZeroVector);
+			return Away.Size() < R;
+		});
+	};
 	auto Reserve = [&Reserved](const FVector2D& At, double R) { Reserved.Add({At, R}); };
 	const FSurPlace Ground = Place(FVector2D::ZeroVector);
 
@@ -658,6 +676,7 @@ void ASurCity::Rebuild()
 	Reserve(Spot(TEXT("uluCami")) + FVector2D(0, 3), 42);
 	const FVector2D Mesudiye = Spot(TEXT("mesudiye"));
 	Medrese(Place(Mesudiye + FVector2D(12, -4), -UE_HALF_PI), 22, 24);
+	Footprints.Add({Mesudiye + FVector2D(12, -4), FVector2D(12, 11)});
 	Reserve(Mesudiye + FVector2D(12, 0), 16);
 	Medrese(Place(Spot(TEXT("zinciriye")), UE_PI), 18, 20);
 	Reserve(Spot(TEXT("zinciriye")), 14);
@@ -697,6 +716,7 @@ void ASurCity::Rebuild()
 	}
 
 	Han(Place(Spot(TEXT("deliller")), UE_HALF_PI), 34, 30);
+	Footprints.Add({Spot(TEXT("deliller")), FVector2D(15, 17)});
 	Reserve(Spot(TEXT("deliller")), 24);
 	// On the plan the Dengbej house backs into Hasan Pasa Hani; set forward, a lane runs between them
 	const struct { const TCHAR* Name; FVector2D Shift; } Konaks[] = {
@@ -1024,6 +1044,7 @@ void ASurCity::Rebuild()
 				FVector2D At;
 				double W = 0;
 				double D = 0;
+				bool bLeftOut = false;
 			};
 			TOptional<FLot> Lots[2][2];
 			for (const FIntPoint Corner : {FIntPoint(-1, -1), FIntPoint(1, -1), FIntPoint(-1, 1), FIntPoint(1, 1)})
@@ -1036,9 +1057,14 @@ void ASurCity::Rebuild()
 					continue;
 				}
 				// The front faces out of the block, onto the lane
+				// Out to its corners, since a lot is turned any way: a walking width beside the monument, or no house
+				const bool bLeftOut = AgainstMonument(Lot, FVector2D(W, D).Size() / 2 + 1.2);
+				Builder.Mute(bLeftOut);
 				House(Lot, W, D, Rot + (Corner.Y > 0 ? 0 : UE_PI));
+				Builder.Mute(false);
+				LeftOut += bLeftOut;
 				Occupied.Add({Lot, 7.2});
-				Lots[Corner.Y > 0][Corner.X > 0] = FLot{Lot, W, D};
+				Lots[Corner.Y > 0][Corner.X > 0] = FLot{Lot, W, D, bLeftOut};
 			}
 			// Where two houses of a row leave a passage between them, some are roofed over with a kabalti
 			for (int32 Row = 0; Row < 2; ++Row)
@@ -1057,8 +1083,12 @@ void ASurCity::Rebuild()
 					continue;
 				}
 				// At the lane end of the passage, a hand behind the shorter of the two fronts so no face is shared with it
+				// A passage needs both of its houses
+				const bool bLeftOut = A->bLeftOut || B->bLeftOut;
+				Builder.Mute(bLeftOut);
 				Kabalti(Place(Edge + Right * (Gap / 2), Rot + (Row ? 0 : UE_PI)), Gap, FMath::Min(A->D, B->D) / 2 - 1.85);
-				++Kabaltis;
+				Builder.Mute(false);
+				Kabaltis += !bLeftOut;
 			}
 		}
 	}
@@ -1082,6 +1112,9 @@ void ASurCity::Rebuild()
 			const double H = 3.6 + Rand() * 2.4;
 			const FSurPlace HP = Place(Lot, Rot + (Rand() < 0.5 ? 0 : UE_HALF_PI));
 			const FName Body = Rand() < 0.2 ? Mat::Plaster : Mat::Basalt;
+			const bool bLeftOut = AgainstMonument(Lot, FVector2D(W, D).Size() / 2 + 1.2);
+			Builder.Mute(bLeftOut);
+			LeftOut += bLeftOut;
 			HP.Box(W, H, D, Body, 0, 0, 0);
 			HP.Box(W + 0.2, 0.3, D + 0.2, Mat::Roof, 0, H, 0);
 			// A dark plinth and, on stone houses, one pale course under the roof: without them a house reads as a bare box
@@ -1108,6 +1141,7 @@ void ASurCity::Rebuild()
 			{
 				Parapet(HP, W + 0.2, D + 0.2, Body, 0, H + 0.3, 0);
 			}
+			Builder.Mute(false);
 			Occupied.Add({Lot, 4.6});
 		}
 	}
@@ -1188,8 +1222,8 @@ void ASurCity::Rebuild()
 		const FVector2D Facing = F.Value - F.Key;
 		Fountain(Place(F.Key, FMath::Atan2(Facing.X, Facing.Y)));
 	}
-	UE_LOG(LogTemp, Display, TEXT("%s: %d kabalti, %d fountains, %d trees, %d open courtyards, %d roof stairs"), *GetName(), Kabaltis, Fountains.Num(),
-		Trees, OpenCourts, Stairs);
+	UE_LOG(LogTemp, Display, TEXT("%s: %d kabalti, %d fountains, %d trees, %d open courtyards, %d roof stairs, %d houses left out beside a monument"), *GetName(),
+		Kabaltis, Fountains.Num(), Trees, OpenCourts, Stairs, LeftOut);
 
 	// ================= STREET LAMPS =================
 	TArray<FVector2D> Lamps;
