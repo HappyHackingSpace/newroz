@@ -30,19 +30,20 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | | Klavye ve fare | Oyun kolu | Telefon |
 | --- | --- | --- | --- |
 | Yürü | `W A S D` / ok tuşları | Sol çubuk | Ekrandaki sol joystick |
-| Bak | Fare | Sağ çubuk | Ekrandaki sağ joystick |
-| Koş | `Shift` | Sol çubuğa bas | |
-| Zıpla | `Boşluk` | A / ✕ | |
-| Yuvarlan | `Q` | B / ○ | |
-| Çekiçle vur | Sol tık | X / □ | |
+| Bak | Fare | Sağ çubuk | Ekranı sürükle |
+| Koş | `Shift` | Sol çubuğa bas | » düğmesini basılı tut |
+| Zıpla | `Boşluk` | A / ✕ | Ok düğmesi |
+| Yuvarlan | `Q` | B / ○ | Dönüş düğmesi |
+| Çekiçle vur | Sol tık | X / □ | Çekiç düğmesi |
 | Ağır vuruş | Sol tık (basılı tut) | X / □ (basılı tut) | |
 | Savunma | Sağ tık (basılı tut) | LT / L2 | |
-| Etkileşim (konuş, kullan) | `E` | Y / △ | |
+| Etkileşim (konuş, kullan) | `E` | Y / △ | Nokta düğmesi |
 | Yoldaşa "bekle" / "gel" de (ona dönükken) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
 | Halayda adım (yanan ateşin yanında) | Yön tuşları: sol, yukarı (vur), sağ | `LT`, `LB`, `RT` | Ekrandaki SOL / VUR / SAĞ |
 | Demir döv (Demirhane'deki örste, etkileşimden sonra) | Sol tık / `Boşluk` | X / □ ya da A / ✕ | Ekrana dokun |
 | Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
+| Tarihçe kartı (kaynağı olan yerlerde) | `B` | Yön tuşu sol | Tarihçe yazısına dokun |
 | Çanta (envanter) | `I` | Sağ omuz tuşu (RB / R1) | Çanta düğmesine dokun |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
 
@@ -93,11 +94,28 @@ A dêw that reaches Kawa strikes at him, and he can strike back with the hammer:
 
 ### Dêw patrols
 
-Dêws keep watch in front of the citadel wall and at its gate until the last quest is done. They see 50° to either side out to 15 m, and not through walls; a `?` over one means it has noticed something, a `!` that it is coming. Walk behind them, or run and break their line of sight. Caught, Kawa is back where he finished his last quest. The routes are in `Veri/harita.json` under `devriye`.
+Dêws keep watch in front of the citadel wall and at its gate until the last quest is done. They see 50° to either side out to 15 m, and not through walls; a `?` over one means it has noticed something, a `!` that it is coming. Walk behind them, or run and break their line of sight. Caught, Kawa is back where he finished his last quest. The routes are in `Veri/harita.json` under `devriye`. While a cutscene, the anvil or photo mode has the camera, dêws and the companion stand still. Mosques and churches are a refuge: a dêw does not see, follow or strike Kawa on their ground and walks round it, and his hammer stays down there too. Which places count is the `siginaklar` list in `Veri/harita.json`.
 
 ### Weather
 
 The weather changes by itself: mostly clear, with rain, mist and dust in between. In the console (`~`), `newroz.Hava acik|yagmur|sis|toz` turns it by hand. How long a weather lasts and how slowly it turns are set in `Config/DefaultGame.ini` under `[/Script/Newroz.Weather]` (`ChangeMinutes`, `TurnSeconds`; `ChangeMinutes=0` keeps it as it is).
+
+### Languages
+
+The game starts in Kurmancî; Turkish and English can be chosen with the console command `newroz.Dil ku|tr|en`, and the choice is kept for the next start. Texts are written in Turkish in the code as `NSLOCTEXT("Alan", "Anahtar", "metin")`. Their Kurmancî and English lines are in `Veri/ceviriler.json`, which can be edited on GitHub without Unreal. A text with no line in the chosen language shows in Turkish.
+
+After adding or changing a text in the code, run `python3 Araclar/check_translations.py --write`: it adds the new text to the file and clears lines whose Turkish changed. Without `--write` it lists what is missing in each language. Kurmancî lines are written or read by someone who knows the language, never taken from a translation program.
+
+### Tavla
+
+Townspeople wait at tavla tables (set out from `tavla` in `Veri/harita.json`). `E` at a table sits down to a game with the full rules: entering from the bar, hits, bearing off, both dice played whenever they can be, mars. Getting up keeps the game on the board for next time.
+
+| | Keyboard and mouse | Gamepad | Phone |
+| --- | --- | --- | --- |
+| Roll, new game | `Space`, `Enter` or a click | A / ✕ | Tap |
+| Move | Click a checker, then where it goes | | Tap a checker, then where it goes |
+| Choose a move, play it | `A` / `D`, then `Space` | D-pad left / right, then A / ✕ | |
+| Get up | `E` or `Esc` | B / ○ | The Kalk button |
 
 ## Başlarken
 

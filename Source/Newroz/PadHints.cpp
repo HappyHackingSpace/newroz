@@ -50,6 +50,14 @@ void UPadHints::Tick(float DeltaTime)
 	{
 		bPad = false;
 	}
+	// A finger on the glass: on a phone nothing else says the pad was put down
+	float TouchX = 0.f, TouchY = 0.f;
+	bool bTouching = false;
+	Player->GetInputTouchState(ETouchIndex::Touch1, TouchX, TouchY, bTouching);
+	if (bTouching)
+	{
+		bPad = false;
+	}
 	for (const FKey& Key : Device::PadButtons)
 	{
 		if (Player->WasInputKeyJustPressed(Key))

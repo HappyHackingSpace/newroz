@@ -7,7 +7,7 @@
 /**
  * Which device the player is using right now, so the hints on screen name its buttons (#54).
  * The last key pressed decides: a pad button or a pushed stick turns the hints to the pad's names
- * (Xbox letters: A, B, X, Y), a keyboard key or the mouse turns them back.
+ * (Xbox letters: A, B, X, Y), a keyboard key, the mouse or a touch turns them back.
  */
 UCLASS()
 class NEWROZ_API UPadHints : public UTickableWorldSubsystem

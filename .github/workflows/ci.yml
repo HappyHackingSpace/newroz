@@ -15,11 +15,17 @@ jobs:
         with:
           lfs: false
 
-      - name: Proje dosyası geçerli JSON mu?
+      - name: Project and data files are valid JSON
         run: python3 .github/scripts/kontrol.py json
+
+      - name: Assets the code names are committed
+        run: python3 .github/scripts/kontrol.py varlik
 
       - name: Unreal varlıkları Git LFS'te mi?
         run: python3 .github/scripts/kontrol.py lfs
 
       - name: Üretilen klasörler repoya girmiş mi?
         run: python3 .github/scripts/kontrol.py klasor
+
+      - name: Çeviri dosyası oyunu bozar mı? (eksik çeviriler uyarı olarak listelenir)
+        run: python3 Araclar/check_translations.py --ci

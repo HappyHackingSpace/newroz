@@ -11,13 +11,34 @@ Oyun, Mezopotamya'da, Dicle kıyısındaki **Amed'de (bugünkü Diyarbakır)**, 
 Ana olay örgüsü, Kürt halk anlatılarında yaşayan **Demirci Kawa ile zalim Dehak** efsanesidir.
 Oyunun adı da buradan gelir: efsaneye göre Dehak'ın yenildiği gün **Newroz**, yani "yeni gün" olarak anılır.
 
+## Hikâyenin gidişatı
+
+Oyunda Kawa'yı oynamıyoruz. Kawa hikâyenin kahramanı, yolda tanışıp yanında savaştığımız kişi. Oynadığımız kişiler 2027'den gelen beş genç.
+
+2027'nin Newroz akşamı altı arkadaş surlarda hiçbir haritada olmayan eski bir taş kapı bulup içinden geçiyor. Çıktıkları yer Amed ama onların bildiği Amed değil, burada Dehak hüküm sürüyor. Beşi uyanıyor, altıncısı Dehak'ın elinde.
+
+Kawa ile Dehak oyunun ilk bölümü, aşağıdaki sekiz parça bu bölümün içinde geçiyor. Gençler Kawa'nın yanında yer alıyor, sonunda arkadaşlarını kurtarıyorlar. Dehak'ı yere seren yine Kawa.
+
+Bu bölüm bitince gençlerin yolu başka mitolojilere çıkıyor. Her mitolojide harita, mekân ve düşman değişiyor, her birinin sonunda büyük bir düşman var. Sırada hangisinin olduğu daha belli değil, akla gelenler [#75](https://github.com/HappyHackingSpace/newroz/issues/75)'te. Oynanış olarak God of War tarzını düşünüyoruz, kamera omuz arkasında, dövüş yakından.
+
+Oyuncu oyun sırasında beş genç arasında geçiş yapabiliyor. O an oynamadıkları yanında yoldaş olarak yürüyor.
+
+Bir oyuna 10 kişiye kadar bağlanılabilecek. Bir kişi oynuyor, diğerleri izleyip oy veriyor. Hikâyede karar anı gelince herkes oyunu kullanıyor, en çok oyu alan oluyor ve hikâye oradan devam ediyor. The Quarry'deki gibi düşünün. Tek başına oynayan kararı kendi veriyor.
+
+Daha konuşmadığımız yerler de var. Oynayan kişi arada değişecek mi, oylar eşit çıkarsa ne olacak, gençler sonunda 2027'ye dönecek mi? Fikri olan [#70](https://github.com/HappyHackingSpace/newroz/issues/70)'e yazsın.
+
+> Yukarıdakiler oyunun gideceği yer, çoğu daha oyunda yok. Şu an oyunda hâlâ Kawa oynanıyor.
+
 ## Bölümler
+
+Bunlar ilk bölümün, yani Kawa ile Dehak'ın parçaları.
 
 | # | Bölüm | Nerede? | Ne olur? |
 | --- | --- | --- | --- |
 | 1 | Amed · Sur İçi | Sur İçi, kuşbakışı | Surlar, İçkale, Hevsel ve Dicle tanıtılır. |
 | 2 | Dehak'ın Zulmü | Gazi yolu → İçkale | Dêw'ler iki genci İçkale'deki Dehak'a götürür. Dehak'ın omuzlarından iki yılan çıkmıştır. |
 | 3 | Demirci Kawa ve Deri Ustası | Bakırcılar Çarşısı | Kawa örse çekiç vurur; Deri Ustası sancak olacak deri önlüğü hazırlar. |
+| 3 (geri dönüş) | Kawa'nın Oğulları | Bakırcılar Çarşısı, yıllar önce | Dêw'ler Kawa'nın elinde kalan oğlunu götürür, Kawa durduramaz. Soluk renklerle anlatılır. *(uyarlama)* |
 | 4 | Dağlara Kaçanlar | İçkale → Yeni Kapı → Hevsel | Aşçıların kurtardığı gençler gece Hevsel'den dağlara kaçar. |
 | 5 | Şahmaran | Şahmaran Kuyusu (Urfa Kapı yakını) | Şahmaran kuyudan yükselir ve Kawa'ya yılanların sırrını söyler. *(uyarlama)* |
 | 6 | Ayaklanma | Dört Yol → İçkale önü | Kawa deri önlüğü sancak yapar; meşaleli halk Dêw'lerle savaşır. *(savaş simülasyonu)* |
@@ -63,7 +84,8 @@ Binalar ve insanlar gerçek boydadır.
 ## Karakterler
 
 ### Kahramanlar
-- **Demirci Kawa** (Kawayê Hesinger): Bakırcılar Çarşısı'nın demircisi. Siyah-beyaz puşi, kırmızı-altın kuşak, kahverengi şalvar, deri önlük, çekiç.
+- **Beş genç**: 2027'den gelen arkadaşlar, oyunda bunları oynuyoruz. Kim oldukları [#147](https://github.com/HappyHackingSpace/newroz/issues/147)'de yazılacak. *(oyun için eklendi)*
+- **Demirci Kawa** (Kawayê Hesinger): Bakırcılar Çarşısı'nın demircisi, ilk bölümün kahramanı. Onu oynamıyoruz, yanında savaşıyoruz. Örs de çekiç de onda, oyuncu demir döverken ona yardım ediyor. Siyah-beyaz puşi, kırmızı-altın kuşak, kahverengi şalvar, deri önlük, çekiç.
 - **Deri Ustası** (Hosteyê Çerm) *(oyun için eklendi)*: Bordo puşi, zeytin yeşili işlemeli yelek, deri önlük. Sancağı o hazırlar.
 - **Rostemê Zal** *(ileride)*: Dengbêj anlatılarındaki güçlü savaşçı.
 
@@ -130,6 +152,8 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 | --- | --- | --- |
 | Demirci Kawa | ✅ | *Şehname*'de Kaveh [2]; Kürt halk anlatıları |
 | Dehak ve omuzlarından çıkan yılanlar | ✅ | *Şehname*'de Zahhak [2] |
+| Kawa'nın oğullarını Dehak'ın yılanlarına kaybetmesi | ✅ | *Şehname*'nin Kaveh bölümü [2] |
+| Oğlunun çarşıdan götürülmesi | 🎭 | *Şehname*'de Kaveh saraya çıkıp son oğlunu geri ister ve alır; çarşıdaki sahne oyun için yazıldı |
 | Kaçan gençler (Ciwan) | ✅ | *Şehname* [2]; *Şerefname* [3] |
 | Kawa'nın kıyafeti (puşi, kuşak, şalvar, önlük) | ❓ | Kıyafet kataloğu ile doğrulanacak (#90) |
 | Deri Ustası | 🎭 | Oyun için eklendi |
@@ -148,6 +172,30 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 3. Şerefxanê Bedlîsî, *Şerefname* (1597).
 4. El-Cezerî, *el-Câmi' beyne'l-ilm ve'l-amel en-nâfi' fî sınâati'l-hiyel* (1206).
 5. Dicle Üniversitesi, "Zerzevan Kalesi Kazısı", https://www.dicle.edu.tr/tr/birimler/arkeolojik-kazilarimiz/sayfalar/zerzevan-kalesi-kazisi-9937
+
+### The four gates
+
+How each gate is built in the game (`Veri/harita.json` → `kapilar[].yapi`) and what it rests on:
+
+| Gate | In the game | Source |
+|---|---|---|
+| Dağ Kapı (Harput Kapısı) | One arch between two round bastions, half columns and a moulding around the portal, an inscription band over the door and on the eastern bastion, a relief panel on each side | Rebuilt in 909 under the Abbasid caliph al-Muqtadir; his inscriptions are over the gate and on the eastern bastion, with animal reliefs east and west of it (5, 6) |
+| Mardin Kapı (Tel Kapı) | The same plan as Dağ Kapı with slightly smaller bastions | Rebuilt in the same year, "similar in plan and decoration" to the Harput gate (6) |
+| Urfa Kapı (Rum Kapısı) | A large arch with a small square-headed door on each side, between two 20 m towers, a relief panel on each side | Three passages between two 20 m towers; Artuqid work of 1183-84, with an eagle and a lion and bull in its niches (5, 7) |
+| Yeni Kapı (Dicle Kapısı) | The plainest: one smaller arch and two small towers | The sources only say that it leads down to the Tigris valley by a ramp (5). **Its plain look is our reading, not sourced.** |
+
+The relief panels are blank slabs: no animal is modelled yet. The door leaves are wood on every gate.
+
+5. Columbia University, Media Center for Art History, "Diyarbakır City Walls, Gates & Towers", https://mcid.mcah.columbia.edu/node/87371
+6. Archnet, "Diyarbakır Surları", https://archnet.org/sites/3600
+7. KÜRE Ansiklopedi, "Diyarbakır Surları", https://kureansiklopedi.com/en/detay/diyarbakir-surlari
+
+### Ulu Cami
+
+What the game builds and what it rests on: the prayer hall on the south side of the court, much wider than it is deep, with a raised central hall; columns with Corinthian capitals on the east and west court fronts; the square minaret against the hall's south wall; dated inscription bands on the fronts; a fountain in the court (8, 9). The capitals are plain blocks and the inscriptions plain bands: nothing is carved. The hall can be entered: three aisles on stone piers in each wing, the raised central hall with its timber beams (8), and the mihrab and minbar on the qibla wall, whose forms are ours.
+
+8. Wikipedia, "Great Mosque of Diyarbakır", https://en.wikipedia.org/wiki/Great_Mosque_of_Diyarbak%C4%B1r
+9. Archnet, "Diyarbakır Ulu Camii", https://archnet.org/sites/1927
 
 Notlar:
 

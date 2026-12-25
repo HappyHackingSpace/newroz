@@ -6,6 +6,7 @@
 #include "DewPatrol.generated.h"
 
 class AKawaCharacter;
+class FJsonObject;
 class USoundBase;
 class UTextRenderComponent;
 struct FGorevSatiri;
@@ -84,7 +85,10 @@ protected:
 	void Become(EDewMind Now);
 	void Go(const FVector& To, float Speed, float DeltaSeconds);
 	void Face(const FVector& At, float DeltaSeconds);
-	void ShowMark() const;
+	void ShowMark();
+	/** What the marks show now, so that they are only set again when it changes. */
+	int32 ShownSure = INDEX_NONE;
+	int32 ShownStrokes = INDEX_NONE;
 };
 
 /**
@@ -104,7 +108,12 @@ public:
 	void Catch(AKawaCharacter& Kawa);
 	int32 Guards() const;
 	int32 Catches() const { return Caught; }
-	bool Busy() const { return bCatching; }
+	/** Nobody hunts or fights for now: the player is being sent home, or a camera other than the player's own has the view. */
+	bool Busy() const;
+	/** Inside a mosque's or a church's ground: nobody hunts, follows or strikes there, the player included. */
+	bool Sheltered(const FVector& At) const;
+	/** Where to walk to get from From to To without crossing a refuge: To itself, or a point beside the refuge in the way. */
+	FVector Around(const FVector& From, const FVector& To) const;
 	FVector Checkpoint() const { return SafePlace; }
 
 protected:
@@ -112,6 +121,8 @@ protected:
 
 private:
 	TArray<TWeakObjectPtr<ADewGuard>> Watch;
+	/** Centre and radius (cm) of each place the plan names as a refuge (devriye.siginaklar). */
+	TArray<TPair<FVector2D, double>> Refuges;
 	FVector SafePlace = FVector::ZeroVector;
 	FRotator SafeFacing = FRotator::ZeroRotator;
 	FDelegateHandle QuestHook;
@@ -119,6 +130,7 @@ private:
 
 	/** Posts the guards the plan names. */
 	void SetOut();
+	void MarkRefuges(const FJsonObject& Duty);
 	void StartOver();
 	FTimerHandle Dark;
 	FTimerHandle Start;
