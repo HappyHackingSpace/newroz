@@ -1,8 +1,8 @@
-"""Synthesises the game's first sounds and imports them into /Game/Sesler.
+"""Synthesises the game's sounds and imports them into /Game/Sesler.
 
-Footsteps follow the web version's recipe (web-surum: src/audio/Audio.ts, step): a short burst of
-filtered noise, sharp and clicking on stone, dull on earth. The wind is new: band-passed noise with
-slow gusts, made to loop. Nothing is recorded, so there is no licence to track.
+Footsteps, the fire, the crowd and the hammer follow the web version's recipes (web-surum:
+src/audio/Audio.ts): filtered noise and a few oscillators. The wind and the river are new, built the
+same way. Nothing is recorded, so there is no licence to track.
 
 Run it in the editor: Tools > Execute Python Script, or
 UnrealEditor-Cmd Newroz.uproject -run=pythonscript -script=Araclar/build_audio.py
@@ -23,15 +23,21 @@ RATE = 44100
 FOLDER = "/Game/Sesler"
 VARIATIONS = 4
 WIND_SECONDS = 8.0
-# The loop's end is blended into its start over this long, so the seam cannot be heard
-WIND_BLEND = 1.0
+# A loop's end is blended into its start over this long, so the seam cannot be heard
+LOOP_BLEND = 1.0
+LOOPS = ("S_Wind", "S_Fire", "S_Crowd", "S_Water")
 
 
-def biquad(kind, freq, q):
+def biquad(kind, freq, q, gain_db=0.0):
     """Coefficients of the Web Audio biquad the recipe was written for (RBJ cookbook)."""
     w = 2 * math.pi * freq / RATE
     alpha = math.sin(w) / (2 * q)
     cos = math.cos(w)
+    if kind == "peaking":
+        # gain_db lifts the band around freq and leaves the rest alone
+        lift = 10 ** (gain_db / 40)
+        a0 = 1 + alpha / lift
+        return [(1 + alpha * lift) / a0, -2 * cos / a0, (1 - alpha * lift) / a0], (-2 * cos / a0, (1 - alpha / lift) / a0)
     if kind == "bandpass":
         b = (alpha, 0.0, -alpha)
     else:
@@ -40,8 +46,8 @@ def biquad(kind, freq, q):
     return [x / a0 for x in b], (-2 * cos / a0, (1 - alpha) / a0)
 
 
-def filtered(samples, kind, freq, q):
-    (b0, b1, b2), (a1, a2) = biquad(kind, freq, q)
+def filtered(samples, kind, freq, q, gain_db=0.0):
+    (b0, b1, b2), (a1, a2) = biquad(kind, freq, q, gain_db)
     out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
     for x in samples:
         y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
@@ -84,7 +90,7 @@ def step(rng, stone):
 
 
 def wind(rng):
-    count = int((WIND_SECONDS + WIND_BLEND) * RATE)
+    count = int((WIND_SECONDS + LOOP_BLEND) * RATE)
     out, low, band, soft = [], 0.0, 0.0, 0.0
     # One-pole low-pass at 1.2 kHz after the band: without it the wide band lets hiss through
     smooth = 1 - math.exp(-2 * math.pi * 1200 / RATE)
@@ -100,13 +106,76 @@ def wind(rng):
         low += f * band
         soft += smooth * (band - soft)
         out.append(soft * gust)
-    blend = int(WIND_BLEND * RATE)
-    loop = out[:int(WIND_SECONDS * RATE)]
+    return normalised(looped(out), 0.5)
+
+
+def looped(samples):
+    """Folds the last LOOP_BLEND seconds into the start, leaving a clip that repeats without a seam."""
+    blend = int(LOOP_BLEND * RATE)
+    loop = samples[:len(samples) - blend]
     for i in range(blend):
         k = i / blend
         # Equal-power blend: noise is uncorrelated, a straight blend would dip in the middle
-        loop[i] = out[i] * math.sin(k * math.pi / 2) + out[len(loop) + i] * math.cos(k * math.pi / 2)
-    return normalised(loop, 0.5)
+        loop[i] = samples[i] * math.sin(k * math.pi / 2) + samples[len(loop) + i] * math.cos(k * math.pi / 2)
+    return loop
+
+
+def swell(i, seconds, parts):
+    """1 plus slow sines, each (cycles per loop, depth, phase): whole cycles, so a loop stays in step."""
+    turn = 2 * math.pi * i / (seconds * RATE)
+    return 1 + sum(depth * math.sin(cycles * turn + phase) for cycles, depth, phase in parts)
+
+
+def fire(rng):
+    seconds = 4.0
+    count = int((seconds + LOOP_BLEND) * RATE)
+    # Mostly a low hiss, with one sample in fifty at full strength: those are the crackles
+    noise = [rng.uniform(-1, 1) * (1.0 if rng.random() < 0.02 else 0.15) for _ in range(count)]
+    return normalised(looped(filtered(noise, "bandpass", 1800, 1.0)), 0.6)
+
+
+def crowd(rng):
+    seconds = 6.0
+    count = int((seconds + LOOP_BLEND) * RATE)
+    pink, b0, b1, b2 = [], 0.0, 0.0, 0.0
+    for _ in range(count):
+        w = rng.uniform(-1, 1)
+        b0 = 0.997 * b0 + w * 0.029591
+        b1 = 0.985 * b1 + w * 0.032534
+        b2 = 0.95 * b2 + w * 0.048056
+        pink.append((b0 + b1 + b2 + w * 0.05) * 2.2)
+    # Pink noise narrowed to the band of speech, with a gain that wavers at the pace of syllables
+    voices = filtered(filtered(pink, "bandpass", 520, 0.9), "peaking", 1100, 1.0, 6.0)
+    murmur = [v * 0.6 * swell(i, seconds, ((22, 0.37, 0.0), (32, 0.25, 1.3), (8, 0.17, 2.1))) for i, v in enumerate(voices)]
+    return normalised(looped(murmur), 0.5)
+
+
+def water(rng):
+    seconds = 8.0
+    count = int((seconds + LOOP_BLEND) * RATE)
+    noise = [rng.uniform(-1, 1) for _ in range(count)]
+    # A wide river: a low body with a brighter rush on top, each drifting a little on its own
+    body = filtered(noise, "lowpass", 380, 0.707)
+    rush = filtered(noise, "bandpass", 1700, 0.7)
+    flow = [b * 1.6 * swell(i, seconds, ((1, 0.12, 0.0), (3, 0.08, 1.0))) + r * 0.5 * swell(i, seconds, ((2, 0.15, 2.0), (5, 0.1, 0.4)))
+            for i, (b, r) in enumerate(zip(body, rush))]
+    return normalised(looped(flow), 0.5)
+
+
+def hammer():
+    """One blow on the anvil: three partials that fall in pitch as the ring dies."""
+    waves = {"triangle": lambda p: 2 / math.pi * math.asin(math.sin(p)), "square": lambda p: 1.0 if math.sin(p) >= 0 else -1.0, "sine": math.sin}
+    parts = ((1180, 300, "triangle"), (2450, 620, "square"), (3900, 1400, "sine"))
+    phases = [0.0] * len(parts)
+    out = []
+    for i in range(int(0.36 * RATE)):
+        t = i / RATE
+        s = 0.0
+        for n, (start, end, shape) in enumerate(parts):
+            phases[n] += 2 * math.pi * ramp(min(t, 0.2), 0, start, 0.2, end) / RATE
+            s += waves[shape](phases[n])
+        out.append(s * ramp(min(t, 0.35), 0, 1.0, 0.35, 0.0001))
+    return normalised(out, 0.8)
 
 
 def write_wav(path, samples):
@@ -126,6 +195,10 @@ def synthesise(folder):
         for i in range(VARIATIONS):
             sounds[f"S_Step{name}_{i}"] = step(rng, stone)
     sounds["S_Wind"] = wind(rng)
+    sounds["S_Fire"] = fire(rng)
+    sounds["S_Crowd"] = crowd(rng)
+    sounds["S_Water"] = water(rng)
+    sounds["S_Hammer"] = hammer()
     paths = {}
     for name, samples in sounds.items():
         paths[name] = os.path.join(folder, name + ".wav")
@@ -146,7 +219,10 @@ def import_sound(name, path):
     sound = unreal.load_asset(f"{FOLDER}/{name}")
     # The import records the source file's full path, which would commit the home folder of whoever ran this
     sound.get_editor_property("asset_import_data").scripted_add_filename(os.path.basename(path), 0, "")
-    sound.set_editor_property("looping", name == "S_Wind")
+    if name in LOOPS:
+        sound.set_editor_property("looping", True)
+        # A loop out of earshot must keep its place and come back, not stop for good
+        sound.set_editor_property("virtualization_mode", unreal.VirtualizationMode.PLAY_WHEN_SILENT)
     if not unreal.EditorAssetLibrary.save_loaded_asset(sound):
         # Usually a read-only file: Git LFS keeps assets locked until `git lfs lock`
         raise RuntimeError(f"{name} could not be saved")
