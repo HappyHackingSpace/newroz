@@ -2017,7 +2017,7 @@
  "kopruZ": 420,
  "suSeviyesi": -15.5,
  "devriye": {
-  "aciklama": "Dêw devriyeleri. rotalar: her biri [x, z] noktaları; nöbetçiler iki ucundan başlayıp gidip gelir. nobetciler: yerinde duran, [x, z, bakış açısı (derece, 0 = doğu, 90 = güney)]. Rota İçkale surunun 6 m dışından geçer: şehir yapıları kurulunca surun önünde boş kalan şerit orası.",
+  "aciklama": "Dêw devriyeleri. rotalar: her biri [x, z] noktaları; nöbetçiler iki ucundan başlayıp gidip gelir. nobetciler: yerinde duran, [x, z, bakış açısı (derece, 0 = doğu, 90 = güney)]. siginaklar: hikaye.json yerler içindeki ibadethanelerin id'leri; r yarıçapının içinde Dêw kovalamaz, vurmaz, içeri girmez, oyuncu da vuramaz. Rota İçkale surunun 6 m dışından geçer: şehir yapıları kurulunca surun önünde boş kalan şerit orası.",
   "rotalar": [
    [
     [
@@ -2056,6 +2056,18 @@
     -50,
     90
    ]
+  ],
+  "siginaklar": [
+   "suleyman",
+   "aziz",
+   "uluCami",
+   "surpGiragos",
+   "meryemAna",
+   "behramPasa",
+   "fatihPasa",
+   "melekAhmet",
+   "iskenderPasa",
+   "nebi"
   ]
  }
 }

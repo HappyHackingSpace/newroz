@@ -93,7 +93,7 @@ A dêw that reaches Kawa strikes at him, and he can strike back with the hammer:
 
 ### Dêw patrols
 
-Dêws keep watch in front of the citadel wall and at its gate until the last quest is done. They see 50° to either side out to 15 m, and not through walls; a `?` over one means it has noticed something, a `!` that it is coming. Walk behind them, or run and break their line of sight. Caught, Kawa is back where he finished his last quest. The routes are in `Veri/harita.json` under `devriye`. While a cutscene, the anvil or photo mode has the camera, dêws and the companion stand still.
+Dêws keep watch in front of the citadel wall and at its gate until the last quest is done. They see 50° to either side out to 15 m, and not through walls; a `?` over one means it has noticed something, a `!` that it is coming. Walk behind them, or run and break their line of sight. Caught, Kawa is back where he finished his last quest. The routes are in `Veri/harita.json` under `devriye`. While a cutscene, the anvil or photo mode has the camera, dêws and the companion stand still. Mosques and churches are a refuge: a dêw does not see, follow or strike Kawa on their ground and walks round it, and his hammer stays down there too. Which places count is the `siginaklar` list in `Veri/harita.json`.
 
 ### Weather
 
