@@ -201,15 +201,25 @@ void ADewGuard::Face(const FVector& At, float DeltaSeconds)
 	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.f, Want.Yaw, 0.f), DeltaSeconds, 160.f));
 }
 
-void ADewGuard::ShowMark() const
+void ADewGuard::ShowMark()
 {
+	// Setting a text rebuilds what draws it even when nothing changed, so each is set only when it does
 	const bool bSure = State == EDewMind::Chase;
 	Mark->SetVisibility(bSure || Doubt > 0.05f);
-	Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
-	Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	if (ShownSure != int32(bSure))
+	{
+		ShownSure = bSure;
+		Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
+		Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	}
 	// One stroke for each fifth of its health left, shown once it has been hit
 	Pips->SetVisibility(Life < FullHealth);
-	Pips->SetText(FText::FromString(FString::ChrN(FMath::CeilToInt32(Life / FullHealth * 5.f), TEXT('I'))));
+	const int32 Strokes = FMath::CeilToInt32(Life / FullHealth * 5.f);
+	if (ShownStrokes != Strokes)
+	{
+		ShownStrokes = Strokes;
+		Pips->SetText(FText::FromString(FString::ChrN(Strokes, TEXT('I'))));
+	}
 	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		// Text reads from its +X side, so it is turned to look back at the camera
