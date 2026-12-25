@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "SurKit.generated.h"
 
+class UInstancedStaticMeshComponent;
+
 class AActor;
 class UMaterialInterface;
 class UStaticMesh;
@@ -14,9 +16,21 @@ namespace SurPart
 	inline const FName Cylinder("Cylinder");
 	/** The curved top of a pointed arch opening: the two spandrels, a metre wide and SurPart::ArchRise tall. */
 	inline const FName ArchHead("ArchHead");
+	/** Round cone, its origin at mid height like the cube and the cylinder. */
+	inline const FName Cone("Cone");
+	inline const FName Sphere("Sphere");
+	/** Square pyramid, hemisphere and triangular roof prism (ridge along Y); these three stand on their origin. */
+	inline const FName Pyramid("Pyramid");
+	inline const FName Dome("Dome");
+	inline const FName Gable("Gable");
+	/** Tree crown: a ball roughened by noise, its origin at its centre. */
+	inline const FName Crown("Crown");
 
 	/** Height of the arch head over its width. */
 	constexpr double ArchRise = 0.625;
+
+	/** A part this thin (m) in two directions is fine detail: see FSurKitSettings::FineCullDistance. */
+	constexpr double FineBelow = 0.1;
 }
 
 /** What a builder is made of: the kit meshes, the surfaces, and how its instances are grouped. */
@@ -50,6 +64,13 @@ struct NEWROZ_API FSurKitSettings
 	/** Parts no bigger than a metre cast no shadow and stop drawing beyond this distance (cm). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kit")
 	double DetailCullDistance = 30000.0;
+
+	/**
+	 * Bars, straps and studs, thinner than SurPart::FineBelow in two directions, stop drawing beyond
+	 * this distance (cm) and never block movement: past it they are thinner than a pixel on a phone.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kit")
+	double FineCullDistance = 6000.0;
 };
 
 /**
@@ -66,19 +87,59 @@ public:
 	/** Adds one instance. Transform is relative to the owner; its scale is the part's size in metres. */
 	void Add(FName Part, FName Material, const FTransform& Transform, bool bSolid);
 
+	/**
+	 * While muted, nothing is added. A builder can leave a building out this way and still draw the same
+	 * random numbers for it, so everything it builds afterwards stays where it was.
+	 */
+	void Mute(bool bInMuted) { bMuted = bInMuted; }
+
 	/** Whether a part of this kind blocks movement when it starts Base metres above its place's ground. */
 	bool IsSolid(FName Part, double Base) const;
+
+	/**
+	 * A warm lamp without shadows, for a room the sky does not reach. At is relative to the owner,
+	 * Reach in metres. Each is a light of its own, so a room gets a few and a street none.
+	 */
+	void Light(const FVector& At, double Reach, double Candelas);
 
 	/** Creates the components. Call once, after everything is added. */
 	void Finish();
 
 private:
-	/** Part, surface, cell, solid, detail. */
-	using FPool = TTuple<FName, FName, FIntPoint, bool, bool>;
+	/** How far a part is drawn and whether it casts a shadow, by its size. */
+	enum class ETier : uint8 { Body, Detail, Fine };
+
+	/** Part, surface, cell, tier. */
+	using FPool = TTuple<FName, FName, FIntPoint, ETier>;
+	/** Part, cell. */
+	using FBlock = TTuple<FName, FIntPoint>;
+
+	UInstancedStaticMeshComponent* Component(FName Part, const TCHAR* Suffix, const TArray<FTransform>& Instances) const;
 
 	AActor* Owner;
 	const FSurKitSettings& Settings;
-	TMap<FPool, TArray<FTransform>> Pools;
+	struct FInstances
+	{
+		TArray<FTransform> All;
+		/** Those of All that block movement. */
+		TArray<FTransform> Solid;
+	};
+
+	/**
+	 * One drawn component each. Whether a part blocks is not in the key, so a wall and the trim above head
+	 * height on it stay one draw group: a pool that is solid throughout blocks by itself, and the solid
+	 * parts of a mixed one go to a hidden collision-only component shared by its cell.
+	 */
+	TMap<FPool, FInstances> Pools;
+
+	struct FLamp
+	{
+		FVector At;
+		double Reach;
+		double Candelas;
+	};
+	TArray<FLamp> Lamps;
+	bool bMuted = false;
 };
 
 /**
@@ -100,8 +161,22 @@ struct NEWROZ_API FSurPlace
 
 	/** Box standing on LY. */
 	void Box(double W, double H, double D, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
+	/** Box standing on LY that is walked on however high it is: a roof someone can climb to. */
+	void Deck(double W, double H, double D, FName Material, double LX, double LY, double LZ) const;
 	/** Cylinder standing on LY. */
 	void Cyl(double R, double H, FName Material, double LX, double LY, double LZ) const;
+	/** Round cone standing on LY. */
+	void Cone(double R, double H, FName Material, double LX, double LY, double LZ) const;
+	/** Square pyramid standing on LY, Side along each edge of its base. */
+	void Pyramid(double Side, double H, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
+	/** Hemisphere standing on LY. */
+	void Dome(double R, FName Material, double LX, double LY, double LZ) const;
+	/** Pitched roof standing on LY: Span across, Length along its ridge, which runs along local Z (turned by Ry). */
+	void Gable(double Span, double H, double Length, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
+	/** Ellipsoid centred on LY. */
+	void Ball(double W, double H, double D, FName Material, double LX, double LY, double LZ) const;
+	/** Tree crown centred on LY. */
+	void Crown(double W, double H, double D, FName Material, double LX, double LY, double LZ, double Ry = 0) const;
 	/**
 	 * Wall pierced by Count pointed arches, centred on LX/LZ, standing on LY and running
 	 * along local X (turned by Ry). Each opening is ArchW wide and ArchH high.
