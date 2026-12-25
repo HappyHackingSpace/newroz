@@ -38,8 +38,11 @@ void FSurKit::Add(FName Part, FName Material, const FTransform& Transform, bool 
 {
 	const FVector Location = Transform.GetLocation();
 	const FIntPoint Cell(FMath::FloorToInt32(Location.X / Settings.CellSize), FMath::FloorToInt32(Location.Y / Settings.CellSize));
-	const bool bDetail = Transform.GetScale3D().GetAbsMax() <= 1.0;
-	Pools.FindOrAdd(FPool(Part, Material, Cell, bSolid, bDetail)).Add(Transform);
+	const FVector Size = Transform.GetScale3D().GetAbs();
+	// Thin in two directions: the middle one of the three sizes decides
+	const bool bFine = Size.X + Size.Y + Size.Z - Size.GetMax() - Size.GetMin() <= SurPart::FineBelow;
+	const ETier Tier = bFine ? ETier::Fine : Size.GetMax() <= 1.0 ? ETier::Detail : ETier::Body;
+	Pools.FindOrAdd(FPool(Part, Material, Cell, bSolid && !bFine, Tier)).Add(Transform);
 }
 
 bool FSurKit::IsSolid(FName Part, double Base) const
@@ -49,9 +52,16 @@ bool FSurKit::IsSolid(FName Part, double Base) const
 
 void FSurKit::Finish()
 {
+	int32 Count[3] = {0, 0, 0};
 	for (const TPair<FPool, TArray<FTransform>>& Pool : Pools)
 	{
-		const auto& [Part, Material, Cell, bSolid, bDetail] = Pool.Key;
+		Count[static_cast<int32>(Pool.Key.Get<4>())] += Pool.Value.Num();
+	}
+	UE_LOG(LogTemp, Display, TEXT("%s: %d instances in %d components, of them %d detail and %d fine"), *Owner->GetName(),
+		Count[0] + Count[1] + Count[2], Pools.Num(), Count[1], Count[2]);
+	for (const TPair<FPool, TArray<FTransform>>& Pool : Pools)
+	{
+		const auto& [Part, Material, Cell, bSolid, Tier] = Pool.Key;
 		UStaticMesh* Mesh = Settings.Parts.FindRef(Part);
 		if (!Mesh)
 		{
@@ -69,10 +79,10 @@ void FSurKit::Finish()
 		Component->SetMobility(EComponentMobility::Static);
 		Component->SetCollisionProfileName(bSolid ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
 		Component->SetCanEverAffectNavigation(bSolid);
-		if (bDetail)
+		if (Tier != ETier::Body)
 		{
 			Component->SetCastShadow(false);
-			Component->SetCullDistances(0, FMath::RoundToInt32(Settings.DetailCullDistance));
+			Component->SetCullDistances(0, FMath::RoundToInt32(Tier == ETier::Fine ? Settings.FineCullDistance : Settings.DetailCullDistance));
 		}
 		Component->SetupAttachment(Owner->GetRootComponent());
 		Component->AddInstances(Pool.Value, false);

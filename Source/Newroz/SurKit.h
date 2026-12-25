@@ -24,6 +24,9 @@ namespace SurPart
 
 	/** Height of the arch head over its width. */
 	constexpr double ArchRise = 0.625;
+
+	/** A part this thin (m) in two directions is fine detail: see FSurKitSettings::FineCullDistance. */
+	constexpr double FineBelow = 0.1;
 }
 
 /** What a builder is made of: the kit meshes, the surfaces, and how its instances are grouped. */
@@ -57,6 +60,13 @@ struct NEWROZ_API FSurKitSettings
 	/** Parts no bigger than a metre cast no shadow and stop drawing beyond this distance (cm). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kit")
 	double DetailCullDistance = 30000.0;
+
+	/**
+	 * Bars, straps and studs, thinner than SurPart::FineBelow in two directions, stop drawing beyond
+	 * this distance (cm) and never block movement: past it they are thinner than a pixel on a phone.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kit")
+	double FineCullDistance = 6000.0;
 };
 
 /**
@@ -80,8 +90,11 @@ public:
 	void Finish();
 
 private:
-	/** Part, surface, cell, solid, detail. */
-	using FPool = TTuple<FName, FName, FIntPoint, bool, bool>;
+	/** How far a part is drawn and whether it casts a shadow, by its size. */
+	enum class ETier : uint8 { Body, Detail, Fine };
+
+	/** Part, surface, cell, solid, tier. */
+	using FPool = TTuple<FName, FName, FIntPoint, bool, ETier>;
 
 	AActor* Owner;
 	const FSurKitSettings& Settings;

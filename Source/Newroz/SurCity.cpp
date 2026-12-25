@@ -90,6 +90,50 @@ namespace
 		double R;
 	};
 
+	// --- House details (Out is +1 on a wall that faces local +Z, -1 on one that faces -Z) ---
+
+	/** Iron bars over a window W wide and H high whose sill is at LY, on the wall face at LZ. */
+	void Grille(const FSurPlace& P, double W, double H, double LX, double LY, double LZ, int32 Out)
+	{
+		const double Z = LZ + Out * 0.1;
+		for (const int32 Bar : {-1, 0, 1})
+		{
+			P.Box(0.035, H + 0.12, 0.035, Mat::Iron, LX + Bar * W * 0.27, LY - 0.06, Z);
+		}
+		P.Box(W + 0.12, 0.035, 0.035, Mat::Iron, LX, LY + H * 0.3, Z);
+		P.Box(W + 0.12, 0.035, 0.035, Mat::Iron, LX, LY + H * 0.7, Z);
+	}
+
+	/** Two iron straps and a knocker on a door W wide that stands on LY, on the wall face at LZ. */
+	void DoorIron(const FSurPlace& P, double W, double LX, double LY, double LZ, int32 Out)
+	{
+		const double Z = LZ + Out * 0.08;
+		P.Box(W - 0.1, 0.07, 0.03, Mat::Iron, LX, LY + 0.55, Z);
+		P.Box(W - 0.1, 0.07, 0.03, Mat::Iron, LX, LY + 1.65, Z);
+		P.Box(0.09, 0.14, 0.05, Mat::Iron, LX + W * 0.22, LY + 1.1, Z);
+	}
+
+	/** Timber eave under a roof edge at LY: a board carried on rafter ends, along a wall W long. */
+	void Eave(const FSurPlace& P, double W, double LX, double LY, double LZ, int32 Out)
+	{
+		P.Box(W + 0.5, 0.07, 0.6, Mat::Wood, LX, LY - 0.07, LZ + Out * 0.3);
+		const int32 Rafters = FMath::Max(2, FMath::RoundToInt32(W / 1.3));
+		for (int32 I = 0; I < Rafters; ++I)
+		{
+			P.Box(0.12, 0.14, 0.55, Mat::Wood, LX - W / 2 + (I + 0.5) * W / Rafters, LY - 0.21, LZ + Out * 0.275);
+		}
+	}
+
+	/** Low wall around a flat roof W by D whose top is at LY: people sleep up here in summer. */
+	void Parapet(const FSurPlace& P, double W, double D, FName Material, double LX, double LY, double LZ)
+	{
+		for (const int32 S : {-1, 1})
+		{
+			P.Box(W, 0.55, 0.22, Material, LX, LY, LZ + S * (D / 2 - 0.11));
+			P.Box(0.22, 0.55, D - 0.44, Material, LX + S * (W / 2 - 0.11), LY, LZ);
+		}
+	}
+
 	// --- Building parts (local +Z is the front) ---
 
 	/** Artuqid square stone minaret (Ulu Cami, Hz. Suleyman, Nebi). */
@@ -614,6 +658,9 @@ void ASurCity::Rebuild()
 		return false;
 	};
 
+	// Details draw from their own sequence, so adding one never moves a house
+	FRandom Detail(1071);
+
 	auto House = [&](const FVector2D& At, double W, double D, double Rot)
 	{
 		const double H = 5 + Rand() * 4;
@@ -642,10 +689,17 @@ void ASurCity::Rebuild()
 		for (const int32 S : {-1, 1})
 		{
 			HP.Box(0.7, 0.9, 0.12, Mat::Window, S * W * 0.25, H * 0.66, -D / 2 - 0.02);
+			Grille(HP, 0.7, 0.9, S * W * 0.25, H * 0.66, -D / 2 - 0.02, -1);
+		}
+		Eave(HP, W, 0, H, -D / 2, -1);
+		if (Detail() < 0.5)
+		{
+			Parapet(HP, W + 0.2, 4.6, Body, 0, H + 0.35, -D / 2 + 2.2);
 		}
 		// Arched wooden street door
 		HP.Arches(2, 3, 0.3, 1.5, 2.7, 1, Mat::Limestone, -Side * W * 0.2, 0, D / 2 + 0.05);
 		HP.Box(1.5, 2.4, 0.12, Mat::Wood, -Side * W * 0.2, 0, D / 2 - 0.02);
+		DoorIron(HP, 1.5, -Side * W * 0.2, 0, D / 2 - 0.02, 1);
 		// Courtyard, iwan and windows
 		HP.Box(W - 4, 0.06, D - 5, Mat::Limestone, -Side * 1.8, 0.05, 0.6);
 		HP.Arches(W * 0.35, H * 0.62, 0.4, W * 0.2, H * 0.5, 1, Mat::Ablak, -Side * W * 0.15, 0, -D / 2 + 4.6);
@@ -656,11 +710,17 @@ void ASurCity::Rebuild()
 		}
 		if (bStreetTall)
 		{
+			const bool bBay = Rand() < 0.6;
 			for (const int32 S : {-1, 1})
 			{
 				HP.Box(0.6, 0.8, 0.12, Mat::Window, S * W * 0.3, H * 0.6, D / 2 + 0.02);
+				// The bay covers the window on its side
+				if (!bBay || S != Side)
+				{
+					Grille(HP, 0.6, 0.8, S * W * 0.3, H * 0.6, D / 2 + 0.02, 1);
+				}
 			}
-			if (Rand() < 0.6)
+			if (bBay)
 			{
 				// Wooden bay window over the lane
 				HP.Box(W * 0.42, 2, 1.1, Mat::LightWood, Side * W * 0.12, H * 0.48, D / 2 + 0.55);
@@ -729,11 +789,24 @@ void ASurCity::Rebuild()
 			{
 				HP.Box(W + 0.08, 0.3, D + 0.08, Mat::Limestone, 0, H - 0.75, 0);
 			}
-			HP.Box(1.2, 2.2, 0.12, Mat::Wood, W * 0.2, 0, D / 2 + 0.02);
-			HP.Box(1.7, 0.28, 0.2, Mat::Limestone, W * 0.2, 2.2, D / 2 + 0.02);
+			// Proud of the plinth: at the same depth the two flicker along the bottom of the door
+			HP.Box(1.2, 2.2, 0.12, Mat::Wood, W * 0.2, 0, D / 2 + 0.05);
+			HP.Box(1.7, 0.28, 0.2, Mat::Limestone, W * 0.2, 2.2, D / 2 + 0.05);
+			DoorIron(HP, 1.2, W * 0.2, 0, D / 2 + 0.05, 1);
 			Rand();
 			HP.Box(0.8, 1.0, 0.12, Mat::Window, -W * 0.25, H * 0.5, D / 2 + 0.02);
 			HP.Box(1.1, 0.14, 0.22, Mat::Limestone, -W * 0.25, H * 0.5 - 0.14, D / 2 + 0.02);
+			Grille(HP, 0.8, 1.0, -W * 0.25, H * 0.5, D / 2 + 0.02, 1);
+			// One house in three shades its front with an eave, one in three walls its roof
+			const double Kind = Detail();
+			if (Kind < 0.33)
+			{
+				Eave(HP, W, 0, H, D / 2, 1);
+			}
+			else if (Kind < 0.66)
+			{
+				Parapet(HP, W + 0.2, D + 0.2, Body, 0, H + 0.3, 0);
+			}
 			Occupied.Add({Lot, 4.6});
 		}
 	}
