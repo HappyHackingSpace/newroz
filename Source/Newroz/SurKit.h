@@ -90,6 +90,12 @@ public:
 	/** Whether a part of this kind blocks movement when it starts Base metres above its place's ground. */
 	bool IsSolid(FName Part, double Base) const;
 
+	/**
+	 * A warm lamp without shadows, for a room the sky does not reach. At is relative to the owner,
+	 * Reach in metres. Each is a light of its own, so a room gets a few and a street none.
+	 */
+	void Light(const FVector& At, double Reach, double Candelas);
+
 	/** Creates the components. Call once, after everything is added. */
 	void Finish();
 
@@ -119,6 +125,14 @@ private:
 	 * parts of a mixed one go to a hidden collision-only component shared by its cell.
 	 */
 	TMap<FPool, FInstances> Pools;
+
+	struct FLamp
+	{
+		FVector At;
+		double Reach;
+		double Candelas;
+	};
+	TArray<FLamp> Lamps;
 };
 
 /**

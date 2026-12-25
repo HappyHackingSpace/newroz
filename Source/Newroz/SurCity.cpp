@@ -248,25 +248,114 @@ namespace
 		RoundMinaret(P, W / 2 + 2.6, -W / 2 + 2.2, 1.4, MinaretH);
 	}
 
+	/** A carpet on the floor with a dark border around it. */
+	void Carpet(const FSurPlace& P, double W, double D, double LX, double LZ)
+	{
+		P.Box(W, 0.04, D, Mat::DarkBasalt, LX, 0.02, LZ);
+		P.Box(W - 0.3, 0.05, D - 0.3, Mat::Kilim, LX, 0.03, LZ);
+	}
+
+	/** A lamp on a chain from a ceiling at Ceiling, its foot at Y. Reach is how far its light carries; 0 for a lamp that only glows. */
+	void HangingLamp(const FSurPlace& P, double LX, double LZ, double Y, double Ceiling, double Reach = 0)
+	{
+		if (Reach > 0)
+		{
+			P.Kit.Light(P.At(LX, Y - 0.3, LZ), Reach, 90.0);
+		}
+		P.Cyl(0.025, Ceiling - Y - 0.45, Mat::Iron, LX, Y + 0.45, LZ);
+		P.Box(0.36, 0.45, 0.36, Mat::Lamp, LX, Y, LZ);
+		P.Box(0.5, 0.05, 0.5, Mat::Copper, LX, Y + 0.45, LZ);
+	}
+
 	/**
 	 * The Great Mosque: a prayer hall to the south with its raised central hall, a court with two-storey
-	 * columned fronts to east and west, the square minaret behind the hall, two fountains.
+	 * columned fronts to east and west, the square minaret behind the hall, two fountains. The hall is open:
+	 * three aisles in each wing, the mihrab and the minbar on the qibla wall.
 	 */
 	void UluCami(const FSurPlace& P)
 	{
 		constexpr double W = 60;
-		P.Box(W, 13, 16, Mat::Basalt, 0, 0, 22);
-		P.Gable(17.2, 5.4, W + 0.6, Mat::DarkBasalt, 0, 13, 22, UE_HALF_PI);
-		// Prayer hall facade: ablak arcade with the raised central hall in the middle
+		// The prayer hall is a shell you walk into: local Z from HallNorth to HallSouth, the qibla wall
+		constexpr double HallH = 13, HallNorth = 14.1, HallSouth = 30, HallMid = 22, Wall = 1.0;
 		constexpr int32 Bays = 9;
-		constexpr double Nave = 14, NaveH = 17;
+		constexpr double Nave = 14, NaveH = 17, DoorW = 2.0, DoorH = 3.3;
+		P.Box(W, HallH, Wall, Mat::Basalt, 0, 0, HallSouth - Wall / 2);
+		for (const int32 S : {-1, 1})
+		{
+			P.Box(Wall, HallH, HallSouth - HallNorth, Mat::Basalt, S * (W / 2 - Wall / 2), 0, (HallNorth + HallSouth) / 2);
+			// Each wing keeps its own roof, so the central hall stays open up to its beams
+			const double Wing = (W + 0.6 - Nave) / 2;
+			P.Gable(17.2, 5.4, Wing, Mat::DarkBasalt, S * (Nave / 2 + Wing / 2), HallH, HallMid, UE_HALF_PI);
+		}
+		// Prayer hall facade: ablak arcade with the raised central hall in the middle
 		P.Arches(W, 12, 1, 3.6, 8.2, Bays, Mat::Ablak, 0, 0, 13.6);
-		P.Box(Nave, NaveH, 2.5, Mat::Ablak, 0, 0, 13.4);
+		P.Arches(Nave, NaveH, 2.5, 3.6, 7.0, 1, Mat::Ablak, 0, 0, 13.4);
 		P.Arches(10, 14, 0.6, 6, 11, 1, Mat::Limestone, 0, 0, 12);
 		// The central hall stands above the wings and carries its own roof across theirs
-		P.Box(Nave, NaveH, 16.4, Mat::Basalt, 0, 0, 22);
 		P.Gable(Nave + 0.8, 4.6, 19.6, Mat::DarkBasalt, 0, NaveH, 21.4);
-		P.Box(3.2, 6.4, 0.25, Mat::Wood, 0, 0, 13.95);
+		P.Box(Nave, NaveH - HallH, Wall, Mat::Basalt, 0, HallH, HallSouth - Wall / 2);
+		for (const int32 S : {-1, 1})
+		{
+			const double Inner = HallSouth - Wall - HallNorth - Wall;
+			P.Arches(Inner, NaveH, Wall, 3.4, 8.5, 3, Mat::Basalt, S * (Nave / 2 - Wall / 2), 0, HallNorth + Wall + Inner / 2, UE_HALF_PI);
+			// Three aisles in each wing: two rows of piers and arches that run along the qibla wall
+			const double Aisles = W / 2 - Wall - Nave / 2;
+			for (const double Z : {19.4, 24.6})
+			{
+				P.Arches(Aisles, HallH, 0.9, 4.0, 7.5, 4, Mat::Basalt, S * (Nave / 2 + Aisles / 2), 0, Z);
+			}
+			// Carpets in pieces: the kilim pattern is drawn once across each
+			for (const double Z : {17.0, 22.0, 27.0})
+			{
+				for (int32 I = 0; I < 4; ++I)
+				{
+					Carpet(P, Aisles / 4 - 0.5, 3.4, S * (Nave / 2 + Aisles * (I + 0.5) / 4), Z);
+				}
+			}
+			for (int32 I = 0; I < 4; ++I)
+			{
+				// Every other lamp gives light: a phone draws only a few lights on one surface
+				HangingLamp(P, S * (Nave / 2 + Aisles * (I + 0.5) / 4), HallMid, 5.4, HallH, I % 2 ? 11.0 : 0.0);
+			}
+		}
+		for (const int32 S : {-1, 1})
+		{
+			for (const double Z : {18.2, 22.4, 26.6})
+			{
+				Carpet(P, Nave / 2 - 1.6, 3.8, S * (Nave / 4 - 0.35), Z);
+			}
+		}
+		for (const double Z : {16.5, 19.0, 21.5, 24.0, 26.5})
+		{
+			P.Box(Nave - Wall, 0.35, 0.35, Mat::Wood, 0, 15.6, Z);
+		}
+		for (const double Z : {18.0, 22.0, 26.0})
+		{
+			HangingLamp(P, 0, Z, 7.0, 15.6, Z == 22.0 ? 0.0 : 13.0);
+		}
+		// Mihrab in the qibla wall, and the minbar to its right as one faces it
+		const double Qibla = HallSouth - Wall;
+		P.Arches(3.6, 6.4, 0.5, 2.0, 4.6, 1, Mat::Limestone, 0, 0, Qibla - 0.25);
+		P.Box(2.0, 4.6, 0.1, Mat::Ablak, 0, 0, Qibla - 0.05);
+		P.Box(4.2, 0.4, 0.6, Mat::Limestone, 0, 6.4, Qibla - 0.3);
+		constexpr int32 Steps = 7;
+		constexpr double Rise = 0.4, Run = 0.5, MinbarX = -4.4;
+		for (int32 I = 0; I < Steps; ++I)
+		{
+			P.Box(1.1, Rise * (I + 1), Run, Mat::Wood, MinbarX, 0, Qibla - 1.4 - Run * (Steps - 1 - I));
+		}
+		for (const FVector2D Post : {FVector2D(-0.5, -0.5), FVector2D(0.5, -0.5), FVector2D(-0.5, 0.5), FVector2D(0.5, 0.5)})
+		{
+			P.Box(0.12, 2.3, 0.12, Mat::Wood, MinbarX + Post.X, Rise * Steps, Qibla - 0.75 + Post.Y * 0.9);
+		}
+		P.Box(1.1, Rise * Steps, 1.0, Mat::Wood, MinbarX, 0, Qibla - 0.75);
+		P.Pyramid(1.4, 1.1, Mat::Wood, MinbarX, Rise * Steps + 2.3, Qibla - 0.75);
+		// The court side of the hall, behind the arcade: a doorway in each bay of the wings
+		for (const int32 S : {-1, 1})
+		{
+			const double Gap = W / Bays * 1.5 - Nave / 2;
+			P.Box(Gap, HallH, Wall, Mat::Basalt, S * (Nave / 2 + Gap / 2), 0, HallNorth + Wall / 2);
+		}
 		// A door and a window in each bay of the wings, and the two inscription bands that run along the front
 		for (int32 Bay = 0; Bay < Bays; ++Bay)
 		{
@@ -275,8 +364,13 @@ namespace
 			{
 				continue;
 			}
-			P.Box(2.0, 3.3, 0.2, Mat::Wood, X, 0, 13.98);
-			P.Box(2.5, 0.3, 0.3, Mat::Limestone, X, 3.3, 13.95);
+			const double Side = (W / Bays - DoorW) / 2;
+			for (const int32 S : {-1, 1})
+			{
+				P.Box(Side, HallH, Wall, Mat::Basalt, X + S * (DoorW / 2 + Side / 2), 0, HallNorth + Wall / 2);
+			}
+			P.Box(DoorW, HallH - DoorH, Wall, Mat::Basalt, X, DoorH, HallNorth + Wall / 2);
+			P.Box(DoorW + 0.5, 0.3, 0.3, Mat::Limestone, X, DoorH, 13.95);
 			P.Box(1.7, 2.1, 0.12, Mat::Limestone, X, 4.9, 13.98);
 			P.Box(1.3, 1.7, 0.12, Mat::Window, X, 5.1, 13.94);
 		}

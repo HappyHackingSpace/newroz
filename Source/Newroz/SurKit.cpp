@@ -1,6 +1,7 @@
 #include "SurKit.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Actor.h"
@@ -24,8 +25,8 @@ FSurKit::FSurKit(AActor* InOwner, const FSurKitSettings& InSettings)
 	: Owner(InOwner)
 	, Settings(InSettings)
 {
-	TInlineComponentArray<UInstancedStaticMeshComponent*> Existing(Owner);
-	for (UInstancedStaticMeshComponent* Component : Existing)
+	TInlineComponentArray<USceneComponent*> Existing(Owner);
+	for (USceneComponent* Component : Existing)
 	{
 		if (Component->ComponentHasTag(KitTag))
 		{
@@ -75,8 +76,29 @@ UInstancedStaticMeshComponent* FSurKit::Component(FName Part, const TCHAR* Suffi
 	return Made;
 }
 
+void FSurKit::Light(const FVector& At, double Reach, double Candelas)
+{
+	Lamps.Add({At, Reach, Candelas});
+}
+
 void FSurKit::Finish()
 {
+	for (const FLamp& Lamp : Lamps)
+	{
+		auto* Made = NewObject<UPointLightComponent>(Owner, MakeUniqueObjectName(Owner, UPointLightComponent::StaticClass(), TEXT("Lamp")), RF_Transactional);
+		Made->ComponentTags.Add(KitTag);
+		// Without baked lighting a light has to be movable to show at all; no shadows keeps it cheap on a phone
+		Made->SetMobility(EComponentMobility::Movable);
+		Made->SetupAttachment(Owner->GetRootComponent());
+		Made->SetRelativeLocation(Lamp.At);
+		Made->SetIntensityUnits(ELightUnits::Candelas);
+		Made->SetIntensity(Lamp.Candelas);
+		Made->SetAttenuationRadius(Lamp.Reach * 100.0);
+		Made->SetLightColor(FLinearColor(1.0f, 0.72f, 0.42f));
+		Made->SetCastShadows(false);
+		Owner->AddInstanceComponent(Made);
+		Made->RegisterComponent();
+	}
 	int32 Count[3] = {0, 0, 0};
 	int32 Solid = 0;
 	TMap<FBlock, TArray<FTransform>> Blocks;
