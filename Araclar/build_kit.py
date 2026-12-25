@@ -56,7 +56,6 @@ FLATS = {
     "Gold": ((1.0, 0.71, 0.29), 0.3, 1.0, 0.0),
     "Copper": ((0.95, 0.5, 0.34), 0.35, 1.0, 0.0),
     "Iron": ((0.05, 0.05, 0.055), 0.5, 1.0, 0.0),
-    "Lead": ((0.16, 0.175, 0.19), 0.6, 0.5, 0.0),
     "Ember": ((1.0, 0.25, 0.03), 0.6, 0.0, 8.0),
     "Lamp": ((1.0, 0.72, 0.35), 0.6, 0.0, 12.0),
 }
@@ -550,24 +549,41 @@ float3 wood = float3(0.16, 0.1, 0.055);
 return (edge < 0.09 || bars < 0.03) ? wood : lerp(float3(0.012, 0.014, 0.02), float3(0.035, 0.045, 0.06), UV.y);
 """
 
-# Surface: (pattern, tint the pattern reads as Color or None, roughness)
+# A dome or a minaret cap sheathed in lead: sheets run from the foot to the crown and are rolled together
+# along raised seams, and the metal weathers unevenly. Local is the part's own vertex position, since the
+# kit's box-projected texture coordinates do not run around a dome.
+LEAD = """
+float turn = atan2(Local.y, Local.x) / 6.2831853;
+float sheet = frac(turn * 16.0);
+float seam = smoothstep(0.42, 0.5, abs(sheet - 0.5));
+float worn = 0.5 + 0.5 * sin(floor(turn * 16.0 + 8.0) * 12.9898);
+float3 lead = lerp(float3(0.13, 0.145, 0.16), float3(0.2, 0.215, 0.23), worn);
+return lerp(lead, float3(0.07, 0.078, 0.088), seam);
+"""
+
+# Surface: (pattern, tint the pattern reads as Color or None, roughness, metallic)
 PATTERNS = {
-    "Kilim": (KILIM, None, 0.95),
-    "Window": (WINDOW, None, 0.35),
-    "Awning0": (AWNING, (0.55, 0.08, 0.06), 0.9),
-    "Awning1": (AWNING, (0.1, 0.3, 0.12), 0.9),
-    "Awning2": (AWNING, (0.75, 0.55, 0.12), 0.9),
-    "Awning3": (AWNING, (0.1, 0.2, 0.4), 0.9),
+    "Kilim": (KILIM, None, 0.95, 0.0),
+    "Window": (WINDOW, None, 0.35, 0.0),
+    "Lead": (LEAD, None, 0.6, 0.5),
+    "Awning0": (AWNING, (0.55, 0.08, 0.06), 0.9, 0.0),
+    "Awning1": (AWNING, (0.1, 0.3, 0.12), 0.9, 0.0),
+    "Awning2": (AWNING, (0.75, 0.55, 0.12), 0.9, 0.0),
+    "Awning3": (AWNING, (0.1, 0.2, 0.4), 0.9, 0.0),
 }
 
 
-def pattern_material(name, code, roughness, tinted):
+def pattern_material(name, code, roughness, metallic, tinted):
     mat = load_or_create(MATERIALS, name, unreal.Material, unreal.MaterialFactoryNew())
     mel.delete_all_material_expressions(mat)
     mat.set_editor_property("used_with_instanced_static_meshes", True)
-    uv = expr(mat, unreal.MaterialExpressionTextureCoordinate, -700, 0)
-    drawn = custom(mat, -450, 0, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ["UV", "Color"] if tinted else ["UV"])
-    link(uv, drawn, "UV")
+    local = "Local" in code
+    drawn = custom(mat, -450, 0, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+                   ["Local" if local else "UV"] + (["Color"] if tinted else []))
+    if local:
+        link(expr(mat, unreal.MaterialExpressionLocalPosition, -700, 0), drawn, "Local")
+    else:
+        link(expr(mat, unreal.MaterialExpressionTextureCoordinate, -700, 0), drawn, "UV")
     if tinted:
         color = expr(mat, unreal.MaterialExpressionVectorParameter, -700, 150, parameter_name="Color",
                      default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1))
@@ -575,6 +591,9 @@ def pattern_material(name, code, roughness, tinted):
     mel.connect_material_property(drawn, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rough = expr(mat, unreal.MaterialExpressionConstant, -450, 300, r=roughness)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    if metallic:
+        metal = expr(mat, unreal.MaterialExpressionConstant, -450, 400, r=metallic)
+        mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
     mel.recompile_material(mat)
     eal.save_loaded_asset(mat)
     return mat
@@ -595,11 +614,11 @@ def pattern(master, name, tint):
 
 def pattern_materials():
     masters = {}
-    for name, (code, tint, roughness) in PATTERNS.items():
-        # Kilim and Window are their own masters; the four awnings share one
+    for name, (code, tint, roughness, metallic) in PATTERNS.items():
+        # Each pattern is its own master; the four awnings share one
         key = "Awning" if code is AWNING else name
         if key not in masters:
-            masters[key] = pattern_material(f"M_{key}", code, roughness, tint is not None)
+            masters[key] = pattern_material(f"M_{key}", code, roughness, metallic, tint is not None)
         pattern(masters[key], name, tint)
 
 
