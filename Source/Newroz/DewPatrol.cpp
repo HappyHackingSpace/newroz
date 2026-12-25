@@ -1,15 +1,19 @@
 #include "DewPatrol.h"
 
 #include "AIController.h"
+#include "Animation/AnimSequence.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
+#include "Combat.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "FotografModu.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GorevYoneticisi.h"
 #include "KawaCharacter.h"
+#include "NewrozHUD.h"
 #include "Kismet/GameplayStatics.h"
 #include "PlanData.h"
 #include "Sound/SoundBase.h"
@@ -31,6 +35,8 @@ namespace Sentry
 	// A chase is given up this long after Kawa was last seen, or this far from the route (cm)
 	constexpr float GiveUp = 5.f;
 	constexpr double Leash = 7000.0;
+	// On the way home it heeds Kawa again once inside this share of the leash
+	constexpr double HeedAgain = 0.7;
 	// Once chasing, a dêw sees farther and all around: it is looking for him now
 	constexpr float ChaseSight = 2400.f;
 	constexpr float RunHeard = 480.f;
@@ -39,6 +45,15 @@ namespace Sentry
 	const FColor WaryColour(255, 200, 40);
 	const FColor SureColour(230, 40, 30);
 	// Seconds the screen takes to go dark and to clear again around a catch
+	// Seconds between two of its blows, and where in its swing the blow comes down
+	constexpr float BetweenBlows = 1.7f;
+	constexpr float Impact = 0.45f;
+	// Seconds after a blow of the hammer before it can strike again
+	constexpr float ReelLight = 0.9f;
+	constexpr float ReelHeavy = 2.2f;
+	// Its blow reaches a little past where it stopped, so stepping straight back does not save Kawa; rolling does
+	constexpr float BlowReach = 215.f;
+	constexpr float BlowHalfArc = 60.f;
 	constexpr float FadeOut = 0.35f;
 	constexpr float FadeIn = 0.7f;
 }
@@ -62,6 +77,16 @@ ADewGuard::ADewGuard()
 	Mark->SetCastShadow(false);
 	Mark->SetVisibility(false);
 
+	Pips = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Pips"));
+	Pips->SetupAttachment(RootComponent);
+	Pips->SetRelativeLocation(FVector(0.f, 0.f, 104.f));
+	Pips->SetHorizontalAlignment(EHTA_Center);
+	Pips->SetWorldSize(34.f);
+	Pips->SetTextRenderColor(Sentry::SureColour);
+	Pips->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Pips->SetCastShadow(false);
+	Pips->SetVisibility(false);
+
 	static ConstructorHelpers::FObjectFinder<USoundBase> Stroke(TEXT("/Game/Sesler/S_Dum.S_Dum"));
 	Alarm = Stroke.Object;
 }
@@ -75,8 +100,49 @@ void ADewGuard::Watch(const TArray<FVector>& Route, int32 StartAt, float Yaw)
 	SetActorRotation(FRotator(0.f, Yaw, 0.f));
 }
 
+void ADewGuard::Hurt(float Damage, const AActor& From, bool bHeavy)
+{
+	if (!Alive())
+	{
+		return;
+	}
+	Life = FMath::Max(0.f, Life - Damage);
+	LandIn = -1.f;
+	LastSeen = From.GetActorLocation();
+	Unseen = 0.f;
+	Doubt = 1.f;
+	const FVector Away = (GetActorLocation() - LastSeen).GetSafeNormal2D();
+	UE_LOG(LogDewPatrol, Log, TEXT("%s takes %.0f, %.0f left"), *GetName(), Damage, Life);
+	if (Life <= 0.f)
+	{
+		State = EDewMind::Down;
+		Mark->SetVisibility(false);
+		Pips->SetVisibility(false);
+		GetCharacterMovement()->DisableMovement();
+		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		TekSeferlik(TEXT("Death01"), 1.f);
+		// Its own tick would stand it up again once the fall has played
+		SetActorTickEnabled(false);
+		SetLifeSpan(6.f);
+		return;
+	}
+	if (State != EDewMind::Chase)
+	{
+		Become(EDewMind::Chase);
+	}
+	LaunchCharacter(Away * (bHeavy ? 520.f : 240.f) + FVector(0.f, 0.f, 110.f), true, true);
+	TekSeferlik(TEXT("Hit_Chest"), bHeavy ? 0.6f : 1.2f);
+	// A heavy blow leaves it reeling long enough for Kawa to recover his own swing and strike again
+	Rest = FMath::Max(Rest, bHeavy ? Sentry::ReelHeavy : Sentry::ReelLight);
+}
+
 void ADewGuard::StandDown()
 {
+	if (!Alive())
+	{
+		return;
+	}
+	LandIn = -1.f;
 	Doubt = 0.f;
 	Unseen = 0.f;
 	Become(State == EDewMind::Patrol ? EDewMind::Patrol : EDewMind::Return);
@@ -135,16 +201,31 @@ void ADewGuard::Face(const FVector& At, float DeltaSeconds)
 	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.f, Want.Yaw, 0.f), DeltaSeconds, 160.f));
 }
 
-void ADewGuard::ShowMark() const
+void ADewGuard::ShowMark()
 {
+	// Setting a text rebuilds what draws it even when nothing changed, so each is set only when it does
 	const bool bSure = State == EDewMind::Chase;
 	Mark->SetVisibility(bSure || Doubt > 0.05f);
-	Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
-	Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	if (ShownSure != int32(bSure))
+	{
+		ShownSure = bSure;
+		Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
+		Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	}
+	// One stroke for each fifth of its health left, shown once it has been hit
+	Pips->SetVisibility(Life < FullHealth);
+	const int32 Strokes = FMath::CeilToInt32(Life / FullHealth * 5.f);
+	if (ShownStrokes != Strokes)
+	{
+		ShownStrokes = Strokes;
+		Pips->SetText(FText::FromString(FString::ChrN(Strokes, TEXT('I'))));
+	}
 	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		// Text reads from its +X side, so it is turned to look back at the camera
-		Mark->SetWorldRotation(FRotator(0.f, (Camera->GetCameraLocation() - Mark->GetComponentLocation()).Rotation().Yaw, 0.f));
+		const FRotator Back(0.f, (Camera->GetCameraLocation() - Mark->GetComponentLocation()).Rotation().Yaw, 0.f);
+		Mark->SetWorldRotation(Back);
+		Pips->SetWorldRotation(Back);
 	}
 }
 
@@ -158,6 +239,23 @@ void ADewGuard::Tick(float DeltaSeconds)
 		return;
 	}
 	const FVector Here = GetActorLocation();
+	Rest -= DeltaSeconds;
+	if (LandIn >= 0.f && (LandIn -= DeltaSeconds) < 0.f)
+	{
+		const FVector To = Kawa->GetActorLocation() - Here;
+		UCombat* Fight = GetWorld()->GetSubsystem<UCombat>();
+		if (Fight && To.Size2D() < Sentry::BlowReach && FMath::Abs(To.Z) < 150.0
+			&& FVector::DotProduct(GetActorForwardVector(), To.GetSafeNormal2D()) > FMath::Cos(FMath::DegreesToRadians(Sentry::BlowHalfArc)))
+		{
+			Fight->Hurt(StrikeDamage, *this);
+		}
+	}
+	if (Mesgul())
+	{
+		// Mid-swing or staggering from a blow: it neither walks nor thinks until that is over
+		ShowMark();
+		return;
+	}
 	const bool bSeen = Sees(*Kawa);
 	if (bSeen)
 	{
@@ -219,11 +317,16 @@ void ADewGuard::Tick(float DeltaSeconds)
 	case EDewMind::Chase:
 	{
 		const FVector Gap = Kawa->GetActorLocation() - Here;
-		if (bSeen && Gap.Size2D() < CatchReach * GetActorScale3D().X && FMath::Abs(Gap.Z) < 150.0)
+		if (bSeen && Gap.Size2D() < StrikeReach && FMath::Abs(Gap.Z) < 150.0)
 		{
-			if (Patrols)
+			Face(Kawa->GetActorLocation(), DeltaSeconds * 3.f);
+			if (Rest <= 0.f)
 			{
-				Patrols->Catch(*Kawa);
+				GetCharacterMovement()->StopMovementImmediately();
+				TekSeferlik(TEXT("Sword_Attack"), 1.f);
+				const UAnimSequence* Swing = Anim(TEXT("Sword_Attack"));
+				LandIn = (Swing ? Swing->GetPlayLength() : 1.f) * Sentry::Impact;
+				Rest = Sentry::BetweenBlows;
 			}
 			break;
 		}
@@ -238,8 +341,12 @@ void ADewGuard::Tick(float DeltaSeconds)
 		Go(LastSeen, Sentry::ChaseSpeed, DeltaSeconds);
 		break;
 	}
+	case EDewMind::Down:
+		break;
 	case EDewMind::Return:
-		if (bSeen)
+		// Not until it is well back inside its leash: at the very end of it, seeing Kawa would start a chase
+		// that the leash ends at once, over and over
+		if (bSeen && FVector::Dist2D(Here, Points[Next]) < Sentry::Leash * Sentry::HeedAgain)
 		{
 			Become(EDewMind::Wary);
 		}
@@ -266,7 +373,7 @@ int32 UDewPatrols::Guards() const
 	int32 Standing = 0;
 	for (const TWeakObjectPtr<ADewGuard>& One : Watch)
 	{
-		Standing += One.IsValid();
+		Standing += One.IsValid() && One->Alive();
 	}
 	return Standing;
 }
@@ -278,6 +385,7 @@ void UDewPatrols::OnWorldBeginPlay(UWorld& World)
 	if (Quests)
 	{
 		QuestHook = Quests->GorevBitti.AddUObject(this, &UDewPatrols::QuestDone);
+		ResetHook = Quests->StartedOver.AddUObject(this, &UDewPatrols::StartOver);
 	}
 	// Kawa is not in the world yet on this call; his starting place is the first place to be sent back to
 	World.GetTimerManager().SetTimer(Start, this, &UDewPatrols::Remember, 0.5f, false);
@@ -285,7 +393,27 @@ void UDewPatrols::OnWorldBeginPlay(UWorld& World)
 	{
 		return;
 	}
+	SetOut();
+}
 
+void UDewPatrols::StartOver()
+{
+	// The story begins again, and so does Dehak's watch: also after the last quest sent the dêws away
+	for (const TWeakObjectPtr<ADewGuard>& One : Watch)
+	{
+		if (One.IsValid())
+		{
+			One->Destroy();
+		}
+	}
+	Watch.Reset();
+	SetOut();
+	Remember();
+}
+
+void UDewPatrols::SetOut()
+{
+	UWorld& World = *GetWorld();
 	const TSharedPtr<FJsonObject> Plan = PlanData::Read(TEXT("harita.json"));
 	const TSharedPtr<FJsonObject>* Duty = nullptr;
 	if (!Plan || !Plan->TryGetObjectField(TEXT("devriye"), Duty))
@@ -368,6 +496,7 @@ void UDewPatrols::Deinitialize()
 	if (Quests)
 	{
 		Quests->GorevBitti.Remove(QuestHook);
+		Quests->StartedOver.Remove(ResetHook);
 	}
 	Super::Deinitialize();
 }
@@ -434,7 +563,13 @@ void UDewPatrols::SendHome()
 		return;
 	}
 	Kawa->SetActorLocationAndRotation(SafePlace, SafeFacing, false, nullptr, ETeleportType::TeleportPhysics);
-	Kawa->TuslariAc(true);
+	// Photo mode holds his keys too while it is open, and gives them back itself when it closes
+	const APlayerController* Holder = Cast<APlayerController>(Kawa->GetController());
+	const ANewrozHUD* Hud = Holder ? Cast<ANewrozHUD>(Holder->GetHUD()) : nullptr;
+	if (!(Hud && Hud->GetFotografModu() && Hud->GetFotografModu()->Acik()))
+	{
+		Kawa->TuslariAc(true);
+	}
 	if (APlayerController* Player = Cast<APlayerController>(Kawa->GetController()))
 	{
 		Player->SetControlRotation(SafeFacing);
@@ -443,5 +578,5 @@ void UDewPatrols::SendHome()
 			Player->PlayerCameraManager->StartCameraFade(1.f, 0.f, Sentry::FadeIn, FLinearColor::Black, false, false);
 		}
 	}
-	Kawa->Soyle(FText::FromString(TEXT("Dêw")), FText::FromString(TEXT("Bisekine! (Dur!) · Dêwler seni yakaladı; son güvenli yere döndün.")), 5.f);
+	Kawa->Soyle(FText::FromString(TEXT("Dêw")), FText::FromString(TEXT("Bisekine! (Dur!) · Dêwler seni alt etti; son güvenli yere döndün.")), 5.f);
 }

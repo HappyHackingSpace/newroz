@@ -61,7 +61,7 @@ void ANewrozHUD::DrawHUD()
 	UFont* Buyuk = GEngine->GetLargeFont();
 
 	// Tuşlar (sol üst)
-	Yaz(TEXT("WASD yürü · Shift koş · Boşluk zıpla · Q yuvarlan · Sol tık çekiç · H halay · E etkileşim · J görevler"),
+	Yaz(TEXT("WASD yürü · Shift koş · Boşluk zıpla · Q yuvarlan · Sol tık çekiç (basılı tut: ağır) · Sağ tık savunma · H halay · E etkileşim · J görevler"),
 		20.f * Olcek, 16.f * Olcek, FLinearColor(1.f, 1.f, 1.f, 0.75f), Kucuk, 1.2f * Olcek, false);
 
 	// Etkileşim (alt orta)
