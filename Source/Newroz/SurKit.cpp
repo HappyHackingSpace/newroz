@@ -114,6 +114,11 @@ void FSurPlace::Box(double W, double H, double D, FName Material, double LX, dou
 	Part(SurPart::Cube, Material, FVector(W, D, H), LX, LY, LZ, Ry, H / 2);
 }
 
+void FSurPlace::Deck(double W, double H, double D, FName Material, double LX, double LY, double LZ) const
+{
+	Kit.Add(SurPart::Cube, Material, FTransform(FRotator(0, -FMath::RadiansToDegrees(Rot), 0), At(LX, LY + H / 2, LZ), FVector(W, D, H)), true);
+}
+
 void FSurPlace::Cyl(double R, double H, FName Material, double LX, double LY, double LZ) const
 {
 	Part(SurPart::Cylinder, Material, FVector(R * 2, R * 2, H), LX, LY, LZ, 0, H / 2);

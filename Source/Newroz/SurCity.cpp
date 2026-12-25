@@ -709,8 +709,12 @@ void ASurCity::Rebuild()
 	FRandom Detail(1071);
 	// Trees draw from a stream of their own for the same reason
 	FRandom Leafy(2203);
+	// And so does what people keep in their courtyards
+	FRandom Life(3391);
 	int32 Kabaltis = 0;
 	int32 Trees = 0;
+	int32 OpenCourts = 0;
+	int32 Stairs = 0;
 
 	auto House = [&](const FVector2D& At, double W, double D, double Rot)
 	{
@@ -725,10 +729,44 @@ void ASurCity::Rebuild()
 		const int32 Side = Rand() < 0.5 ? -1 : 1;
 		const double H2 = H * (0.6 + Rand() * 0.3);
 		HP.Box(3.6, H2, D - 5.2, Body, Side * (W / 2 - 1.8), 0, 0.4);
-		HP.Box(3.8, 0.35, D - 5, Mat::Roof, Side * (W / 2 - 1.8), H2, 0.4);
+		// Every house draws the same six numbers, whether it uses them or not, so one house's luck never shifts the next one's
+		const double Luck[] = {Life(), Life(), Life(), Life(), Life(), Life()};
+		// Three courtyards in ten stand open to the lane
+		const bool bOpen = Luck[0] < 0.3;
+		constexpr double Rise = 0.3;
+		// An outside stair needs a side wing low enough to reach within its own length; mostly where someone can get in to climb it
+		const bool bStair = H2 + 0.35 <= D - 5.5 && Luck[1] < (bOpen ? 0.8 : 0.25);
+		if (bStair)
+		{
+			// The roof it leads to has to carry whoever climbs it
+			HP.Deck(3.8, 0.35, D - 5, Mat::Roof, Side * (W / 2 - 1.8), H2, 0.4);
+			// Along the court face of the side wing, rising towards the back. Every step stands on the ground, so each can be walked up.
+			for (int32 I = 0; I * Rise < H2 + 0.35; ++I)
+			{
+				HP.Box(0.9, FMath::Min((I + 1) * Rise, H2 + 0.35), Rise, Mat::Limestone, Side * (W / 2 - 4.05), 0, D / 2 - 2.35 - I * Rise);
+			}
+			++Stairs;
+		}
+		else
+		{
+			HP.Box(3.8, 0.35, D - 5, Mat::Roof, Side * (W / 2 - 1.8), H2, 0.4);
+		}
 		const bool bStreetTall = Rand() < 0.35;
 		const double StreetH = bStreetTall ? H * 0.9 : 3.6;
-		HP.Box(W, StreetH, 0.7, Body, 0, 0, D / 2 - 0.35);
+		const double Door = -Side * W * 0.2;
+		if (bOpen)
+		{
+			// The street wall in three pieces around a doorway, in place of one block
+			const double Jamb = 0.75;
+			HP.Box(W / 2 + Door - Jamb, StreetH, 0.7, Body, (-W / 2 + Door - Jamb) / 2, 0, D / 2 - 0.35);
+			HP.Box(W / 2 - Door - Jamb, StreetH, 0.7, Body, (W / 2 + Door + Jamb) / 2, 0, D / 2 - 0.35);
+			HP.Box(2 * Jamb, StreetH - 2.7, 0.7, Body, Door, 2.7, D / 2 - 0.35);
+			++OpenCourts;
+		}
+		else
+		{
+			HP.Box(W, StreetH, 0.7, Body, 0, 0, D / 2 - 0.35);
+		}
 		// The house turns blank walls to the lane: a pale course under each roof, a coping on the street
 		// wall and two small high windows at the back keep them from reading as bare boxes
 		if (Body == Mat::Basalt)
@@ -748,9 +786,44 @@ void ASurCity::Rebuild()
 			Parapet(HP, W + 0.2, 4.6, Body, 0, H + 0.35, -D / 2 + 2.2);
 		}
 		// Arched wooden street door
-		HP.Arches(2, 3, 0.3, 1.5, 2.7, 1, Mat::Limestone, -Side * W * 0.2, 0, D / 2 + 0.05);
-		HP.Box(1.5, 2.4, 0.12, Mat::Wood, -Side * W * 0.2, 0, D / 2 - 0.02);
-		DoorIron(HP, 1.5, -Side * W * 0.2, 0, D / 2 - 0.02, 1);
+		HP.Arches(2, 3, 0.3, 1.5, 2.7, 1, Mat::Limestone, Door, 0, D / 2 + 0.05);
+		if (bOpen)
+		{
+			// The leaf stands swung right back against the inside of the wall, on the side wing's side
+			HP.Box(1.5, 2.4, 0.12, Mat::Wood, Door + Side * 1.55, 0, D / 2 - 0.78);
+		}
+		else
+		{
+			HP.Box(1.5, 2.4, 0.12, Mat::Wood, Door, 0, D / 2 - 0.02);
+			DoorIron(HP, 1.5, Door, 0, D / 2 - 0.02, 1);
+		}
+		// What a household keeps outside. Each has its own corner of the court, clear of the door, the stair and the tree.
+		if (Luck[2] < 0.45)
+		{
+			// Tandir: a clay oven sunk in a low drum by the back wall, its mouth black with soot
+			const double TX = -Side * (W / 2 - 1.0), TZ = -D / 2 + 5.4;
+			HP.Cyl(0.45, 0.6, Mat::Plaster, TX, 0, TZ);
+			HP.Cyl(0.28, 0.04, Mat::Iron, TX, 0.6, TZ);
+		}
+		if (Luck[3] < 0.4)
+		{
+			// The courtyard well, under a wooden lid
+			const double WX = -Side * (W / 2 - 1.1), WZ = D / 2 - 1.6;
+			HP.Cyl(0.5, 0.7, Mat::Basalt, WX, 0, WZ);
+			HP.Cyl(0.42, 0.05, Mat::Wood, WX, 0.7, WZ);
+		}
+		if (Luck[4] < 0.5)
+		{
+			// Sedir: the bench under the iwan, with a kilim over it
+			HP.Box(2.4, 0.4, 0.75, Mat::Wood, -Side * W * 0.15, 0, -D / 2 + 5.3);
+			HP.Box(2.4, 0.1, 0.75, Mat::Kilim, -Side * W * 0.15, 0.4, -D / 2 + 5.3);
+		}
+		if (Luck[5] < 0.35)
+		{
+			// The summer bed: a wooden platform up on the roof, where the family sleeps through the hot months
+			HP.Box(2.2, 0.3, 1.5, Mat::Wood, Side * W * 0.22, H + 0.35, -D / 2 + 2.2);
+			HP.Box(2.0, 0.14, 1.3, Mat::Kilim, Side * W * 0.22, H + 0.65, -D / 2 + 2.2);
+		}
 		// Courtyard, iwan and windows
 		HP.Box(W - 4, 0.06, D - 5, Mat::Limestone, -Side * 1.8, 0.05, 0.6);
 		HP.Arches(W * 0.35, H * 0.62, 0.4, W * 0.2, H * 0.5, 1, Mat::Ablak, -Side * W * 0.15, 0, -D / 2 + 4.6);
@@ -972,7 +1045,8 @@ void ASurCity::Rebuild()
 		const FVector2D Facing = F.Value - F.Key;
 		Fountain(Place(F.Key, FMath::Atan2(Facing.X, Facing.Y)));
 	}
-	UE_LOG(LogTemp, Display, TEXT("%s: %d kabalti, %d fountains, %d trees"), *GetName(), Kabaltis, Fountains.Num(), Trees);
+	UE_LOG(LogTemp, Display, TEXT("%s: %d kabalti, %d fountains, %d trees, %d open courtyards, %d roof stairs"), *GetName(), Kabaltis, Fountains.Num(),
+		Trees, OpenCourts, Stairs);
 
 	// ================= STREET LAMPS =================
 	TArray<FVector2D> Lamps;
