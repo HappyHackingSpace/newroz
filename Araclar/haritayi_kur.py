@@ -138,6 +138,19 @@ def eski(a):
     return str(a.get_folder_path()).split("/")[0] in ESKI_KLASORLER or a.get_actor_label() == "OyuncuBaslangici"
 
 
+# The kit is loaded before the level is touched: a missing mesh or surface would build a city without
+# it, and stopping half-way would leave a cleared level open in the editor for the next save to write
+parts = {"Cube": KUP, "Cylinder": SILINDIR, "Cone": unreal.load_asset("/Engine/BasicShapes/Cone.Cone"),
+         "Sphere": unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")}
+parts.update({name: unreal.load_asset(f"/Game/Modeller/Kit/SM_{name}") for name in ("ArchHead", "Pyramid", "Dome", "Gable", "Crown")})
+# Every surface build_kit.py made, by the name the builders ask for
+surfaces = {os.path.basename(s).split(".")[0][3:]: unreal.load_asset(s)
+            for s in unreal.EditorAssetLibrary.list_assets("/Game/Malzemeler", recursive=False) if "/MI_" in s}
+eksik = sorted(ad for ad, varlik in {**parts, **surfaces, "M_Terrain": unreal.load_asset("/Game/Malzemeler/M_Terrain")}.items() if not varlik)
+if eksik or not surfaces:
+    raise RuntimeError(f"Kit meshes or surfaces missing: {', '.join(eksik) or 'no MI_ surface at all'}. "
+                       "Run Araclar/build_kit.py first; the map is not touched.")
+
 if unreal.EditorAssetLibrary.does_asset_exist(HARITA):
     seviye.load_level(HARITA)
     mevcut = aktorler.get_all_level_actors()
@@ -213,13 +226,8 @@ for r in H["yollar"]:
 plan.set_editor_property("roads", roads)
 plan.set_editor_property("places", {ad: unreal.Vector2D(p["x"], p["z"]) for ad, p in H["yerler"].items()})
 kit = unreal.SurKitSettings()
-parts = {"Cube": KUP, "Cylinder": SILINDIR, "Cone": unreal.load_asset("/Engine/BasicShapes/Cone.Cone"),
-         "Sphere": unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")}
-parts.update({name: unreal.load_asset(f"/Game/Modeller/Kit/SM_{name}") for name in ("ArchHead", "Pyramid", "Dome", "Gable", "Crown")})
 kit.set_editor_property("parts", parts)
-# Every surface build_kit.py made, by the name the builders ask for
-surfaces = unreal.EditorAssetLibrary.list_assets("/Game/Malzemeler", recursive=False)
-kit.set_editor_property("materials", {os.path.basename(s).split(".")[0][3:]: unreal.load_asset(s) for s in surfaces if "/MI_" in s})
+kit.set_editor_property("materials", surfaces)
 walls = aktorler.spawn_actor_from_class(unreal.SurWalls, cm(0, 0, 0))
 walls.set_actor_label("SurWalls")
 walls.set_folder_path("Sur")
@@ -264,5 +272,8 @@ for a in aktorler.get_all_level_actors():
     if a.get_path_name() not in korunan:
         a.set_editor_property("tags", list(a.tags) + [KURULAN])
 
-seviye.save_current_level()
-unreal.log("Newroz: SurIci haritası kuruldu ve kaydedildi.")
+if seviye.save_current_level():
+    unreal.log("Newroz: SurIci haritası kuruldu ve kaydedildi.")
+else:
+    # Raised, not only logged: an unattended run must not end as a success
+    raise RuntimeError("Newroz: SurIci could not be saved (read-only or locked file?); the map on disk is unchanged.")
