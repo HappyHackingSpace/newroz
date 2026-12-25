@@ -108,10 +108,14 @@ void ADewGuard::Hurt(float Damage, const AActor& From, bool bHeavy)
 	}
 	Life = FMath::Max(0.f, Life - Damage);
 	LandIn = -1.f;
-	LastSeen = From.GetActorLocation();
-	Unseen = 0.f;
-	Doubt = 1.f;
-	const FVector Away = (GetActorLocation() - LastSeen).GetSafeNormal2D();
+	// Only the player's own blow tells it where the player is: a friend's must not keep a chase alive that the player has slipped
+	if (&From == UGameplayStatics::GetPlayerPawn(this, 0))
+	{
+		LastSeen = From.GetActorLocation();
+		Unseen = 0.f;
+		Doubt = 1.f;
+	}
+	const FVector Away = (GetActorLocation() - From.GetActorLocation()).GetSafeNormal2D();
 	UE_LOG(LogDewPatrol, Log, TEXT("%s takes %.0f, %.0f left"), *GetName(), Damage, Life);
 	if (Life <= 0.f)
 	{

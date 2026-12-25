@@ -38,6 +38,7 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Ağır vuruş | Sol tık (basılı tut) | X / □ (basılı tut) | |
 | Savunma | Sağ tık (basılı tut) | LT / L2 | |
 | Etkileşim (konuş, kullan) | `E` | Y / △ | |
+| Yoldaşa "bekle" / "gel" de (ona dönükken) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
 | Halayda adım (yanan ateşin yanında) | Yön tuşları: sol, yukarı (vur), sağ | `LT`, `LB`, `RT` | Ekrandaki SOL / VUR / SAĞ |
 | Demir döv (Demirhane'deki örste, etkileşimden sonra) | Sol tık / `Boşluk` | X / □ ya da A / ✕ | Ekrana dokun |
@@ -65,6 +66,10 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Paneli gizle | `H` | X / □ |
 | Sıfırla | `R` | |
 | Çık | `P` ya da `Esc` | B / ○ |
+
+### Companions
+
+A friend walks a step behind Kawa: she keeps his pace, is beside him again if she is left far behind or cannot get through, goes for any dêw that comes for him, and tends his wounds once the fight is over. Every finished quest makes her blow and her mending stronger. `E` on her asks her to wait, or to come along again. Who she is, what she wears and what she says is in `Veri/yoldaslar.json`; the one there now is a stand-in until the main characters are written.
 
 ### Fighting
 
