@@ -33,6 +33,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogForge, Log, All);
 // Named, not anonymous: the game target compiles this file together with others, whose constants share these names
 namespace Smithing
 {
+	constexpr float SettleTime = 0.25f;
 	// Edge to edge of the bar: a blow each sweep is a smith's steady pace
 	constexpr float Sweep = 0.85f;
 	// Struck true the piece takes under half of this; blows that are only good need most of it
@@ -189,6 +190,7 @@ void AForge::Etkiles(AKawaCharacter* Kawa)
 	// Short enough that a blow struck at once lands off the mark, as a blind one should
 	Rest = Smithing::BlowRest * 0.5f;
 	ResultIn = 0.f;
+	Settle = Smithing::SettleTime;
 	Phase = 0.f;
 	Last = EForgeBlow::None;
 	Piece.Reset();
@@ -234,7 +236,7 @@ void AForge::Leave()
 
 void AForge::Strike()
 {
-	if (!Playing() || Finished() || Rest > 0.f)
+	if (!Playing() || Finished() || Rest > 0.f || bPhoto)
 	{
 		return;
 	}
@@ -358,7 +360,9 @@ void AForge::Tick(float DeltaSeconds)
 	{
 		bPhoto = false;
 		Kawa->TuslariAc(false);
+		Settle = Smithing::SettleTime;
 	}
+	Settle -= DeltaSeconds;
 	const auto Pressed = [Player](std::initializer_list<FKey> Keys)
 	{
 		for (const FKey& Key : Keys)
@@ -370,7 +374,7 @@ void AForge::Tick(float DeltaSeconds)
 		}
 		return false;
 	};
-	if (Pressed({EKeys::E, EKeys::Escape, EKeys::Gamepad_FaceButton_Right}))
+	if (Settle <= 0.f && Pressed({EKeys::E, EKeys::Escape, EKeys::Gamepad_FaceButton_Right}))
 	{
 		Leave();
 		return;
@@ -421,7 +425,7 @@ TSharedRef<SWidget> AForge::Build()
 #endif
 
 	return SNew(SOverlay)
-		.Visibility_Lambda([Self] { return Self.IsValid() && Self->Playing() ? EVisibility::Visible : EVisibility::Collapsed; })
+		.Visibility_Lambda([Self] { return Self.IsValid() && Self->Playing() && !Self->bPhoto ? EVisibility::Visible : EVisibility::Collapsed; })
 		// The whole screen strikes on a phone, where there is no key to press
 		+ SOverlay::Slot()
 		[
