@@ -59,11 +59,6 @@ FLATS = {
     "Lead": ((0.16, 0.175, 0.19), 0.6, 0.5, 0.0),
     "Ember": ((1.0, 0.25, 0.03), 0.6, 0.0, 8.0),
     "Lamp": ((1.0, 0.72, 0.35), 0.6, 0.0, 12.0),
-    "Window": ((0.02, 0.02, 0.025), 0.15, 0.0, 0.0),
-    "Awning0": ((0.55, 0.08, 0.06), 0.9, 0.0, 0.0),
-    "Awning1": ((0.1, 0.3, 0.12), 0.9, 0.0, 0.0),
-    "Awning2": ((0.75, 0.55, 0.12), 0.9, 0.0, 0.0),
-    "Awning3": ((0.1, 0.2, 0.4), 0.9, 0.0, 0.0),
 }
 
 # Leaf greens, light and dark; each tree lands somewhere between them
@@ -525,8 +520,9 @@ def flat(master, name, color, roughness, metallic, glow):
     return mi
 
 
+# Patterns are drawn from the part's own texture coordinates, so they follow it however its building is turned,
+# and need no texture.
 # A woven floor: bands of diamonds, zigzags and plain stripes in madder red, indigo, cream and ochre.
-# Drawn from the cube's own texture coordinates, so the bands follow the carpet however its house is turned.
 KILIM = """
 float v = UV.y * 14.0;
 float row = fmod(floor(v), 4.0);
@@ -541,26 +537,70 @@ return (f < 0.14 || f > 0.86) ? cream : red;
 """
 
 
-def kilim_material():
-    mat = load_or_create(MATERIALS, "M_Kilim", unreal.Material, unreal.MaterialFactoryNew())
+# Market awnings: broad stripes of the stall's colour and undyed canvas
+AWNING = """
+return frac(UV.x * 6.0) < 0.5 ? Color : lerp(Color, float3(0.72, 0.64, 0.5), 0.9);
+"""
+
+# A window: a wooden frame, a cross of glazing bars and dark glass
+WINDOW = """
+float edge = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
+float bars = min(abs(UV.x - 0.5), abs(UV.y - 0.5));
+float3 wood = float3(0.16, 0.1, 0.055);
+return (edge < 0.09 || bars < 0.03) ? wood : lerp(float3(0.012, 0.014, 0.02), float3(0.035, 0.045, 0.06), UV.y);
+"""
+
+# Surface: (pattern, tint the pattern reads as Color or None, roughness)
+PATTERNS = {
+    "Kilim": (KILIM, None, 0.95),
+    "Window": (WINDOW, None, 0.35),
+    "Awning0": (AWNING, (0.55, 0.08, 0.06), 0.9),
+    "Awning1": (AWNING, (0.1, 0.3, 0.12), 0.9),
+    "Awning2": (AWNING, (0.75, 0.55, 0.12), 0.9),
+    "Awning3": (AWNING, (0.1, 0.2, 0.4), 0.9),
+}
+
+
+def pattern_material(name, code, roughness, tinted):
+    mat = load_or_create(MATERIALS, name, unreal.Material, unreal.MaterialFactoryNew())
     mel.delete_all_material_expressions(mat)
     mat.set_editor_property("used_with_instanced_static_meshes", True)
     uv = expr(mat, unreal.MaterialExpressionTextureCoordinate, -700, 0)
-    weave = custom(mat, -450, 0, KILIM, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ["UV"])
-    link(uv, weave, "UV")
-    mel.connect_material_property(weave, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    rough = expr(mat, unreal.MaterialExpressionConstant, -450, 200, r=0.95)
+    drawn = custom(mat, -450, 0, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3, ["UV", "Color"] if tinted else ["UV"])
+    link(uv, drawn, "UV")
+    if tinted:
+        color = expr(mat, unreal.MaterialExpressionVectorParameter, -700, 150, parameter_name="Color",
+                     default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1))
+        link(color, drawn, "Color")
+    mel.connect_material_property(drawn, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = expr(mat, unreal.MaterialExpressionConstant, -450, 300, r=roughness)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(mat)
     eal.save_loaded_asset(mat)
+    return mat
+
+
+def pattern(master, name, tint):
     # The instance keeps its name and place, so the map's references to it stay valid
-    mi = load_or_create(MATERIALS, "MI_Kilim", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-    mel.set_material_instance_parent(mi, mat)
+    mi = load_or_create(MATERIALS, f"MI_{name}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, master)
     mel.clear_all_material_instance_parameters(mi)
+    if tint:
+        mel.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(*tint, 1.0))
     mel.update_material_instance(mi)
     # Asked for outright: changing the parent alone does not mark the instance as changed
     eal.save_loaded_asset(mi, False)
     return mi
+
+
+def pattern_materials():
+    masters = {}
+    for name, (code, tint, roughness) in PATTERNS.items():
+        # Kilim and Window are their own masters; the four awnings share one
+        key = "Awning" if code is AWNING else name
+        if key not in masters:
+            masters[key] = pattern_material(f"M_{key}", code, roughness, tint is not None)
+        pattern(masters[key], name, tint)
 
 
 def leaf_material():
@@ -799,7 +839,7 @@ def main():
     flat_master = flat_material()
     for name, spec in FLATS.items():
         flat(flat_master, name, *spec)
-    kilim_material()
+    pattern_materials()
     terrain_material()
     static_mesh("SM_ArchHead", arch_head(), surfaces["Basalt"])
     static_mesh("SM_Pyramid", pyramid(), surfaces["DarkBasalt"])
