@@ -4,6 +4,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "FotografModu.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GorevSatiri.h"
 #include "GorevYoneticisi.h"
@@ -237,7 +238,15 @@ void UInventoryScreen::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const ANewrozHUD* Hud = Player ? Cast<ANewrozHUD>(Player->GetHUD()) : nullptr;
-	bHidden = Hud && Hud->GetFotografModu() && Hud->GetFotografModu()->Acik();
+	const APawn* Pawn = Player ? Player->GetPawn() : nullptr;
+	const UGameInstance* Game = GetWorld()->GetGameInstance();
+	const UGorevYoneticisi* Quests = Game ? Game->GetSubsystem<UGorevYoneticisi>() : nullptr;
+	// A cutscene, the anvil or a board game has the screen whenever the view is not the player's own; the quest list is drawn where this is
+	bHidden = (Hud && Hud->GetFotografModu() && Hud->GetFotografModu()->Acik()) || (Pawn && Player->GetViewTarget() != Pawn) || (Quests && Quests->ListeAcik());
+	if (bHidden)
+	{
+		bOpen = false;
+	}
 	if (!Player || bHidden)
 	{
 		return;
