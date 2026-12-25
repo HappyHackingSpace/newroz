@@ -185,7 +185,14 @@ void ASurWalls::Rebuild()
 			const FVector2D Mid = (A + B) * 0.5;
 			const int32 Index = Plan.GateEdges.IndexOfByKey(I);
 			const FSurGate Build = Plan.Gates.IsValidIndex(Index) ? Plan.Gates[Index] : FSurGate();
-			const double Block = Build.BlockWidth > 0 ? Build.BlockWidth : GateBlock;
+			double Block = Build.BlockWidth > 0 ? Build.BlockWidth : GateBlock;
+			// Side doors need room beside the arch, clear of the bastions that bite into the block's ends
+			const double Least = Build.ArchWidth + 2 * (GateDetail::SideDoorPier + GateDetail::SideDoorWidth + GateDetail::BastionBite);
+			if (Build.Passages >= 3 && Block < Least)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("%s: the gate on edge %d is %.1f m wide, too narrow for side doors; built %.1f m wide"), *GetName(), I, Block, Least);
+				Block = Least;
+			}
 			const FVector2D Out = Wall(Builder, A, Mid - Dir * Block / 2, SurWall::Height, SurWall::Thickness, Inside);
 			Wall(Builder, Mid + Dir * Block / 2, B, SurWall::Height, SurWall::Thickness, Inside);
 			Gate(Builder, Mid, Dir, Block, SurWall::Thickness, Build, OutSideOf(Builder, Mid, Dir, Out));
