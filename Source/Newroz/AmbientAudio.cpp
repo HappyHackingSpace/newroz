@@ -8,6 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HalkKarakteri.h"
 #include "Kismet/GameplayStatics.h"
+#include "KitKarakter.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "NewrozAtesi.h"
@@ -41,7 +42,9 @@ namespace
 	// Three blows and a breath, the rhythm of a smith drawing out iron
 	constexpr float BlowGap = 0.55f;
 	constexpr float BlowRest = 2.4f;
-	constexpr double HammerReach = 6000.0;
+	// The smithy, the crowd and the river carry this far: full within the first, gone past the sum
+	constexpr float FarInner = 1500.f;
+	constexpr float FarReach = 9000.f;
 
 	TSharedPtr<FJsonObject> ReadData(const TCHAR* File)
 	{
@@ -112,7 +115,7 @@ void UAmbientAudio::OnWorldBeginPlay(UWorld& World)
 	FireSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Sesler/S_Fire.S_Fire"));
 	HammerSound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Sesler/S_Hammer.S_Hammer"));
 	Near = Falloff(300.f, 2200.f);
-	Far = Falloff(1500.f, 9000.f);
+	Far = Falloff(FarInner, FarReach);
 	// Both start silent and far away; UpdatePlaces brings them to where they belong
 	if (USoundBase* Sound = River.IsEmpty() ? nullptr : LoadObject<USoundBase>(nullptr, TEXT("/Game/Sesler/S_Water.S_Water")))
 	{
@@ -170,7 +173,7 @@ void UAmbientAudio::UpdatePlaces(const FVector& Listener, float DeltaSeconds)
 		Blow = (Blow + 1) % 3;
 		HammerIn = Blow == 0 ? BlowRest : BlowGap;
 		// A one-shot out of earshot would only take a voice
-		if (FVector::DistSquared(Listener, *Smithy) < FMath::Square(HammerReach))
+		if (FVector::DistSquared(Listener, *Smithy) < FMath::Square(FarInner + FarReach))
 		{
 			UGameplayStatics::PlaySoundAtLocation(World, HammerSound, *Smithy, HammerVolume, FMath::FRandRange(0.94f, 1.06f), 0.f, Far);
 		}
@@ -248,7 +251,9 @@ void UAmbientAudio::Tick(float DeltaSeconds)
 		return;
 	}
 	UpdatePlaces(Walker->GetActorLocation(), DeltaSeconds);
-	if (!Walker->GetCharacterMovement()->IsMovingOnGround())
+	const AKitKarakter* Body = Cast<AKitKarakter>(Walker);
+	// A roll slides along the ground at speed without a foot being put down
+	if (!Walker->GetCharacterMovement()->IsMovingOnGround() || (Body && Body->Mesgul()))
 	{
 		return;
 	}
