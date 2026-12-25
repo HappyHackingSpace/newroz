@@ -342,6 +342,7 @@ void ATavlaTable::Etkiles(AKawaCharacter* Kawa)
 		return;
 	}
 	Sitter = Kawa;
+	Guest = Player;
 	const bool bFresh = !Match || Match->Phase() == ETavlaPhase::Over || Match->Turns() == 0;
 	if (bFresh)
 	{
@@ -360,41 +361,68 @@ void ATavlaTable::Etkiles(AKawaCharacter* Kawa)
 	Kawa->SetActorLocationAndRotation(Stand, FRotator(0, (GetActorLocation() - Stand).Rotation().Yaw, 0));
 	Player->SetViewTargetWithBlend(this, 0.6f, VTBlend_Cubic);
 	bCursorWas = Player->bShowMouseCursor;
-	Player->bShowMouseCursor = true;
-	FInputModeGameAndUI Mode;
-	Mode.SetHideCursorDuringCapture(false);
-	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-	Player->SetInputMode(Mode);
+	// A phone's sticks would lie over the board and swallow the taps on it
+	Player->ActivateTouchInterface(nullptr);
+	Point(true);
 	bHudWas = Player->GetHUD() && Player->GetHUD()->bShowHUD;
 	ShowHud(false);
 	SetActorTickEnabled(true);
 	Refresh();
 }
 
+void ATavlaTable::Point(bool bOn)
+{
+	APlayerController* Player = Guest.Get();
+	if (!Player)
+	{
+		return;
+	}
+	Player->bShowMouseCursor = bOn || bCursorWas;
+	if (bOn)
+	{
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Player->SetInputMode(Mode);
+	}
+	else
+	{
+		Player->SetInputMode(FInputModeGameOnly());
+	}
+}
+
 void ATavlaTable::Leave()
 {
 	AKawaCharacter* Kawa = Sitter.Get();
-	if (Kawa)
-	{
-		ShowHud(bHudWas);
-	}
+	// Through the controller that sat down: the pawn may be gone or no longer its own
+	APlayerController* Player = Guest.Get();
+	ShowHud(bHudWas);
+	Point(false);
 	Sitter.Reset();
+	Guest.Reset();
 	SaidFor = 0.f;
+	if (Flight.Done < 1.f)
+	{
+		// Nothing is left hanging over the board for the next look at it
+		Flight.Done = 1.f;
+		Lay();
+	}
 	SetActorTickEnabled(false);
 	for (UStaticMeshComponent* Mark : Marks)
 	{
 		Mark->SetVisibility(false);
 	}
-	if (!Kawa)
+	if (Kawa)
 	{
-		return;
+		Kawa->TuslariAc(true);
 	}
-	Kawa->TuslariAc(true);
-	if (APlayerController* Player = Cast<APlayerController>(Kawa->GetController()))
+	if (Player)
 	{
-		Player->SetViewTargetWithBlend(Kawa, 0.5f, VTBlend_Cubic);
-		Player->bShowMouseCursor = bCursorWas;
-		Player->SetInputMode(FInputModeGameOnly());
+		Player->CreateTouchInterface();
+		if (AActor* Back = Kawa ? Kawa : Player->GetPawn())
+		{
+			Player->SetViewTargetWithBlend(Back, 0.5f, VTBlend_Cubic);
+		}
 	}
 }
 
@@ -406,8 +434,7 @@ void ATavlaTable::Say(const FText& Words, float Seconds)
 
 void ATavlaTable::ShowHud(bool bShow)
 {
-	const AKawaCharacter* Kawa = Sitter.Get();
-	const APlayerController* Player = Kawa ? Cast<APlayerController>(Kawa->GetController()) : nullptr;
+	const APlayerController* Player = Guest.Get();
 	if (AHUD* Hud = Player ? Player->GetHUD() : nullptr)
 	{
 		Hud->bShowHUD = bShow;
@@ -491,28 +518,36 @@ void ATavlaTable::Press(int32 Place)
 	Lay();
 }
 
-bool ATavlaTable::Answer(const TArray<FTavlaStep>& Allowed, int32& Cursor, bool& bPicked, int32 Place)
+bool ATavlaTable::Answer(const TArray<FTavlaStep>& Among, int32& Index, bool& bByHand, int32 Place)
 {
-	if (!Allowed.IsValidIndex(Cursor))
+	if (!Among.IsValidIndex(Index))
 	{
 		return false;
 	}
-	const bool bStartsHere = Allowed.ContainsByPredicate([Place](const FTavlaStep& Step) { return Step.From == Place; });
-	if (Place == Allowed[Cursor].To && (bPicked || !bStartsHere))
+	const int32 From = Among[Index].From;
+	const bool bStartsHere = Among.ContainsByPredicate([Place](const FTavlaStep& Step) { return Step.From == Place; });
+	if (bByHand || !bStartsHere)
 	{
-		return true;
-	}
-	// Another checker, or the same one again for its other die
-	for (int32 Next = 1; Next <= Allowed.Num(); ++Next)
-	{
-		const int32 Index = (Cursor + Next) % Allowed.Num();
-		if (Allowed[Index].From == Place)
+		// Anywhere the checker in hand can go, with either die
+		for (int32 Next = 0; Next < Among.Num(); ++Next)
 		{
-			Cursor = Index;
-			bPicked = true;
-			return false;
+			const int32 Other = (Index + Next) % Among.Num();
+			if (Among[Other].From == From && Among[Other].To == Place)
+			{
+				Index = Other;
+				return true;
+			}
 		}
 	}
+	if (!bStartsHere)
+	{
+		return false;
+	}
+	if (Place != From)
+	{
+		Index = Among.IndexOfByPredicate([Place](const FTavlaStep& Step) { return Step.From == Place; });
+	}
+	bByHand = true;
 	return false;
 }
 
@@ -606,8 +641,8 @@ void ATavlaTable::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	AKawaCharacter* Kawa = Sitter.Get();
-	APlayerController* Player = Kawa ? Cast<APlayerController>(Kawa->GetController()) : nullptr;
-	if (!Player)
+	APlayerController* Player = Guest.Get();
+	if (!Kawa || !Player || Kawa->GetController() != Player)
 	{
 		Leave();
 		return;
@@ -620,6 +655,8 @@ void ATavlaTable::Tick(float DeltaSeconds)
 		{
 			bPhoto = true;
 			ShowHud(true);
+			// Its camera turns with the mouse, which only reports while no cursor is shown
+			Point(false);
 		}
 		return;
 	}
@@ -628,6 +665,9 @@ void ATavlaTable::Tick(float DeltaSeconds)
 		bPhoto = false;
 		Kawa->TuslariAc(false);
 		ShowHud(false);
+		Point(true);
+		// The key that closed photo mode is still down this frame and is also the one that gets up
+		Seated = TavlaSet::SitTime;
 	}
 	SaidFor -= DeltaSeconds;
 	if (Flight.Done < 1.f)

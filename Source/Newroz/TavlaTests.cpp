@@ -415,6 +415,20 @@ bool FTavlaPressTest::RunTest(const FString&)
 	TestEqual(TEXT("the step chosen then starts on 6"), int32(Allowed[Cursor].From), 6);
 	TestTrue(TEXT("and a press on 4 plays 6 to 4"), ATavlaTable::Answer(Allowed, Cursor, bPicked, 4));
 
+	// A checker with two dice to choose from: pressing it, as the hint says, then either place it can reach
+	for (const int32 Die : {6, 5})
+	{
+		Game.Set(TavlaTest::Board({{13, 1}}, {{24, 2}}), Me, {6, 5});
+		Game.Steps(Allowed);
+		Allowed.Sort([](const FTavlaStep& One, const FTavlaStep& Two) { return One.From != Two.From ? One.From > Two.From : One.Die > Two.Die; });
+		Cursor = 0;
+		bPicked = false;
+		TestEqual(TEXT("two dice for the one checker"), Allowed.Num(), 2);
+		TestFalse(TEXT("a press on the checker offered plays nothing"), ATavlaTable::Answer(Allowed, Cursor, bPicked, 13));
+		TestTrue(FString::Printf(TEXT("then a press %d away plays"), Die), ATavlaTable::Answer(Allowed, Cursor, bPicked, 13 - Die));
+		TestEqual(FString::Printf(TEXT("and it is the %d that is played"), Die), Allowed.IsValidIndex(Cursor) ? int32(Allowed[Cursor].Die) : 0, Die);
+	}
+
 	// Where the offered step ends on a point nothing starts from, one press plays it
 	Game.Set(TavlaTest::Board({{6, 1}}, {{24, 2}}), Me, {2, 1});
 	Game.Steps(Allowed);

@@ -52,11 +52,12 @@ public:
 	const FTavlaStep* Chosen() const { return Allowed.IsValidIndex(Cursor) ? &Allowed[Cursor] : nullptr; }
 
 	/**
-	 * What a press on Place means while one of Allowed is chosen: true to play the chosen step, otherwise Cursor may
-	 * have moved to a step of the checker pressed. bPicked says whether the player chose the step, or it is only the
-	 * one offered first: a point that is both where the offered step ends and where another begins picks that other.
+	 * What a press on Place means while Among[Index] is chosen: true to play the step Index then names, otherwise
+	 * Index may have moved to a step of the checker pressed. bByHand says whether the player picked the checker, or
+	 * it is only the one offered first: a point where the offered step ends and another begins picks that other.
+	 * A picked checker goes wherever either die takes it.
 	 */
-	static bool Answer(const TArray<FTavlaStep>& Allowed, int32& Cursor, bool& bPicked, int32 Place);
+	static bool Answer(const TArray<FTavlaStep>& Among, int32& Index, bool& bByHand, int32 Place);
 
 	/** Where the Index-th checker of Side lies on Place (in Side's own count), in the table's own space. */
 	static FVector Slot(ETavlaSide Side, int32 Place, int32 Index);
@@ -110,6 +111,8 @@ private:
 
 	TUniquePtr<FTavlaGame> Match;
 	TWeakObjectPtr<AKawaCharacter> Sitter;
+	/** The controller that sat down, kept apart from the pawn so that everything is given back even if the pawn is gone. */
+	TWeakObjectPtr<APlayerController> Guest;
 	TSharedPtr<SWidget> Widget;
 	TArray<FTavlaStep> Allowed;
 	FTavlaTurn Plan;
@@ -144,6 +147,8 @@ private:
 	void Say(const FText& Words, float Seconds);
 	/** The game's own panels (quest, keys, markers) step aside while the board has the screen. */
 	void ShowHud(bool bShow);
+	/** The board is played with a pointer: shows the cursor and lets it reach the game; off gives the mouse back to the camera. */
+	void Point(bool bOn);
 	void Throw();
 	void Refresh();
 	void Lay();

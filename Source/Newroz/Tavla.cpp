@@ -371,10 +371,10 @@ FTavlaTurn FTavlaGame::Choose() const
 	Table.Turns(Mover, Dice, All);
 	FTavlaTurn Best;
 	float BestWorth = -TNumericLimits<float>::Max();
-	for (const FTavlaTurn& Turn : All)
+	for (const FTavlaTurn& Line : All)
 	{
 		FTavlaBoard After = Table;
-		for (const FTavlaStep& Step : Turn)
+		for (const FTavlaStep& Step : Line)
 		{
 			After.Apply(Mover, Step);
 		}
@@ -382,7 +382,7 @@ FTavlaTurn FTavlaGame::Choose() const
 		if (Worth > BestWorth)
 		{
 			BestWorth = Worth;
-			Best = Turn;
+			Best = Line;
 		}
 	}
 	return Best;
