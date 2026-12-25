@@ -106,6 +106,8 @@ private:
 	int32 Good = 0;
 	/** Photo mode was open on the last tick. */
 	bool bPhoto = false;
+	/** Seconds until the keys that leave are read: the press that began the round, or closed photo mode, is still "just pressed" for a frame or two. */
+	float Settle = 0.f;
 
 	void Finish(bool bDone);
 	void Burst(int32 Count);
