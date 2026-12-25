@@ -1,0 +1,447 @@
+#include "DewPatrol.h"
+
+#include "AIController.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GorevYoneticisi.h"
+#include "KawaCharacter.h"
+#include "Kismet/GameplayStatics.h"
+#include "PlanData.h"
+#include "Sound/SoundBase.h"
+#include "TimerManager.h"
+#include "UObject/ConstructorHelpers.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogDewPatrol, Log, All);
+
+// Named, not anonymous: file-local names of different files must not meet when the module is compiled as one unit
+namespace Sentry
+{
+	constexpr float WalkSpeed = 170.f;
+	// A little under Kawa's run (650): he gets away if he runs, and not if he walks
+	constexpr float ChaseSpeed = 590.f;
+	// Seconds of clear sight before a dêw is sure, right in front of it and at the edge of its sight
+	constexpr float SureNear = 0.45f;
+	constexpr float SureFar = 1.7f;
+	constexpr float Forget = 2.5f;
+	// A chase is given up this long after Kawa was last seen, or this far from the route (cm)
+	constexpr float GiveUp = 5.f;
+	constexpr double Leash = 7000.0;
+	// Once chasing, a dêw sees farther and all around: it is looking for him now
+	constexpr float ChaseSight = 2400.f;
+	constexpr float RunHeard = 480.f;
+	constexpr float Taller = 1.25f;
+	constexpr float EyeHeight = 70.f;
+	const FColor WaryColour(255, 200, 40);
+	const FColor SureColour(230, 40, 30);
+	// Seconds the screen takes to go dark and to clear again around a catch
+	constexpr float FadeOut = 0.35f;
+	constexpr float FadeIn = 0.7f;
+}
+
+ADewGuard::ADewGuard()
+{
+	Kit = TEXT("/Game/Karakterler/HalkRanger/halk_ranger");
+	YurumeHizi = Sentry::WalkSpeed;
+	KosmaHizi = Sentry::ChaseSpeed;
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+	AIControllerClass = AAIController::StaticClass();
+	GetCharacterMovement()->RotationRate = FRotator(0.f, 300.f, 0.f);
+	SetActorScale3D(FVector(Sentry::Taller));
+
+	Mark = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Mark"));
+	Mark->SetupAttachment(RootComponent);
+	Mark->SetRelativeLocation(FVector(0.f, 0.f, 125.f));
+	Mark->SetHorizontalAlignment(EHTA_Center);
+	Mark->SetWorldSize(90.f);
+	Mark->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mark->SetCastShadow(false);
+	Mark->SetVisibility(false);
+
+	static ConstructorHelpers::FObjectFinder<USoundBase> Stroke(TEXT("/Game/Sesler/S_Dum.S_Dum"));
+	Alarm = Stroke.Object;
+}
+
+void ADewGuard::Watch(const TArray<FVector>& Route, int32 StartAt, float Yaw)
+{
+	Points = Route;
+	Next = FMath::Clamp(StartAt, 0, FMath::Max(0, Points.Num() - 1));
+	Step = Next == 0 ? 1 : -1;
+	PostYaw = Yaw;
+	SetActorRotation(FRotator(0.f, Yaw, 0.f));
+}
+
+void ADewGuard::StandDown()
+{
+	Doubt = 0.f;
+	Unseen = 0.f;
+	Become(State == EDewMind::Patrol ? EDewMind::Patrol : EDewMind::Return);
+}
+
+bool ADewGuard::Sees(const AKawaCharacter& Kawa) const
+{
+	const FVector Eye = GetActorLocation() + FVector(0.f, 0.f, Sentry::EyeHeight);
+	const FVector Chest = Kawa.GetActorLocation() + FVector(0.f, 0.f, 40.f);
+	const FVector To = Chest - Eye;
+	const bool bLooking = State == EDewMind::Chase;
+	if (To.Size() > (bLooking ? Sentry::ChaseSight : SightRange))
+	{
+		return false;
+	}
+	const float Angle = FMath::RadiansToDegrees(FMath::Acos(FVector::DotProduct(GetActorForwardVector(), To.GetSafeNormal2D())));
+	if (!bLooking && Angle > SightHalfAngle)
+	{
+		return false;
+	}
+	FCollisionQueryParams Skip(SCENE_QUERY_STAT(DewSight), false, this);
+	Skip.AddIgnoredActor(&Kawa);
+	return !GetWorld()->LineTraceTestByChannel(Eye, Chest, ECC_Visibility, Skip);
+}
+
+void ADewGuard::Become(EDewMind Now)
+{
+	if (Now == EDewMind::Chase && State != EDewMind::Chase && Alarm)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, Alarm, GetActorLocation(), 1.f, 1.7f);
+	}
+	State = Now;
+	Stuck = 0.f;
+	Sidestep = 0.f;
+	GetCharacterMovement()->MaxWalkSpeed = State == EDewMind::Chase ? Sentry::ChaseSpeed : Sentry::WalkSpeed;
+}
+
+void ADewGuard::Go(const FVector& To, float Speed, float DeltaSeconds)
+{
+	GetCharacterMovement()->MaxWalkSpeed = Speed;
+	// No navigation mesh in the map: walk straight, and step round whatever stops it for a moment
+	Stuck = GetVelocity().Size2D() < 20.f ? Stuck + DeltaSeconds : 0.f;
+	if (Stuck > 0.6f)
+	{
+		Stuck = 0.f;
+		Sidestep = 0.9f;
+		SideAngle = FMath::RandBool() ? 75.f : -75.f;
+	}
+	Sidestep -= DeltaSeconds;
+	AddMovementInput((To - GetActorLocation()).GetSafeNormal2D().RotateAngleAxis(Sidestep > 0.f ? SideAngle : 0.f, FVector::UpVector));
+}
+
+void ADewGuard::Face(const FVector& At, float DeltaSeconds)
+{
+	const FRotator Want((At - GetActorLocation()).GetSafeNormal2D().Rotation());
+	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.f, Want.Yaw, 0.f), DeltaSeconds, 160.f));
+}
+
+void ADewGuard::ShowMark() const
+{
+	const bool bSure = State == EDewMind::Chase;
+	Mark->SetVisibility(bSure || Doubt > 0.05f);
+	Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
+	Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		// Text reads from its +X side, so it is turned to look back at the camera
+		Mark->SetWorldRotation(FRotator(0.f, (Camera->GetCameraLocation() - Mark->GetComponentLocation()).Rotation().Yaw, 0.f));
+	}
+}
+
+void ADewGuard::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UDewPatrols* Patrols = GetWorld()->GetSubsystem<UDewPatrols>();
+	AKawaCharacter* Kawa = Cast<AKawaCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Kawa || Points.IsEmpty() || (Patrols && Patrols->Busy()))
+	{
+		return;
+	}
+	const FVector Here = GetActorLocation();
+	const bool bSeen = Sees(*Kawa);
+	if (bSeen)
+	{
+		LastSeen = Kawa->GetActorLocation();
+		Unseen = 0.f;
+		const float Near = FMath::GetMappedRangeValueClamped(FVector2D(400.f, SightRange), FVector2D(Sentry::SureNear, Sentry::SureFar), FVector::Dist(Here, LastSeen));
+		Doubt = FMath::Min(1.f, Doubt + DeltaSeconds / Near);
+	}
+	else
+	{
+		Unseen += DeltaSeconds;
+		Doubt = FMath::Max(0.f, Doubt - DeltaSeconds / Sentry::Forget);
+	}
+
+	switch (State)
+	{
+	case EDewMind::Patrol:
+	{
+		const bool bHeard = !bSeen && Kawa->GetVelocity().Size2D() > Sentry::RunHeard && FVector::Dist(Here, Kawa->GetActorLocation()) < HearRange;
+		if (bSeen || bHeard)
+		{
+			LastSeen = Kawa->GetActorLocation();
+			Doubt = FMath::Max(Doubt, 0.1f);
+			Become(EDewMind::Wary);
+			break;
+		}
+		if (Points.Num() == 1)
+		{
+			if (FVector::Dist2D(Here, Points[0]) > 80.0)
+			{
+				Go(Points[0], Sentry::WalkSpeed, DeltaSeconds);
+			}
+			else
+			{
+				SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.f, PostYaw, 0.f), DeltaSeconds, 90.f));
+			}
+			break;
+		}
+		if (FVector::Dist2D(Here, Points[Next]) < 80.0)
+		{
+			Step = Next == Points.Num() - 1 ? -1 : Next == 0 ? 1 : Step;
+			Next += Step;
+		}
+		Go(Points[Next], Sentry::WalkSpeed, DeltaSeconds);
+		break;
+	}
+	case EDewMind::Wary:
+		Face(LastSeen, DeltaSeconds);
+		if (Doubt >= 1.f)
+		{
+			Become(EDewMind::Chase);
+			UE_LOG(LogDewPatrol, Log, TEXT("%s gives chase"), *GetName());
+		}
+		else if (Doubt <= 0.f)
+		{
+			Become(EDewMind::Patrol);
+		}
+		break;
+	case EDewMind::Chase:
+	{
+		const FVector Gap = Kawa->GetActorLocation() - Here;
+		if (bSeen && Gap.Size2D() < CatchReach * GetActorScale3D().X && FMath::Abs(Gap.Z) < 150.0)
+		{
+			if (Patrols)
+			{
+				Patrols->Catch(*Kawa);
+			}
+			break;
+		}
+		const double Strayed = FVector::Dist2D(Here, Points[FMath::Clamp(Next, 0, Points.Num() - 1)]);
+		if (Unseen > Sentry::GiveUp || Strayed > Sentry::Leash)
+		{
+			Doubt = 0.f;
+			Become(EDewMind::Return);
+			UE_LOG(LogDewPatrol, Log, TEXT("%s gives up the chase"), *GetName());
+			break;
+		}
+		Go(LastSeen, Sentry::ChaseSpeed, DeltaSeconds);
+		break;
+	}
+	case EDewMind::Return:
+		if (bSeen)
+		{
+			Become(EDewMind::Wary);
+		}
+		else if (FVector::Dist2D(Here, Points[Next]) < 120.0)
+		{
+			Become(EDewMind::Patrol);
+		}
+		else
+		{
+			Go(Points[Next], Sentry::WalkSpeed, DeltaSeconds);
+		}
+		break;
+	}
+	ShowMark();
+}
+
+bool UDewPatrols::DoesSupportWorldType(const EWorldType::Type Type) const
+{
+	return Type == EWorldType::Game || Type == EWorldType::PIE;
+}
+
+int32 UDewPatrols::Guards() const
+{
+	int32 Standing = 0;
+	for (const TWeakObjectPtr<ADewGuard>& One : Watch)
+	{
+		Standing += One.IsValid();
+	}
+	return Standing;
+}
+
+void UDewPatrols::OnWorldBeginPlay(UWorld& World)
+{
+	Super::OnWorldBeginPlay(World);
+	UGorevYoneticisi* Quests = World.GetGameInstance() ? World.GetGameInstance()->GetSubsystem<UGorevYoneticisi>() : nullptr;
+	if (Quests)
+	{
+		QuestHook = Quests->GorevBitti.AddUObject(this, &UDewPatrols::QuestDone);
+	}
+	// Kawa is not in the world yet on this call; his starting place is the first place to be sent back to
+	World.GetTimerManager().SetTimer(Start, this, &UDewPatrols::Remember, 0.5f, false);
+	if (Quests && Quests->HepsiBitti())
+	{
+		return;
+	}
+
+	const TSharedPtr<FJsonObject> Plan = PlanData::Read(TEXT("harita.json"));
+	const TSharedPtr<FJsonObject>* Duty = nullptr;
+	if (!Plan || !Plan->TryGetObjectField(TEXT("devriye"), Duty))
+	{
+		UE_LOG(LogDewPatrol, Warning, TEXT("The plan sets no watch (devriye), so no dêw patrols"));
+		return;
+	}
+	const auto Ground = [&World](double X, double Z)
+	{
+		// Plan metres to world centimetres, dropped onto whatever ground is there
+		FVector At(X * 100.0, Z * 100.0, 0.0);
+		FHitResult Hit;
+		if (World.LineTraceSingleByChannel(Hit, At + FVector(0, 0, 8000), At - FVector(0, 0, 8000), ECC_WorldStatic))
+		{
+			At.Z = Hit.ImpactPoint.Z;
+		}
+		return At;
+	};
+	const auto Post = [this, &World](const TArray<FVector>& Route, int32 StartAt, float Yaw)
+	{
+		FActorSpawnParameters How;
+		How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		if (ADewGuard* Guard = World.SpawnActor<ADewGuard>(ADewGuard::StaticClass(), Route[StartAt] + FVector(0, 0, 130), FRotator(0.f, Yaw, 0.f), How))
+		{
+			Guard->Watch(Route, StartAt, Yaw);
+			Watch.Add(Guard);
+		}
+	};
+	const TArray<TSharedPtr<FJsonValue>>* Routes = nullptr;
+	if ((*Duty)->TryGetArrayField(TEXT("rotalar"), Routes))
+	{
+		for (const TSharedPtr<FJsonValue>& Line : *Routes)
+		{
+			TArray<FVector> Route;
+			for (const TSharedPtr<FJsonValue>& Point : Line->AsArray())
+			{
+				const TArray<TSharedPtr<FJsonValue>>& Pair = Point->AsArray();
+				if (Pair.Num() >= 2)
+				{
+					Route.Add(Ground(Pair[0]->AsNumber(), Pair[1]->AsNumber()));
+				}
+			}
+			if (Route.Num() >= 2)
+			{
+				// One from each end, so the two cross in the middle and the route is never unwatched for long
+				Post(Route, 0, (Route[1] - Route[0]).Rotation().Yaw);
+				Post(Route, Route.Num() - 1, (Route[Route.Num() - 2] - Route.Last()).Rotation().Yaw);
+			}
+		}
+	}
+	const TArray<TSharedPtr<FJsonValue>>* Posts = nullptr;
+	if ((*Duty)->TryGetArrayField(TEXT("nobetciler"), Posts))
+	{
+		for (const TSharedPtr<FJsonValue>& Place : *Posts)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Triple = Place->AsArray();
+			if (Triple.Num() >= 3)
+			{
+				Post({Ground(Triple[0]->AsNumber(), Triple[1]->AsNumber())}, 0, float(Triple[2]->AsNumber()));
+			}
+		}
+	}
+	// Two on one route meet in the middle: they walk through each other instead of pushing head-on
+	for (const TWeakObjectPtr<ADewGuard>& One : Watch)
+	{
+		for (const TWeakObjectPtr<ADewGuard>& Other : Watch)
+		{
+			if (One != Other)
+			{
+				One->GetCapsuleComponent()->IgnoreActorWhenMoving(Other.Get(), true);
+			}
+		}
+	}
+	UE_LOG(LogDewPatrol, Log, TEXT("%d dêws keep watch"), Guards());
+}
+
+void UDewPatrols::Deinitialize()
+{
+	UGorevYoneticisi* Quests = GetWorld() && GetWorld()->GetGameInstance() ? GetWorld()->GetGameInstance()->GetSubsystem<UGorevYoneticisi>() : nullptr;
+	if (Quests)
+	{
+		Quests->GorevBitti.Remove(QuestHook);
+	}
+	Super::Deinitialize();
+}
+
+void UDewPatrols::Remember()
+{
+	if (const APawn* Kawa = UGameplayStatics::GetPlayerPawn(this, 0))
+	{
+		SafePlace = Kawa->GetActorLocation();
+		SafeFacing = Kawa->GetActorRotation();
+	}
+}
+
+void UDewPatrols::QuestDone(const FGorevSatiri& Quest)
+{
+	Remember();
+	const UGorevYoneticisi* Quests = GetWorld()->GetGameInstance()->GetSubsystem<UGorevYoneticisi>();
+	if (Quests && Quests->HepsiBitti())
+	{
+		// Dehak has fallen: nobody is left to keep his watch
+		for (const TWeakObjectPtr<ADewGuard>& One : Watch)
+		{
+			if (One.IsValid())
+			{
+				One->Destroy();
+			}
+		}
+		Watch.Reset();
+		UE_LOG(LogDewPatrol, Log, TEXT("Every quest is done; the dêws are gone"));
+	}
+}
+
+void UDewPatrols::Catch(AKawaCharacter& Kawa)
+{
+	if (bCatching)
+	{
+		return;
+	}
+	bCatching = true;
+	++Caught;
+	Kawa.TuslariAc(false);
+	Kawa.GetCharacterMovement()->StopMovementImmediately();
+	if (APlayerController* Player = Cast<APlayerController>(Kawa.GetController()); Player && Player->PlayerCameraManager)
+	{
+		Player->PlayerCameraManager->StartCameraFade(0.f, 1.f, Sentry::FadeOut, FLinearColor::Black, false, true);
+	}
+	GetWorld()->GetTimerManager().SetTimer(Dark, this, &UDewPatrols::SendHome, Sentry::FadeOut + 0.15f, false);
+	UE_LOG(LogDewPatrol, Log, TEXT("Kawa is caught (%d times now)"), Caught);
+}
+
+void UDewPatrols::SendHome()
+{
+	for (const TWeakObjectPtr<ADewGuard>& One : Watch)
+	{
+		if (One.IsValid())
+		{
+			One->StandDown();
+		}
+	}
+	bCatching = false;
+	AKawaCharacter* Kawa = Cast<AKawaCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Kawa)
+	{
+		return;
+	}
+	Kawa->SetActorLocationAndRotation(SafePlace, SafeFacing, false, nullptr, ETeleportType::TeleportPhysics);
+	Kawa->TuslariAc(true);
+	if (APlayerController* Player = Cast<APlayerController>(Kawa->GetController()))
+	{
+		Player->SetControlRotation(SafeFacing);
+		if (Player->PlayerCameraManager)
+		{
+			Player->PlayerCameraManager->StartCameraFade(1.f, 0.f, Sentry::FadeIn, FLinearColor::Black, false, false);
+		}
+	}
+	Kawa->Soyle(FText::FromString(TEXT("Dêw")), FText::FromString(TEXT("Bisekine! (Dur!) · Dêwler seni yakaladı; son güvenli yere döndün.")), 5.f);
+}
