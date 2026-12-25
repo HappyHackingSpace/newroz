@@ -99,6 +99,12 @@ Dêws keep watch in front of the citadel wall and at its gate until the last que
 
 The weather changes by itself: mostly clear, with rain, mist and dust in between. In the console (`~`), `newroz.Hava acik|yagmur|sis|toz` turns it by hand. How long a weather lasts and how slowly it turns are set in `Config/DefaultGame.ini` under `[/Script/Newroz.Weather]` (`ChangeMinutes`, `TurnSeconds`; `ChangeMinutes=0` keeps it as it is).
 
+### Languages
+
+The game starts in Kurmancî; Turkish and English can be chosen with the console command `newroz.Dil ku|tr|en`, and the choice is kept for the next start. Texts are written in Turkish in the code as `NSLOCTEXT("Alan", "Anahtar", "metin")`. Their Kurmancî and English lines are in `Veri/ceviriler.json`, which can be edited on GitHub without Unreal. A text with no line in the chosen language shows in Turkish.
+
+After adding or changing a text in the code, run `python3 Araclar/check_translations.py --write`: it adds the new text to the file and clears lines whose Turkish changed. Without `--write` it lists what is missing in each language. Kurmancî lines are written or read by someone who knows the language, never taken from a translation program.
+
 ## Başlarken
 
 1. **Unreal Engine'i kur:** [Epic Games Launcher](https://store.epicgames.com/download) → Unreal Engine → Kitaplık → Motor Sürümleri → **+**. `Newroz.uproject` içindeki sürümü seç.

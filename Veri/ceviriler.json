@@ -1,0 +1,33 @@
+{
+ "aciklama": "Oyundaki metinlerin çevirileri. alan ve anahtar koddaki NSLOCTEXT ile aynıdır; tr koddaki Türkçe metindir, elle değiştirilmez. ku (Kurmancî) ve en (İngilizce) satırlarını doldur; boş kalan satır oyunda Türkçe görünür. {0} gibi yer tutucuları aynen bırak. Kurmancî satırı, dili bilen biri yazmalı ya da okumalı (docs/SOZLUK.md). Yeni metinler için: python3 Araclar/check_translations.py --write",
+ "metinler": [
+  {
+   "alan": "Gorev",
+   "anahtar": "Bitti",
+   "tr": "Görev tamamlandı · {0}/{1}",
+   "ku": "",
+   "en": "Quest done · {0}/{1}"
+  },
+  {
+   "alan": "Gorev",
+   "anahtar": "YuksektekiAtes",
+   "tr": "Burcun tepesindeki Newroz ateşini yak",
+   "ku": "",
+   "en": "Light the Newroz fire on top of the tower"
+  },
+  {
+   "alan": "Sinema",
+   "anahtar": "GecDokun",
+   "tr": "Geçmek için dokun",
+   "ku": "",
+   "en": "Tap to skip"
+  },
+  {
+   "alan": "Sinema",
+   "anahtar": "GecTus",
+   "tr": "Geçmek için Boşluk",
+   "ku": "",
+   "en": "Space to skip"
+  }
+ ]
+}
