@@ -37,6 +37,10 @@ FSurKit::FSurKit(AActor* InOwner, const FSurKitSettings& InSettings)
 
 void FSurKit::Add(FName Part, FName Material, const FTransform& Transform, bool bSolid)
 {
+	if (bMuted)
+	{
+		return;
+	}
 	const FVector Location = Transform.GetLocation();
 	const FIntPoint Cell(FMath::FloorToInt32(Location.X / Settings.CellSize), FMath::FloorToInt32(Location.Y / Settings.CellSize));
 	const FVector Size = Transform.GetScale3D().GetAbs();
@@ -78,6 +82,10 @@ UInstancedStaticMeshComponent* FSurKit::Component(FName Part, const TCHAR* Suffi
 
 void FSurKit::Light(const FVector& At, double Reach, double Candelas)
 {
+	if (bMuted)
+	{
+		return;
+	}
 	Lamps.Add({At, Reach, Candelas});
 }
 

@@ -87,6 +87,12 @@ public:
 	/** Adds one instance. Transform is relative to the owner; its scale is the part's size in metres. */
 	void Add(FName Part, FName Material, const FTransform& Transform, bool bSolid);
 
+	/**
+	 * While muted, nothing is added. A builder can leave a building out this way and still draw the same
+	 * random numbers for it, so everything it builds afterwards stays where it was.
+	 */
+	void Mute(bool bInMuted) { bMuted = bInMuted; }
+
 	/** Whether a part of this kind blocks movement when it starts Base metres above its place's ground. */
 	bool IsSolid(FName Part, double Base) const;
 
@@ -133,6 +139,7 @@ private:
 		double Candelas;
 	};
 	TArray<FLamp> Lamps;
+	bool bMuted = false;
 };
 
 /**
