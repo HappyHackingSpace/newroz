@@ -134,6 +134,53 @@ namespace
 		}
 	}
 
+	/**
+	 * Kabalti: a room built over a passage Gap wide between two houses, on side walls and a pointed
+	 * arch at each end. Local X runs across the passage and LZ is the middle of the room.
+	 */
+	void Kabalti(const FSurPlace& P, double Gap, double LZ)
+	{
+		constexpr double Clear = 3.0, Depth = 3.6, Room = 2.5;
+		for (const int32 S : {-1, 1})
+		{
+			// Two centimetres into the passage, so the wall never shares a face with the house behind it
+			P.Box(0.3, Clear, Depth, Mat::Basalt, S * (Gap / 2 + 0.13), 0, LZ);
+			// Between the side walls, not through them: the arch's pale stone would flicker against their ends
+			P.Arches(Gap - 0.04, Clear, 0.4, Gap - 0.5, 2.6, 1, Mat::Limestone, 0, 0, LZ + S * (Depth / 2 - 0.2));
+			// Beam ends show under the room, as the timber floor they carry would
+			P.Box(Gap + 0.3, 0.16, 0.16, Mat::Wood, 0, Clear - 0.16, LZ + S * 0.9);
+		}
+		P.Box(Gap + 0.56, Room, Depth, Mat::Basalt, 0, Clear, LZ);
+		P.Box(Gap + 0.64, 0.25, Depth + 0.08, Mat::Limestone, 0, Clear + Room - 0.6, LZ);
+		P.Box(Gap + 0.76, 0.3, Depth + 0.2, Mat::Roof, 0, Clear + Room, LZ);
+		for (const int32 S : {-1, 1})
+		{
+			const double Face = LZ + S * (Depth / 2 + 0.02);
+			P.Box(0.7, 0.9, 0.12, Mat::Window, 0, Clear + 0.8, Face);
+			Grille(P, 0.7, 0.9, 0, Clear + 0.8, Face, S);
+		}
+	}
+
+	/** Street fountain: a basalt slab with an arched niche, a spout and a trough to drink from. */
+	void Fountain(const FSurPlace& P)
+	{
+		P.Box(2.6, 3.0, 0.5, Mat::Basalt, 0, 0, 0);
+		P.Box(1.3, 2.0, 0.1, Mat::DarkBasalt, 0, 0, 0.27);
+		P.Arches(2.2, 2.6, 0.25, 1.3, 2.0, 1, Mat::Limestone, 0, 0, 0.36);
+		P.Box(2.9, 0.22, 0.85, Mat::Limestone, 0, 3.0, 0.08);
+		P.Box(0.3, 0.3, 0.05, Mat::Limestone, 0, 0.9, 0.34);
+		P.Box(0.07, 0.07, 0.3, Mat::Copper, 0, 1.0, 0.5);
+		// The trough is a rim around the water, not a block with water inside it, or the water would not show
+		P.Box(2.2, 0.4, 0.9, Mat::Basalt, 0, 0, 0.85);
+		P.Box(2.2, 0.2, 0.12, Mat::Basalt, 0, 0.4, 1.24);
+		for (const int32 S : {-1, 1})
+		{
+			P.Box(0.12, 0.2, 0.78, Mat::Basalt, S * 1.04, 0.4, 0.79);
+		}
+		P.Box(1.96, 0.04, 0.78, Mat::Water, 0, 0.5, 0.79);
+		P.Box(2.6, 0.12, 0.6, Mat::Limestone, 0, 0, 1.6);
+	}
+
 	// --- Building parts (local +Z is the front) ---
 
 	/** Artuqid square stone minaret (Ulu Cami, Hz. Suleyman, Nebi). */
@@ -660,6 +707,7 @@ void ASurCity::Rebuild()
 
 	// Details draw from their own sequence, so adding one never moves a house
 	FRandom Detail(1071);
+	int32 Kabaltis = 0;
 
 	auto House = [&](const FVector2D& At, double W, double D, double Rot)
 	{
@@ -746,6 +794,13 @@ void ASurCity::Rebuild()
 			const FVector2D Right(FMath::Cos(Rot), -FMath::Sin(Rot));
 			const FVector2D Forward(FMath::Sin(Rot), FMath::Cos(Rot));
 			// Four courtyard houses to a block, narrow lanes between blocks
+			struct FLot
+			{
+				FVector2D At;
+				double W = 0;
+				double D = 0;
+			};
+			TOptional<FLot> Lots[2][2];
 			for (const FIntPoint Corner : {FIntPoint(-1, -1), FIntPoint(1, -1), FIntPoint(-1, 1), FIntPoint(1, 1)})
 			{
 				const double W = 10 + Rand() * 2.5;
@@ -758,6 +813,27 @@ void ASurCity::Rebuild()
 				// The front faces out of the block, onto the lane
 				House(Lot, W, D, Rot + (Corner.Y > 0 ? 0 : UE_PI));
 				Occupied.Add({Lot, 7.2});
+				Lots[Corner.Y > 0][Corner.X > 0] = FLot{Lot, W, D};
+			}
+			// Where two houses of a row leave a passage between them, some are roofed over with a kabalti
+			for (int32 Row = 0; Row < 2; ++Row)
+			{
+				const TOptional<FLot>& A = Lots[Row][0];
+				const TOptional<FLot>& B = Lots[Row][1];
+				if (!A || !B || Detail() > 0.45)
+				{
+					continue;
+				}
+				const FVector2D Edge = A->At + Right * (A->W / 2);
+				const double Gap = FVector2D::DotProduct(B->At - Right * (B->W / 2) - Edge, Right);
+				// Narrower and Kawa cannot pass under the arch; wider and it is a lane, not a passage
+				if (Gap < 1.8 || Gap > 3.6)
+				{
+					continue;
+				}
+				// At the lane end of the passage, a hand behind the shorter of the two fronts so no face is shared with it
+				Kabalti(Place(Edge + Right * (Gap / 2), Rot + (Row ? 0 : UE_PI)), Gap, FMath::Min(A->D, B->D) / 2 - 1.85);
+				++Kabaltis;
 			}
 		}
 	}
@@ -852,6 +928,42 @@ void ASurCity::Rebuild()
 			}
 		}
 	}
+
+	// ================= FOUNTAINS =================
+	// After the houses, so a fountain never moves one: two on the crossroads, one on the well square,
+	// and one inside each gate, off the road, the wall, the monuments and the houses
+	TArray<TPair<FVector2D, FVector2D>> Fountains = {
+		{DortYol + FVector2D(9.2, -9.2), DortYol}, {DortYol + FVector2D(-9.2, 9.2), DortYol}, {Well + FVector2D(6, 5.5), Well}};
+	for (const int32 EdgeIndex : Plan.GateEdges)
+	{
+		// The plan is edited by hand in the editor; a gate on an edge that is not there builds nothing
+		if (!Plan.OuterWall.IsValidIndex(EdgeIndex))
+		{
+			continue;
+		}
+		const FVector2D& From = Plan.OuterWall[EdgeIndex];
+		const FVector2D& To = Plan.OuterWall[(EdgeIndex + 1) % Plan.OuterWall.Num()];
+		const FVector2D Mid = (From + To) / 2;
+		const FVector2D Along = (To - From).GetSafeNormal();
+		const FVector2D In = FVector2D(-Along.Y, Along.X) * (InPolygon(Mid + FVector2D(-Along.Y, Along.X) * 6, Plan.OuterWall) ? 1 : -1);
+		// On whichever side of the gate has room: a monument or a house may already stand on the other
+		for (const int32 Side : {1, -1})
+		{
+			const FVector2D At = Mid + In * 7 + Along * Side * 11;
+			if (InPolygon(At, Plan.OuterWall) && !NearRoad(At, 2) && Clear(At, 2) && !Filled(At))
+			{
+				Fountains.Add({At, At + In});
+				break;
+			}
+		}
+	}
+	for (const TPair<FVector2D, FVector2D>& F : Fountains)
+	{
+		// Three.js turns about the vertical from +Z towards +X, and the front is local +Z
+		const FVector2D Facing = F.Value - F.Key;
+		Fountain(Place(F.Key, FMath::Atan2(Facing.X, Facing.Y)));
+	}
+	UE_LOG(LogTemp, Display, TEXT("%s: %d kabalti, %d fountains"), *GetName(), Kabaltis, Fountains.Num());
 
 	// ================= STREET LAMPS =================
 	TArray<FVector2D> Lamps;
