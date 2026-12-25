@@ -40,6 +40,8 @@ def biquad(kind, freq, q, gain_db=0.0):
         return [(1 + alpha * lift) / a0, -2 * cos / a0, (1 - alpha * lift) / a0], (-2 * cos / a0, (1 - alpha / lift) / a0)
     if kind == "bandpass":
         b = (alpha, 0.0, -alpha)
+    elif kind == "highpass":
+        b = ((1 + cos) / 2, -(1 + cos), (1 + cos) / 2)
     else:
         b = ((1 - cos) / 2, 1 - cos, (1 - cos) / 2)
     a0 = 1 + alpha
@@ -178,6 +180,23 @@ def hammer():
     return normalised(out, 0.8)
 
 
+def drum(low):
+    """One davul stroke: the deep 'dum' of the mallet on the low skin, or the thin 'tek' of the switch on the high one."""
+    rng = random.Random(28 if low else 29)
+    seconds, start, end, fall = (0.34, 150, 58, 0.09) if low else (0.11, 420, 300, 0.03)
+    phase = 0.0
+    out = []
+    for i in range(int(seconds * RATE)):
+        t = i / RATE
+        phase += 2 * math.pi * ramp(min(t, fall), 0, start, fall, end) / RATE
+        skin = math.sin(phase) * math.exp(-t / (0.085 if low else 0.018))
+        # The stick's own click, gone within a few milliseconds
+        click = (rng.random() * 2 - 1) * math.exp(-t / (0.004 if low else 0.009))
+        out.append(skin + click * (0.25 if low else 0.7))
+    out = filtered(out, "lowpass", 900, 0.7) if low else filtered(out, "highpass", 500, 0.7)
+    return normalised(out, 0.85 if low else 0.6)
+
+
 def write_wav(path, samples):
     with wave.open(path, "wb") as f:
         f.setnchannels(1)
@@ -199,6 +218,8 @@ def synthesise(folder):
     sounds["S_Crowd"] = crowd(rng)
     sounds["S_Water"] = water(rng)
     sounds["S_Hammer"] = hammer()
+    sounds["S_Dum"] = drum(True)
+    sounds["S_Tek"] = drum(False)
     paths = {}
     for name, samples in sounds.items():
         paths[name] = os.path.join(folder, name + ".wav")
@@ -234,8 +255,11 @@ def main():
             print(name, path)
         return
     saved = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir())
+    # NEWROZ_SESLER=S_Dum,S_Tek imports only those, so adding a sound does not rewrite every asset
+    only = [name for name in os.environ.get("NEWROZ_SESLER", "").split(",") if name]
     for name, path in synthesise(os.path.join(saved, "Audio")).items():
-        import_sound(name, path)
+        if not only or name in only:
+            import_sound(name, path)
     unreal.log("Newroz: sounds are ready.")
 
 
