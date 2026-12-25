@@ -1,0 +1,27 @@
+{
+  "aciklama": "Açılış uçuşu ve jenerik. yer/bak: hikaye.json'daki yer kimliği (kawa: oyuncunun yeri), uzak/bakUzak: oradan metre olarak x, y (yukarı), z. sure: sıradaki durağa kaç saniyede varılır.",
+  "acilis": [
+    { "yer": "kopru", "uzak": [10, 34, 120], "bak": "kopru", "sure": 3.5, "yazi": "Dicle ile Fırat’ın arasında eski bir ülke: Mezopotamya." },
+    { "yer": "kopru", "uzak": [5, 32, 100], "bak": "kopru", "bakUzak": [0, 0, -30], "sure": 3.5, "yazi": "Onlarca halk bu iki nehrin suyuyla büyüdü." },
+    { "yer": "kopru", "uzak": [0, 28, 70], "bak": "kopru", "bakUzak": [0, 0, -80], "sure": 5, "yazi": "Dicle dağlardan iner, ovaya varmadan kara bir kayalığın dibinden geçer." },
+    { "yer": "gaziKosku", "uzak": [45, 26, 20], "bak": "hevsel", "sure": 4.5, "yazi": "Kıyısında Hevsel’in bahçeleri, yukarıda kara bazalt surlar: Amed." },
+    { "yer": "keciBurcu", "uzak": [40, 30, 50], "bak": "keciBurcu", "bakUzak": [-20, 10, -20], "sure": 4.5, "yazi": "Şehrin üstüne bir gölge düşmüştü. İçkale’de, omuzlarından iki yılan çıkan Dehak oturuyordu." },
+    { "yer": "dortYol", "uzak": [60, 45, 40], "bak": "ickale", "sure": 4.5, "yazi": "Çarşıda ise bir demircinin çekici hiç susmuyordu." },
+    { "yer": "kawa", "uzak": [-14, 9, 12], "bak": "kawa", "bakUzak": [0, 1, 0], "sure": 3 },
+    { "yer": "kawa", "uzak": [-5, 2.5, 3], "bak": "kawa", "bakUzak": [0, 1, 0], "sure": 0 }
+  ],
+  "jenerikKamera": [
+    { "yer": "keciBurcu", "uzak": [30, 24, 34], "bak": "keciBurcu", "bakUzak": [0, 12, 0], "sure": 10 },
+    { "yer": "keciBurcu", "uzak": [-30, 28, 40], "bak": "keciBurcu", "bakUzak": [0, 12, 0], "sure": 10 },
+    { "yer": "keciBurcu", "uzak": [-60, 40, 10], "bak": "dortYol", "sure": 10 },
+    { "yer": "dortYol", "uzak": [-40, 60, 80], "bak": "ickale", "sure": 0 }
+  ],
+  "jenerik": [
+    { "baslik": "BİR HAPPY HACKING SPACE OYUNU", "satirlar": ["github.com/HappyHackingSpace/newroz"] },
+    { "baslik": "KATKIDA BULUNANLAR", "isimler": true },
+    { "baslik": "KARAKTER MODELLERİ", "satirlar": ["Quaternius (CC0)"] },
+    { "baslik": "DOKULAR", "satirlar": ["Poly Haven (CC0)", "Rob Tuytel", "Amal Kumar"] },
+    { "baslik": "MOTOR", "satirlar": ["Unreal Engine"] },
+    { "baslik": "TEŞEKKÜRLER", "satirlar": ["Bu efsaneyi bugüne taşıyan dengbêjlere", "ve Diyarbakır’a"] }
+  ]
+}
