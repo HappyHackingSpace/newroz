@@ -1,0 +1,35 @@
+{
+ "aciklama": "Kawa'nın yanında yürüyen yoldaşlar. is: yoldaşın kendine özgü işi (sifaci = yaraları sarar). sozler: duruma göre söylediği Kurmancî sözler, Türkçesi parantez içinde. Buradaki yoldaş geçici; asıl karakterler #147'de yazılınca yerini onlar alır.",
+ "yoldaslar": [
+  {
+   "id": "hevi",
+   "ad": "Hêvî",
+   "kit": "/Game/Karakterler/HalkKadin/halk_kadin",
+   "is": "sifaci",
+   "sozler": {
+    "yolda": [
+     "Hêdî hêdî, Kawa. (Yavaş yavaş, Kawa.)",
+     "Ez li pişt te me. (Arkandayım.)",
+     "Bajar xweş e, ne wisa? (Şehir güzel, değil mi?)",
+     "Em herin. (Gidelim.)"
+    ],
+    "dovus": [
+     "Ez li vir im! (Buradayım!)",
+     "Hişyar be! (Dikkat et!)"
+    ],
+    "sifa": [
+     "Raweste, ez ê birîna te girêdim. (Dur, yaranı saracağım.)"
+    ],
+    "bekle": [
+     "Ez ê li vir bisekinim. (Burada bekleyeceğim.)"
+    ],
+    "gel": [
+     "Em bi hev re herin. (Birlikte gidelim.)"
+    ],
+    "guclendi": [
+     "Te soza xwe bi cih anî. (Sözünü yerine getirdin.)"
+    ]
+   }
+  }
+ ]
+}

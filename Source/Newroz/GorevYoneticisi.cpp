@@ -164,4 +164,5 @@ void UGorevYoneticisi::Sifirla()
 	SirayiBul();
 	BildirimZamani = -1000.0;
 	HedefiKur(Hedef.IsValid() ? Hedef->GetWorld() : GetGameInstance()->GetWorld());
+	StartedOver.Broadcast();
 }

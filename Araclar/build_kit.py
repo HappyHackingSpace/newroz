@@ -10,7 +10,9 @@ into Saved/Downloads once; existing assets are updated in place so references to
 import json
 import math
 import os
+import struct
 import urllib.request
+import zlib
 
 import unreal
 
@@ -22,14 +24,43 @@ CACHE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.pro
 # Poly Haven map names and the suffix each gets here. nor_dx is the DirectX normal map Unreal expects.
 MAPS = {"Diffuse": "diff", "nor_dx": "nor", "arm": "arm"}
 
+# The terrain blends these two sets: open ground, and the paving inside the walls
+TERRAIN = {"Ground": "sparse_grass", "Paving": "cobblestone_floor_08"}
+# Only the brightness of the ground texture is used, under a tint. The set is a dark one: this brings its average to mid grey.
+GROUND_GAIN = 3.6
+
 # Diyarbakir basalt is close to black and its limestone bands are bright: the contrast the walls are known for.
-# Surface: (Poly Haven set, linear tint, saturation, tile size in metres, normal strength)
+# Surface: (Poly Haven set, linear tint, saturation, tile size in metres, normal strength, macro variation)
 SURFACES = {
-    "Basalt": ("castle_wall_slates", (0.075, 0.072, 0.07), 0.1, 3.0, 1.0),
-    "DarkBasalt": ("castle_wall_slates", (0.05, 0.048, 0.046), 0.1, 2.5, 1.2),
-    "Limestone": ("castle_wall_slates", (1.15, 1.05, 0.88), 0.35, 2.0, 0.6),
-    "Wood": ("brown_planks_05", (0.45, 0.36, 0.28), 1.0, 2.0, 1.0),
+    "Basalt": ("castle_wall_slates", (0.075, 0.072, 0.07), 0.1, 3.0, 1.0, 1.2),
+    "DarkBasalt": ("castle_wall_slates", (0.05, 0.048, 0.046), 0.1, 2.5, 1.2, 1.2),
+    # On a bright stone the full variation reads as dirt
+    "Limestone": ("castle_wall_slates", (1.0, 0.92, 0.78), 0.35, 2.0, 0.6, 0.35),
+    "Wood": ("brown_planks_05", (0.45, 0.36, 0.28), 1.0, 2.0, 1.0, 1.2),
+    "Ablak": ("castle_wall_slates", (0.075, 0.072, 0.07), 0.2, 3.0, 0.9, 0.5),
+    # Squares and thresholds: the same setts, size and shade as the avenues painted on the terrain
+    "Street": (TERRAIN["Paving"], (0.15, 0.145, 0.14), 1.0, 4.0, 1.0, 0.0),
 }
+
+# Ablak is the local masonry of alternating black basalt and white limestone courses.
+# Surface: (tint of every second course, course height in metres)
+BANDS = {"Ablak": ((1.0, 0.92, 0.78), 0.45)}
+
+# Small or distant parts need no texture. Surface: (linear colour, roughness, metallic, glow)
+FLATS = {
+    "Roof": ((0.19, 0.155, 0.115), 0.95, 0.0, 0.0),
+    "LightWood": ((0.45, 0.3, 0.17), 0.7, 0.0, 0.0),
+    "Tile": ((0.45, 0.16, 0.09), 0.8, 0.0, 0.0),
+    "Water": ((0.03, 0.12, 0.16), 0.08, 0.0, 0.0),
+    "Gold": ((1.0, 0.71, 0.29), 0.3, 1.0, 0.0),
+    "Copper": ((0.95, 0.5, 0.34), 0.35, 1.0, 0.0),
+    "Iron": ((0.05, 0.05, 0.055), 0.5, 1.0, 0.0),
+    "Ember": ((1.0, 0.25, 0.03), 0.6, 0.0, 8.0),
+    "Lamp": ((1.0, 0.72, 0.35), 0.6, 0.0, 12.0),
+}
+
+# Leaf greens, light and dark; each tree lands somewhere between them
+LEAF = ((0.075, 0.125, 0.025), (0.018, 0.048, 0.012))
 
 # Blend weights from the surface normal, sharpened so the three projections don't smear into each other
 WEIGHTS = "float3 w = pow(abs(N), 4); w /= dot(w, 1); float3 p = WP * Scale;"
@@ -78,6 +109,41 @@ t = Tex.SampleGrad(TexSampler, p.xz, px.xz, py.xz).xyz * 2 - 1; t.xy *= Strength
 return normalize(float3(t.xy + N.xz, abs(t.z) * N.y).xzy);
 """
 
+# Side of the terrain mask in pixels; the terrain is 2016 m across, so a pixel is about 1 m
+MASK_SIZE = 2048
+
+# Mask: r = inside the walls, g = citadel, b = Hevsel gardens. Slopes turn to bare rock.
+TERRAIN_BLEND = """
+float2 uv = WP.xy / (Tile * 100);
+float3 mask = Mask.Sample(MaskSampler, WP.xy / Extent + 0.5).rgb;
+// Red is half inside the walls and full on the avenues
+float paving = saturate(mask.r * 2) * (1 - mask.g);
+float avenue = smoothstep(0.7, 0.8, mask.r);
+float grass = max(mask.g, mask.b);
+float rock = saturate((0.85 - N.z) * 4);
+"""
+
+TERRAIN_COLOR = TERRAIN_BLEND + """
+float3 ground = Ground.Sample(GroundSampler, uv).rgb * GAIN;
+// A much larger, blurred sample of the same texture breaks up the repeat over open country.
+// A small mip keeps it to soft patches: at full sharpness its clumps show as boulders from the air.
+float macro = dot(Ground.SampleLevel(GroundSampler, uv / 23, 5).rgb, 1.0 / 3) * GAIN * 2;
+float3 tint = lerp(lerp(Earth, Grass, grass), Rock, rock);
+float3 open = dot(ground, 1.0 / 3) * tint * lerp(1, macro, 0.6) * 2;
+// The avenues are laid in larger, darker basalt setts than the lanes
+float3 stone = lerp(Paving.Sample(PavingSampler, uv * 2).rgb, Paving.Sample(PavingSampler, uv).rgb * 0.5, avenue) * Stone;
+return lerp(open, stone, paving);
+""".replace("GAIN", str(GROUND_GAIN))
+
+# The normal maps are stored as plain data (see texture()), so they are unpacked here
+TERRAIN_NORMAL = TERRAIN_BLEND + """
+return normalize(lerp(Ground.Sample(GroundSampler, uv), Paving.Sample(PavingSampler, uv * 2), paving).rgb * 2 - 1);
+"""
+
+TERRAIN_DATA = TERRAIN_BLEND + """
+return lerp(Ground.Sample(GroundSampler, uv), Paving.Sample(PavingSampler, uv * 2), paving).rgb;
+"""
+
 assets = unreal.AssetToolsHelpers.get_asset_tools()
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -124,25 +190,106 @@ def texture(name, short):
     asset = f"T_{name}_{short}"
     if eal.does_asset_exist(f"{TEXTURES}/{asset}"):
         return unreal.load_asset(f"{TEXTURES}/{asset}")
-    task = unreal.AssetImportTask()
-    source = download(name)[short]
-    task.set_editor_property("filename", source)
-    # The default (Interchange) import keeps the source's full path as the asset's node id, which
-    # would commit the home folder of whoever ran this; the plain factory keeps only a file name
-    task.set_editor_property("factory", unreal.TextureFactory())
-    task.set_editor_property("destination_path", TEXTURES)
-    task.set_editor_property("destination_name", asset)
-    task.set_editor_property("automated", True)
-    task.set_editor_property("save", False)
-    assets.import_asset_tasks([task])
-    tex = unreal.load_asset(f"{TEXTURES}/{asset}")
-    tex.get_editor_property("asset_import_data").scripted_add_filename(os.path.basename(source), 0, "")
+    tex = import_texture(download(name)[short], TEXTURES, asset)
     if short != "diff":
         # Read as raw data by the projection nodes: no sRGB and no normal-map unpacking
         tex.set_editor_property("srgb", False)
         tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
     eal.save_loaded_asset(tex)
     return tex
+
+
+def import_texture(source, folder, asset):
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", source)
+    # The default (Interchange) import keeps the source's full path as the asset's node id, which
+    # would commit the home folder of whoever ran this; the plain factory keeps only a file name
+    task.set_editor_property("factory", unreal.TextureFactory())
+    task.set_editor_property("destination_path", folder)
+    task.set_editor_property("destination_name", asset)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", False)
+    assets.import_asset_tasks([task])
+    tex = unreal.load_asset(f"{folder}/{asset}")
+    tex.get_editor_property("asset_import_data").scripted_add_filename(os.path.basename(source), 0, "")
+    return tex
+
+
+# --- Terrain mask -----------------------------------------------------------
+def spans(polygon, y):
+    """Where a horizontal line at y is inside the polygon, as (from, to) pairs along x."""
+    xs = []
+    for (ax, ay), (bx, by) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (ay > y) != (by > y):
+            xs.append(ax + (bx - ax) * (y - ay) / (by - ay))
+    xs.sort()
+    return list(zip(xs[::2], xs[1::2]))
+
+
+def terrain_mask():
+    """Paints the plan onto the terrain: red inside the walls and brighter on the avenues, green in the citadel, blue for the Hevsel gardens."""
+    project = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+    with open(os.path.join(project, "Veri", "harita.json"), encoding="utf-8") as f:
+        plan = json.load(f)
+    with open(os.path.join(project, "Veri", "arazi.json"), encoding="utf-8") as f:
+        terrain = json.load(f)
+    extent = (terrain["boyut"] - 1) * terrain["aralikMetre"]
+    river = [(p["z"], p["x"]) for p in plan["dicle"]]
+    roads = [((r["from"]["x"], r["from"]["z"]), (r["to"]["x"], r["to"]["z"]), r["width"] / 2) for r in plan["yollar"]]
+
+    def on_road(x, z):
+        for (ax, az), (bx, bz), half in roads:
+            dx, dz = bx - ax, bz - az
+            t = max(0, min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)))
+            if math.hypot(x - ax - dx * t, z - az - dz * t) <= half:
+                return True
+        return False
+
+    def metres(pixel):
+        return (pixel + 0.5) / MASK_SIZE * extent - extent / 2
+
+    def pixels(a, b):
+        scale = MASK_SIZE / extent
+        return range(max(0, round((a + extent / 2) * scale)), min(MASK_SIZE, round((b + extent / 2) * scale)))
+
+    rows = bytearray()
+    for j in range(MASK_SIZE):
+        z = metres(j)
+        row = bytearray(MASK_SIZE * 3)
+        walled = set()
+        for channel, polygon in ((0, plan["disSur"]), (1, plan["ickaleAlani"])):
+            for a, b in spans(polygon, z):
+                for i in pixels(a, b):
+                    row[i * 3 + channel] = 255 if channel or on_road(metres(i), z) else 128
+                    walled.add(i)
+        # The gardens lie on the river terrace east of the city: a band along the west bank, fading out at its edges
+        bank = next((ax + (bx - ax) * (z - az) / (bz - az) for (az, ax), (bz, bx) in zip(river, river[1:]) if az <= z < bz), None)
+        if bank is not None:
+            for i in pixels(bank - 130, bank - 25):
+                if i not in walled:
+                    x = metres(i)
+                    fade = min((x - (bank - 130)) / 30, (bank - 25 - x) / 15, (420 - abs(z)) / 60, 1)
+                    row[i * 3 + 2] = round(255 * max(fade, 0))
+        rows += b"\x00" + row
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, "terrain_mask.png")
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", MASK_SIZE, MASK_SIZE, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b""))
+    tex = import_texture(path, TEXTURES, "T_TerrainMask")
+    tex.set_editor_property("srgb", False)
+    tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    # Past the terrain's edge the mask must read as open ground, not wrap around to the city
+    tex.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+    tex.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+    eal.save_loaded_asset(tex)
+    return tex, extent
 
 
 # --- Materials --------------------------------------------------------------
@@ -222,9 +369,18 @@ def surface_material():
     link(grey, desaturated, "Fraction")
     tint = expr(mat, unreal.MaterialExpressionVectorParameter, -450, -250, parameter_name="Tint",
                 default_value=unreal.LinearColor(1, 1, 1, 1))
+    # Every second course takes BandTint when Banding is 1
+    band_tint = expr(mat, unreal.MaterialExpressionVectorParameter, -450, -100, parameter_name="BandTint",
+                     default_value=unreal.LinearColor(1, 1, 1, 1))
+    banding = expr(mat, unreal.MaterialExpressionScalarParameter, -450, 50, parameter_name="Banding", default_value=0.0)
+    band_metres = expr(mat, unreal.MaterialExpressionScalarParameter, -450, 150, parameter_name="BandMeters", default_value=0.45)
+    banded = custom(mat, -300, -200, "return lerp(Tint, BandTint, Banding * step(0.5, frac(WP.z / (BandMeters * 200))));",
+                    float3, ["Tint", "BandTint", "Banding", "BandMeters", "WP"])
+    for source, pin in ((tint, "Tint"), (band_tint, "BandTint"), (banding, "Banding"), (band_metres, "BandMeters"), (wp, "WP")):
+        link(source, banded, pin)
     tinted = expr(mat, unreal.MaterialExpressionMultiply, -300, -350)
     link(desaturated, tinted, "A")
-    link(tint, tinted, "B")
+    link(banded, tinted, "B")
 
     # A second, much larger sample of the same texture breaks up the repeat along a long wall.
     # It is centred on 1 so it shades the tint up and down without shifting its mean.
@@ -255,7 +411,7 @@ def surface_material():
     return mat
 
 
-def surface(master, name, source, tint, saturation, tile, strength):
+def surface(master, name, source, tint, saturation, tile, strength, macro):
     mi = load_or_create(MATERIALS, f"MI_{name}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mel.set_material_instance_parent(mi, master)
     for param, short in (("BaseColor", "diff"), ("Normal", "nor"), ("ARM", "arm")):
@@ -264,6 +420,242 @@ def surface(master, name, source, tint, saturation, tile, strength):
     mel.set_material_instance_scalar_parameter_value(mi, "Saturation", saturation)
     mel.set_material_instance_scalar_parameter_value(mi, "TileMeters", tile)
     mel.set_material_instance_scalar_parameter_value(mi, "NormalStrength", strength)
+    mel.set_material_instance_scalar_parameter_value(mi, "MacroAmount", macro)
+    if name in BANDS:
+        band_tint, metres = BANDS[name]
+        mel.set_material_instance_scalar_parameter_value(mi, "Banding", 1.0)
+        mel.set_material_instance_vector_parameter_value(mi, "BandTint", unreal.LinearColor(*band_tint, 1.0))
+        mel.set_material_instance_scalar_parameter_value(mi, "BandMeters", metres)
+    eal.save_loaded_asset(mi)
+    return mi
+
+
+def terrain_material():
+    mask, extent = terrain_mask()
+    mat = load_or_create(MATERIALS, "M_Terrain", unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(mat)
+    float3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
+    wp = expr(mat, unreal.MaterialExpressionWorldPosition, -1500, 0)
+    n = expr(mat, unreal.MaterialExpressionVertexNormalWS, -1500, 100)
+    shared = {
+        "WP": wp,
+        "N": n,
+        "Mask": expr(mat, unreal.MaterialExpressionTextureObjectParameter, -1500, 200, parameter_name="Mask", texture=mask,
+                     sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS),
+        "Tile": expr(mat, unreal.MaterialExpressionScalarParameter, -1500, 400, parameter_name="TileMeters", default_value=4.0),
+        # Width of the terrain in cm, which is what the mask covers
+        "Extent": expr(mat, unreal.MaterialExpressionConstant, -1500, 500, r=extent * 100.0),
+    }
+    tints = {
+        name: expr(mat, unreal.MaterialExpressionVectorParameter, -1500, 600 + 150 * i, parameter_name=name,
+                   default_value=unreal.LinearColor(*value, 1.0))
+        for i, (name, value) in enumerate((("Earth", (0.3, 0.24, 0.16)), ("Grass", (0.1, 0.17, 0.05)),
+                                           ("Rock", (0.12, 0.11, 0.1)), ("Stone", (0.3, 0.29, 0.28))))
+    }
+
+    def blend(short, code, y, extra=None):
+        inputs = dict(shared, **(extra or {}))
+        for layer, source in TERRAIN.items():
+            inputs[layer] = expr(mat, unreal.MaterialExpressionTextureObjectParameter, -1100, y + 100 * len(inputs),
+                                 parameter_name=f"{layer}_{short}", texture=texture(source, short),
+                                 sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR if short == "diff"
+                                 else unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        node = custom(mat, -700, y, code, float3, list(inputs))
+        for pin, source in inputs.items():
+            link(source, node, pin)
+        return node
+
+    mel.connect_material_property(blend("diff", TERRAIN_COLOR, -600, tints), "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    # Phones keep the colour blend only: flat normal and constant roughness
+    def desktop_only(node, fallback, y):
+        switch = expr(mat, unreal.MaterialExpressionFeatureLevelSwitch, -400, y)
+        link(node, switch, "Default")
+        link(fallback, switch, "ES3_1")
+        return switch
+
+    up = expr(mat, unreal.MaterialExpressionConstant3Vector, -700, 250, constant=unreal.LinearColor(0, 0, 1, 1))
+    mel.connect_material_property(desktop_only(blend("nor", TERRAIN_NORMAL, 400), up, 300), "", unreal.MaterialProperty.MP_NORMAL)
+    arm = desktop_only(blend("arm", TERRAIN_DATA, 1400), expr(mat, unreal.MaterialExpressionConstant3Vector, -700, 1300,
+                                                               constant=unreal.LinearColor(1, 0.9, 0, 1)), 1400)
+    for i, prop in enumerate((unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, unreal.MaterialProperty.MP_ROUGHNESS)):
+        channel = expr(mat, unreal.MaterialExpressionComponentMask, -200, 1400 + 100 * i, r=i == 0, g=i == 1, b=False, a=False)
+        link(arm, channel, "")
+        mel.connect_material_property(channel, "", prop)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
+
+
+def flat_material():
+    mat = load_or_create(MATERIALS, "M_Flat", unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(mat)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    color = expr(mat, unreal.MaterialExpressionVectorParameter, -500, 0, parameter_name="Color",
+                 default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1))
+    mel.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    for i, (name, default, prop) in enumerate((("Roughness", 0.8, unreal.MaterialProperty.MP_ROUGHNESS),
+                                               ("Metallic", 0.0, unreal.MaterialProperty.MP_METALLIC))):
+        scalar = expr(mat, unreal.MaterialExpressionScalarParameter, -500, 200 + 100 * i, parameter_name=name, default_value=default)
+        mel.connect_material_property(scalar, "", prop)
+    glow = expr(mat, unreal.MaterialExpressionScalarParameter, -500, 400, parameter_name="Glow", default_value=0.0)
+    emissive = expr(mat, unreal.MaterialExpressionMultiply, -300, 350)
+    link(color, emissive, "A")
+    link(glow, emissive, "B")
+    mel.connect_material_property(emissive, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
+
+
+def flat(master, name, color, roughness, metallic, glow):
+    mi = load_or_create(MATERIALS, f"MI_{name}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, master)
+    mel.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(*color, 1.0))
+    for param, value in (("Roughness", roughness), ("Metallic", metallic), ("Glow", glow)):
+        mel.set_material_instance_scalar_parameter_value(mi, param, value)
+    eal.save_loaded_asset(mi)
+    return mi
+
+
+# Patterns are drawn from the part's own texture coordinates, so they follow it however its building is turned,
+# and need no texture.
+# A woven floor: bands of diamonds, zigzags and plain stripes in madder red, indigo, cream and ochre.
+KILIM = """
+float v = UV.y * 14.0;
+float row = fmod(floor(v), 4.0);
+float f = frac(v);
+float3 red = float3(0.42, 0.065, 0.055), ink = float3(0.03, 0.05, 0.14), cream = float3(0.62, 0.5, 0.34), ochre = float3(0.5, 0.27, 0.06);
+float edge = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
+if (edge < 0.03) return ink;
+if (row < 0.5) { float d = abs(frac(UV.x * 9.0 + 0.5) - 0.5) * 2.0 + abs(f - 0.5) * 2.0; return d < 0.55 ? cream : (d < 0.8 ? ink : red); }
+if (row < 1.5) return (f < 0.14 || f > 0.86) ? ink : red;
+if (row < 2.5) { float z = abs(frac(UV.x * 12.0) - 0.5) * 2.0; return abs(f - z) < 0.2 ? ochre : ink; }
+return (f < 0.14 || f > 0.86) ? cream : red;
+"""
+
+
+# Market awnings: broad stripes of the stall's colour and undyed canvas
+AWNING = """
+return frac(UV.x * 6.0) < 0.5 ? Color : lerp(Color, float3(0.72, 0.64, 0.5), 0.9);
+"""
+
+# A window: a wooden frame, a cross of glazing bars and dark glass
+WINDOW = """
+float edge = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
+float bars = min(abs(UV.x - 0.5), abs(UV.y - 0.5));
+float3 wood = float3(0.16, 0.1, 0.055);
+return (edge < 0.09 || bars < 0.03) ? wood : lerp(float3(0.012, 0.014, 0.02), float3(0.035, 0.045, 0.06), UV.y);
+"""
+
+# A dome or a minaret cap sheathed in lead: sheets run from the foot to the crown and are rolled together
+# along raised seams, and the metal weathers unevenly. Local is the part's own vertex position, since the
+# kit's box-projected texture coordinates do not run around a dome.
+LEAD = """
+float turn = atan2(Local.y, Local.x) / 6.2831853;
+float sheet = frac(turn * 16.0);
+float seam = smoothstep(0.42, 0.5, abs(sheet - 0.5));
+float worn = 0.5 + 0.5 * sin(floor(turn * 16.0 + 8.0) * 12.9898);
+float3 lead = lerp(float3(0.13, 0.145, 0.16), float3(0.2, 0.215, 0.23), worn);
+return lerp(lead, float3(0.07, 0.078, 0.088), seam);
+"""
+
+# A lime-washed wall: the wash has gone patchy, rain has drawn streaks down from the roof line and the foot
+# of the wall is damp. An even plaster texture left such a house a flat tan box. WP is the world position,
+# so patches run across a wall whatever its size; Local gives the height on the part itself.
+PLASTER = """
+float3 p = WP * 0.01;
+float patch = 0.5 + 0.5 * sin(p.x * 0.9 + 1.7 * sin(p.z * 1.3 + p.y * 0.6)) * sin(p.y * 0.8 + 2.1 * sin(p.z * 0.7 + p.x * 0.5));
+float up = saturate(Local.z / 100.0 + 0.5);
+float run = pow(0.5 + 0.5 * sin((p.x + p.y) * 2.9 + 1.3 * sin((p.x - p.y) * 0.7)), 6.0);
+float streak = run * smoothstep(0.35, 1.0, up) * 0.35;
+float damp = smoothstep(0.4, 0.05, up) * 0.4;
+return float3(0.36, 0.265, 0.145) * (0.7 + 0.45 * patch) * (1.0 - streak) * (1.0 - damp);
+"""
+
+# Surface: (pattern, tint the pattern reads as Color or None, roughness, metallic)
+PATTERNS = {
+    "Plaster": (PLASTER, None, 0.92, 0.0),
+    "Kilim": (KILIM, None, 0.95, 0.0),
+    "Window": (WINDOW, None, 0.35, 0.0),
+    "Lead": (LEAD, None, 0.6, 0.5),
+    "Awning0": (AWNING, (0.55, 0.08, 0.06), 0.9, 0.0),
+    "Awning1": (AWNING, (0.1, 0.3, 0.12), 0.9, 0.0),
+    "Awning2": (AWNING, (0.75, 0.55, 0.12), 0.9, 0.0),
+    "Awning3": (AWNING, (0.1, 0.2, 0.4), 0.9, 0.0),
+}
+
+
+def pattern_material(name, code, roughness, metallic, tinted):
+    mat = load_or_create(MATERIALS, name, unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(mat)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    # A pattern reads whichever of these it names
+    sources = {"UV": unreal.MaterialExpressionTextureCoordinate, "Local": unreal.MaterialExpressionLocalPosition,
+               "WP": unreal.MaterialExpressionWorldPosition}
+    used = [name for name in sources if f"{name}." in code or f"{name} " in code]
+    drawn = custom(mat, -450, 0, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3, used + (["Color"] if tinted else []))
+    for row, name in enumerate(used):
+        link(expr(mat, sources[name], -700, -150 * row), drawn, name)
+    if tinted:
+        color = expr(mat, unreal.MaterialExpressionVectorParameter, -700, 150, parameter_name="Color",
+                     default_value=unreal.LinearColor(0.5, 0.5, 0.5, 1))
+        link(color, drawn, "Color")
+    mel.connect_material_property(drawn, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = expr(mat, unreal.MaterialExpressionConstant, -450, 300, r=roughness)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    if metallic:
+        metal = expr(mat, unreal.MaterialExpressionConstant, -450, 400, r=metallic)
+        mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
+
+
+def pattern(master, name, tint):
+    # The instance keeps its name and place, so the map's references to it stay valid
+    mi = load_or_create(MATERIALS, f"MI_{name}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, master)
+    mel.clear_all_material_instance_parameters(mi)
+    if tint:
+        mel.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(*tint, 1.0))
+    mel.update_material_instance(mi)
+    # Asked for outright: changing the parent alone does not mark the instance as changed
+    eal.save_loaded_asset(mi, False)
+    return mi
+
+
+def pattern_materials():
+    masters = {}
+    for name, (code, tint, roughness, metallic) in PATTERNS.items():
+        # Each pattern is its own master; the four awnings share one
+        key = "Awning" if code is AWNING else name
+        if key not in masters:
+            masters[key] = pattern_material(f"M_{key}", code, roughness, metallic, tint is not None)
+        pattern(masters[key], name, tint)
+
+
+def leaf_material():
+    """Foliage whose green differs from instance to instance, so a row of trees is not one flat colour."""
+    mat = load_or_create(MATERIALS, "M_Leaf", unreal.Material, unreal.MaterialFactoryNew())
+    mel.delete_all_material_expressions(mat)
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    light = expr(mat, unreal.MaterialExpressionVectorParameter, -700, 0, parameter_name="Light",
+                 default_value=unreal.LinearColor(*LEAF[0], 1))
+    dark = expr(mat, unreal.MaterialExpressionVectorParameter, -700, 200, parameter_name="Dark",
+                default_value=unreal.LinearColor(*LEAF[1], 1))
+    pick = expr(mat, unreal.MaterialExpressionPerInstanceRandom, -700, 400)
+    color = expr(mat, unreal.MaterialExpressionLinearInterpolate, -400, 100)
+    link(light, color, "A")
+    link(dark, color, "B")
+    link(pick, color, "Alpha")
+    mel.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    roughness = expr(mat, unreal.MaterialExpressionConstant, -400, 400, r=0.85)
+    mel.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    mi = load_or_create(MATERIALS, "MI_Leaf", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    mel.set_material_instance_parent(mi, mat)
     eal.save_loaded_asset(mi)
     return mi
 
@@ -345,6 +737,104 @@ def arch_head(steps=8):
     return mesh
 
 
+def pyramid():
+    """Square pyramid, 1 m along each base edge and 1 m tall, standing on z = 0."""
+    mesh = Mesh()
+    base = [(-50, -50, 0), (50, -50, 0), (50, 50, 0), (-50, 50, 0)]
+    for i in range(4):
+        a, b = base[i], base[(i + 1) % 4]
+        mesh.flat([a, b, (0, 0, 100)], ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 25))
+    mesh.flat(base, (0, 0, -1))
+    return mesh
+
+
+def gable():
+    """Pitched roof, 1 m across (x), 1 m along its ridge (y) and 1 m tall, standing on z = 0."""
+    mesh = Mesh()
+    for side in (-1, 1):
+        mesh.flat([(side * 50, -50, 0), (side * 50, 50, 0), (0, 50, 100), (0, -50, 100)], (side * 2, 0, 1))
+        mesh.flat([(-50, side * 50, 0), (50, side * 50, 0), (0, side * 50, 100)], (0, side, 0))
+    mesh.flat([(-50, -50, 0), (50, -50, 0), (50, 50, 0), (-50, 50, 0)], (0, 0, -1))
+    return mesh
+
+
+def dome(rings=6, segments=20):
+    """Hemisphere 1 m across, standing on z = 0. Its vertices are shared, so it shades smooth all over."""
+    mesh = Mesh()
+    rows = []
+    for j in range(rings):
+        lat = math.pi / 2 * j / rings
+        rows.append([mesh.vertex((50 * math.cos(lat) * math.cos(2 * math.pi * i / segments),
+                                  50 * math.cos(lat) * math.sin(2 * math.pi * i / segments), 50 * math.sin(lat)))
+                     for i in range(segments)])
+    top = mesh.vertex((0, 0, 50))
+
+    def facing(*ids):
+        return tuple(sum(mesh.points[i][axis] for i in ids) for axis in range(3))
+
+    for j in range(rings):
+        for i in range(segments):
+            a, b = rows[j][i], rows[j][(i + 1) % segments]
+            if j == rings - 1:
+                mesh.triangle(a, b, top, facing(a, b, top))
+                continue
+            c, d = rows[j + 1][(i + 1) % segments], rows[j + 1][i]
+            mesh.triangle(a, b, c, facing(a, b, c))
+            mesh.triangle(a, c, d, facing(a, c, d))
+    mesh.flat([mesh.points[i] for i in rows[0]], (0, 0, -1))
+    return mesh
+
+
+def value_noise(x, y):
+    def corner(cx, cy):
+        s = math.sin(cx * 127.1 + cy * 311.7) * 43758.5453
+        return s - math.floor(s)
+    cx, cy = math.floor(x), math.floor(y)
+    fx, fy = x - cx, y - cy
+    ux, uy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    low = corner(cx, cy) + (corner(cx + 1, cy) - corner(cx, cy)) * ux
+    high = corner(cx, cy + 1) + (corner(cx + 1, cy + 1) - corner(cx, cy + 1)) * ux
+    return low + (high - low) * uy
+
+
+def crown(detail=2):
+    """Tree crown about 1 m across, centred on the origin: a ball pushed in and out by noise, as the web version shaped it."""
+    t = (1 + math.sqrt(5)) / 2
+    points = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t),
+              (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+    faces = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+             (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+
+    def unit(p):
+        length = math.sqrt(dot(p, p))
+        return tuple(c / length for c in p)
+
+    points = [unit(p) for p in points]
+    for _ in range(detail):
+        halfway = {}
+
+        def middle(a, b):
+            key = (min(a, b), max(a, b))
+            if key not in halfway:
+                points.append(unit(tuple((points[a][i] + points[b][i]) / 2 for i in range(3))))
+                halfway[key] = len(points) - 1
+            return halfway[key]
+
+        split = []
+        for a, b, c in faces:
+            ab, bc, ca = middle(a, b), middle(b, c), middle(c, a)
+            split += [(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)]
+        faces = split
+    mesh = Mesh()
+    for x, y, z in points:
+        # Two octaves over the ball, between 0.8 and 1.25 of its radius
+        bump = 0.8 + (value_noise(x * 2 + 5, y * 2 + z * 2) * 0.65 + value_noise(x * 4 + 10, y * 4 + z * 4) * 0.35) * 0.45
+        mesh.vertex((50 * x * bump, 50 * y * bump, 50 * z * bump))
+    for a, b, c in faces:
+        mesh.triangle(a, b, c, tuple(sum(mesh.points[i][axis] for i in (a, b, c)) for axis in range(3)))
+    return mesh
+
+
 def static_mesh(name, mesh, material):
     asset = load_or_create(MESHES, name, unreal.StaticMesh)
     asset.set_editor_property("static_materials", [unreal.StaticMaterial(material_interface=material, material_slot_name="Surface")])
@@ -378,7 +868,16 @@ def static_mesh(name, mesh, material):
 def main():
     master = surface_material()
     surfaces = {name: surface(master, name, *spec) for name, spec in SURFACES.items()}
+    flat_master = flat_material()
+    for name, spec in FLATS.items():
+        flat(flat_master, name, *spec)
+    pattern_materials()
+    terrain_material()
     static_mesh("SM_ArchHead", arch_head(), surfaces["Basalt"])
+    static_mesh("SM_Pyramid", pyramid(), surfaces["DarkBasalt"])
+    static_mesh("SM_Gable", gable(), surfaces["DarkBasalt"])
+    static_mesh("SM_Dome", dome(), surfaces["Basalt"])
+    static_mesh("SM_Crown", crown(), leaf_material())
     unreal.log("Newroz: building kit is ready.")
 
 

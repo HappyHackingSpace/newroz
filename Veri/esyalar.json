@@ -1,0 +1,35 @@
+{
+ "esyalar": [
+  {
+   "id": "sancak",
+   "ad": "Deri önlük",
+   "aciklama": "Deri Ustası’nın verdiği önlük; direnişin sancağı olacak.",
+   "gorev": "demirhane"
+  },
+  {
+   "id": "odun",
+   "ad": "Odun",
+   "aciklama": "Hevsel’den toplandı; Keçi Burcu’ndaki Newroz ateşi için."
+  },
+  {
+   "id": "sancakUcu",
+   "ad": "Sancak ucu",
+   "aciklama": "Örste tam kıvamında dövüldü; sancak direğinin ucuna takılır."
+  },
+  {
+   "id": "okUcu",
+   "ad": "Ok ucu",
+   "aciklama": "Örste dövülmüş demir ok ucu."
+  },
+  {
+   "id": "cekicBasi",
+   "ad": "Çekiç başı",
+   "aciklama": "Kaba dövüldü ama iş görür."
+  },
+  {
+   "id": "emanet",
+   "ad": "Emanet",
+   "aciklama": "Birinin düşürdüğü bohça; sahibini bekliyor."
+  }
+ ]
+}
