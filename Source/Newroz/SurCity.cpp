@@ -607,6 +607,9 @@ void ASurCity::Rebuild()
 	{
 		const FSurPlace S = Place(Spot(TEXT("saray")), 0, Plan.MoundHeight);
 		S.Box(26, 1.2, 17, Mat::DarkBasalt, 0, 0, 0);
+		// The mound falls away under the platform's corners and the tower, so both stand on masonry that goes down to the ground
+		S.Box(26, Plan.MoundHeight, 17, Mat::DarkBasalt, 0, -Plan.MoundHeight, 0);
+		S.Box(5, Plan.MoundHeight, 5, Mat::Ablak, 14.5, -Plan.MoundHeight, -2);
 		S.Box(22, 10, 11, Mat::Ablak, 0, 1.2, -1);
 		S.Arches(22, 12, 1.4, 6.5, 9.5, 1, Mat::Limestone, 0, 1.2, 5.2);
 		S.Box(15, 4.5, 8, Mat::Basalt, 0, 11.2, -2);
