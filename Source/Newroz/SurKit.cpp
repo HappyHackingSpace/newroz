@@ -1,6 +1,7 @@
 #include "SurKit.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Actor.h"
@@ -24,8 +25,8 @@ FSurKit::FSurKit(AActor* InOwner, const FSurKitSettings& InSettings)
 	: Owner(InOwner)
 	, Settings(InSettings)
 {
-	TInlineComponentArray<UInstancedStaticMeshComponent*> Existing(Owner);
-	for (UInstancedStaticMeshComponent* Component : Existing)
+	TInlineComponentArray<USceneComponent*> Existing(Owner);
+	for (USceneComponent* Component : Existing)
 	{
 		if (Component->ComponentHasTag(KitTag))
 		{
@@ -36,10 +37,22 @@ FSurKit::FSurKit(AActor* InOwner, const FSurKitSettings& InSettings)
 
 void FSurKit::Add(FName Part, FName Material, const FTransform& Transform, bool bSolid)
 {
+	if (bMuted)
+	{
+		return;
+	}
 	const FVector Location = Transform.GetLocation();
 	const FIntPoint Cell(FMath::FloorToInt32(Location.X / Settings.CellSize), FMath::FloorToInt32(Location.Y / Settings.CellSize));
-	const bool bDetail = Transform.GetScale3D().GetAbsMax() <= 1.0;
-	Pools.FindOrAdd(FPool(Part, Material, Cell, bSolid, bDetail)).Add(Transform);
+	const FVector Size = Transform.GetScale3D().GetAbs();
+	// Thin in two directions: the middle one of the three sizes decides
+	const bool bFine = Size.X + Size.Y + Size.Z - Size.GetMax() - Size.GetMin() <= SurPart::FineBelow;
+	const ETier Tier = bFine ? ETier::Fine : Size.GetMax() <= 1.0 ? ETier::Detail : ETier::Body;
+	FInstances& Pool = Pools.FindOrAdd(FPool(Part, Material, Cell, Tier));
+	Pool.All.Add(Transform);
+	if (bSolid && !bFine)
+	{
+		Pool.Solid.Add(Transform);
+	}
 }
 
 bool FSurKit::IsSolid(FName Part, double Base) const
@@ -47,39 +60,100 @@ bool FSurKit::IsSolid(FName Part, double Base) const
 	return Base < Settings.SolidBelow && (Part == SurPart::Cube || Part == SurPart::Cylinder);
 }
 
+UInstancedStaticMeshComponent* FSurKit::Component(FName Part, const TCHAR* Suffix, const TArray<FTransform>& Instances) const
+{
+	UStaticMesh* Mesh = Settings.Parts.FindRef(Part);
+	if (!Mesh)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s: no mesh for kit part %s, %d instances skipped"), *Owner->GetName(), *Part.ToString(), Instances.Num());
+		return nullptr;
+	}
+	const FName Name = MakeUniqueObjectName(Owner, UInstancedStaticMeshComponent::StaticClass(), FName(*FString::Printf(TEXT("%s_%s"), *Part.ToString(), Suffix)));
+	auto* Made = NewObject<UInstancedStaticMeshComponent>(Owner, Name, RF_Transactional);
+	Made->ComponentTags.Add(KitTag);
+	Made->SetStaticMesh(Mesh);
+	Made->SetMobility(EComponentMobility::Static);
+	Made->SetupAttachment(Owner->GetRootComponent());
+	Made->AddInstances(Instances, false);
+	// An instance component is saved with the level, like one added by hand in the editor
+	Owner->AddInstanceComponent(Made);
+	return Made;
+}
+
+void FSurKit::Light(const FVector& At, double Reach, double Candelas)
+{
+	if (bMuted)
+	{
+		return;
+	}
+	Lamps.Add({At, Reach, Candelas});
+}
+
 void FSurKit::Finish()
 {
-	for (const TPair<FPool, TArray<FTransform>>& Pool : Pools)
+	for (const FLamp& Lamp : Lamps)
 	{
-		const auto& [Part, Material, Cell, bSolid, bDetail] = Pool.Key;
-		UStaticMesh* Mesh = Settings.Parts.FindRef(Part);
-		if (!Mesh)
+		auto* Made = NewObject<UPointLightComponent>(Owner, MakeUniqueObjectName(Owner, UPointLightComponent::StaticClass(), TEXT("Lamp")), RF_Transactional);
+		Made->ComponentTags.Add(KitTag);
+		// Without baked lighting a light has to be movable to show at all; no shadows keeps it cheap on a phone
+		Made->SetMobility(EComponentMobility::Movable);
+		Made->SetupAttachment(Owner->GetRootComponent());
+		Made->SetRelativeLocation(Lamp.At);
+		Made->SetIntensityUnits(ELightUnits::Candelas);
+		Made->SetIntensity(Lamp.Candelas);
+		Made->SetAttenuationRadius(Lamp.Reach * 100.0);
+		Made->SetLightColor(FLinearColor(1.0f, 0.72f, 0.42f));
+		Made->SetCastShadows(false);
+		Owner->AddInstanceComponent(Made);
+		Made->RegisterComponent();
+	}
+	int32 Count[3] = {0, 0, 0};
+	int32 Solid = 0;
+	TMap<FBlock, TArray<FTransform>> Blocks;
+	for (const TPair<FPool, FInstances>& Pool : Pools)
+	{
+		const auto& [Part, Material, Cell, Tier] = Pool.Key;
+		const FInstances& Instances = Pool.Value;
+		Count[static_cast<int32>(Tier)] += Instances.All.Num();
+		Solid += Instances.Solid.Num();
+		const bool bBlocks = Instances.Solid.Num() == Instances.All.Num();
+		if (!bBlocks && !Instances.Solid.IsEmpty())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("%s: no mesh for kit part %s, %d instances skipped"), *Owner->GetName(), *Part.ToString(), Pool.Value.Num());
+			Blocks.FindOrAdd(FBlock(Part, Cell)).Append(Instances.Solid);
+		}
+		UInstancedStaticMeshComponent* Drawn = Component(Part, *Material.ToString(), Instances.All);
+		if (!Drawn)
+		{
 			continue;
 		}
-		const FName Name = MakeUniqueObjectName(Owner, UInstancedStaticMeshComponent::StaticClass(), FName(*FString::Printf(TEXT("%s_%s"), *Part.ToString(), *Material.ToString())));
-		auto* Component = NewObject<UInstancedStaticMeshComponent>(Owner, Name, RF_Transactional);
-		Component->ComponentTags.Add(KitTag);
-		Component->SetStaticMesh(Mesh);
 		if (UMaterialInterface* Surface = Settings.Materials.FindRef(Material))
 		{
-			Component->SetMaterial(0, Surface);
+			Drawn->SetMaterial(0, Surface);
 		}
-		Component->SetMobility(EComponentMobility::Static);
-		Component->SetCollisionProfileName(bSolid ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
-		Component->SetCanEverAffectNavigation(bSolid);
-		if (bDetail)
+		Drawn->SetCollisionProfileName(bBlocks ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
+		Drawn->SetCanEverAffectNavigation(bBlocks);
+		if (Tier != ETier::Body)
 		{
-			Component->SetCastShadow(false);
-			Component->SetCullDistances(0, FMath::RoundToInt32(Settings.DetailCullDistance));
+			Drawn->SetCastShadow(false);
+			Drawn->SetCullDistances(0, FMath::RoundToInt32(Tier == ETier::Fine ? Settings.FineCullDistance : Settings.DetailCullDistance));
 		}
-		Component->SetupAttachment(Owner->GetRootComponent());
-		Component->AddInstances(Pool.Value, false);
-		// An instance component is saved with the level, like one added by hand in the editor
-		Owner->AddInstanceComponent(Component);
-		Component->RegisterComponent();
+		Drawn->RegisterComponent();
 	}
+	int32 Hidden = 0;
+	for (const TPair<FBlock, TArray<FTransform>>& Block : Blocks)
+	{
+		if (UInstancedStaticMeshComponent* Blocking = Component(Block.Key.Get<0>(), TEXT("Collision"), Block.Value))
+		{
+			Blocking->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			Blocking->SetCanEverAffectNavigation(true);
+			Blocking->SetVisibility(false);
+			Blocking->SetCastShadow(false);
+			Blocking->RegisterComponent();
+			Hidden += Block.Value.Num();
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("%s: %d instances in %d components, of them %d detail and %d fine; %d solid, %d of them in %d collision-only components"),
+		*Owner->GetName(), Count[0] + Count[1] + Count[2], Pools.Num(), Count[1], Count[2], Solid, Hidden, Blocks.Num());
 	Pools.Reset();
 }
 
@@ -104,9 +178,44 @@ void FSurPlace::Box(double W, double H, double D, FName Material, double LX, dou
 	Part(SurPart::Cube, Material, FVector(W, D, H), LX, LY, LZ, Ry, H / 2);
 }
 
+void FSurPlace::Deck(double W, double H, double D, FName Material, double LX, double LY, double LZ) const
+{
+	Kit.Add(SurPart::Cube, Material, FTransform(FRotator(0, -FMath::RadiansToDegrees(Rot), 0), At(LX, LY + H / 2, LZ), FVector(W, D, H)), true);
+}
+
 void FSurPlace::Cyl(double R, double H, FName Material, double LX, double LY, double LZ) const
 {
 	Part(SurPart::Cylinder, Material, FVector(R * 2, R * 2, H), LX, LY, LZ, 0, H / 2);
+}
+
+void FSurPlace::Cone(double R, double H, FName Material, double LX, double LY, double LZ) const
+{
+	Part(SurPart::Cone, Material, FVector(R * 2, R * 2, H), LX, LY, LZ, 0, H / 2);
+}
+
+void FSurPlace::Pyramid(double Side, double H, FName Material, double LX, double LY, double LZ, double Ry) const
+{
+	Part(SurPart::Pyramid, Material, FVector(Side, Side, H), LX, LY, LZ, Ry, 0);
+}
+
+void FSurPlace::Dome(double R, FName Material, double LX, double LY, double LZ) const
+{
+	Part(SurPart::Dome, Material, FVector(R * 2), LX, LY, LZ, 0, 0);
+}
+
+void FSurPlace::Gable(double Span, double H, double Length, FName Material, double LX, double LY, double LZ, double Ry) const
+{
+	Part(SurPart::Gable, Material, FVector(Span, Length, H), LX, LY, LZ, Ry, 0);
+}
+
+void FSurPlace::Ball(double W, double H, double D, FName Material, double LX, double LY, double LZ) const
+{
+	Part(SurPart::Sphere, Material, FVector(W, D, H), LX, LY, LZ, 0, 0);
+}
+
+void FSurPlace::Crown(double W, double H, double D, FName Material, double LX, double LY, double LZ, double Ry) const
+{
+	Part(SurPart::Crown, Material, FVector(W, D, H), LX, LY, LZ, Ry, 0);
 }
 
 void FSurPlace::Arches(double Width, double Height, double Depth, double ArchW, double ArchH, int32 Count, FName Material,

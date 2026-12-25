@@ -30,15 +30,24 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | | Klavye ve fare | Oyun kolu | Telefon |
 | --- | --- | --- | --- |
 | Yürü | `W A S D` / ok tuşları | Sol çubuk | Ekrandaki sol joystick |
-| Bak | Fare | Sağ çubuk | Drag anywhere on the screen |
-| Koş | `Shift` | Sol çubuğa bas | Hold the » button |
-| Zıpla | `Boşluk` | A / ✕ | Arrow button |
-| Yuvarlan | `Q` | B / ○ | Turn button |
-| Çekiçle vur | Sol tık | X / □ | Hammer button |
-| Etkileşim (konuş, kullan) | `E` | Y / △ | Dot button |
+| Bak | Fare | Sağ çubuk | Ekranı sürükle |
+| Koş | `Shift` | Sol çubuğa bas | » düğmesini basılı tut |
+| Zıpla | `Boşluk` | A / ✕ | Ok düğmesi |
+| Yuvarlan | `Q` | B / ○ | Dönüş düğmesi |
+| Çekiçle vur | Sol tık | X / □ | Çekiç düğmesi |
+| Ağır vuruş | Sol tık (basılı tut) | X / □ (basılı tut) | |
+| Savunma | Sağ tık (basılı tut) | LT / L2 | |
+| Etkileşim (konuş, kullan) | `E` | Y / △ | Nokta düğmesi |
+| Yoldaşa "bekle" / "gel" de (ona dönükken) | `E` | Y / △ | |
 | Halay çek | `H` | Yön tuşu yukarı | |
+| Halayda adım (yanan ateşin yanında) | Yön tuşları: sol, yukarı (vur), sağ | `LT`, `LB`, `RT` | Ekrandaki SOL / VUR / SAĞ |
+| Demir döv (Demirhane'deki örste, etkileşimden sonra) | Sol tık / `Boşluk` | X / □ ya da A / ✕ | Ekrana dokun |
 | Görev listesi | `J` | Yön tuşu aşağı | Görev kutusuna dokun |
+| Tarihçe kartı (kaynağı olan yerlerde) | `B` | Yön tuşu sol | Tarihçe yazısına dokun |
+| Çanta (envanter) | `I` | Sağ omuz tuşu (RB / R1) | Çanta düğmesine dokun |
 | Fotoğraf modu | `P` | Görünüm (Geri) tuşu | |
+
+Ekrandaki tuş ipuçları kullanılan aygıta göre değişir: oyun kolunda bir tuşa basınca ya da çubuğu itince kol tuşlarını (Xbox harfleriyle: A, B, X, Y), klavye ya da fareye dönünce klavye tuşlarını gösterir.
 
 ### Fotoğraf modu
 
@@ -60,6 +69,42 @@ Oyun **bilgisayar (Windows) ve telefon (Android)** için yapılıyor. Telefonda 
 | Paneli gizle | `H` | X / □ |
 | Sıfırla | `R` | |
 | Çık | `P` ya da `Esc` | B / ○ |
+
+### Errands
+
+Now and then one of the townspeople near Kawa has something to ask, shown by a `!` over their head: carry word to a place, find what they dropped near one, or bring firewood from Hevsel. Talking to them takes it on; a panel on the right says what is left to do, and a `?` marks them when it is time to go back. Each errand done adds to Kawa's standing (itibar). The templates are in `Veri/yanGorevler.json`, and the same one never comes twice running.
+
+
+### Talking to townspeople
+
+E beside a townsperson starts one of the short conversations in `Veri/diyaloglar.json` (Kurmancî with the Turkish in brackets). While there is more to say the prompt reads "Devam et" and E moves to the next line; the line closes when Kawa walks more than 3.5 m away or after 6 seconds. Someone with an errand talks about the errand instead. To add a conversation, add a list of lines under `halk`; no code changes.
+
+
+### Jumping the fire
+
+Three small fires burn in a row near Dört Yol, 8 m apart. Jump over one (take off on one side, land on the other) and it counts; a jump within 6 seconds of the last builds a streak, shown at the top of the screen. Coming down in the flames costs 8 health, throws Kawa clear and ends the streak. The row is set out at runtime on the first clear stretch of ground around the crossroads, so it moves by itself when the city changes.
+
+### Companions
+
+A friend walks a step behind Kawa: she keeps his pace, is beside him again if she is left far behind or cannot get through, goes for any dêw that comes for him, and tends his wounds once the fight is over. Every finished quest makes her blow and her mending stronger. `E` on her asks her to wait, or to come along again. Who she is, what she wears and what she says is in `Veri/yoldaslar.json`; the one there now is a stand-in until the main characters are written.
+
+### Fighting
+
+A dêw that reaches Kawa strikes at him, and he can strike back with the hammer: a short press is a light blow, holding the button a heavy one that staggers. Holding the guard up takes most of a blow from the front, and a roll cannot be hit at all. Kawa's health shows at the bottom left while it matters and comes back on its own after a quiet moment; at zero he is back where he finished his last quest. The camera shake and the red flash of a blow can be switched off with `bShakeAndFlash=False` under `[/Script/Newroz.Combat]` in `Config/DefaultGame.ini`.
+
+### Dêw patrols
+
+Dêws keep watch in front of the citadel wall and at its gate until the last quest is done. They see 50° to either side out to 15 m, and not through walls; a `?` over one means it has noticed something, a `!` that it is coming. Walk behind them, or run and break their line of sight. Caught, Kawa is back where he finished his last quest. The routes are in `Veri/harita.json` under `devriye`. While a cutscene, the anvil or photo mode has the camera, dêws and the companion stand still. Mosques and churches are a refuge: a dêw does not see, follow or strike Kawa on their ground and walks round it, and his hammer stays down there too. Which places count is the `siginaklar` list in `Veri/harita.json`.
+
+### Weather
+
+The weather changes by itself: mostly clear, with rain, mist and dust in between. In the console (`~`), `newroz.Hava acik|yagmur|sis|toz` turns it by hand. How long a weather lasts and how slowly it turns are set in `Config/DefaultGame.ini` under `[/Script/Newroz.Weather]` (`ChangeMinutes`, `TurnSeconds`; `ChangeMinutes=0` keeps it as it is).
+
+### Languages
+
+The game starts in Kurmancî; Turkish and English can be chosen with the console command `newroz.Dil ku|tr|en`, and the choice is kept for the next start. Texts are written in Turkish in the code as `NSLOCTEXT("Alan", "Anahtar", "metin")`. Their Kurmancî and English lines are in `Veri/ceviriler.json`, which can be edited on GitHub without Unreal. A text with no line in the chosen language shows in Turkish.
+
+After adding or changing a text in the code, run `python3 Araclar/check_translations.py --write`: it adds the new text to the file and clears lines whose Turkish changed. Without `--write` it lists what is missing in each language. Kurmancî lines are written or read by someone who knows the language, never taken from a translation program.
 
 ## Başlarken
 
