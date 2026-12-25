@@ -1,5 +1,6 @@
 """CI kontrolleri: Unreal projesinin repoda bozulmadığından emin olur."""
 import json
+import re
 import subprocess
 import sys
 
@@ -38,6 +39,34 @@ def json_kontrol():
     return hatali
 
 
+def varlik_kontrol():
+    # Nothing here compiles or cooks the game, so an asset that was renamed, moved or never committed
+    # while the code still names it would only show as a missing material or sound in a running build
+    yollar = set(git_dosyalari("Content/*.uasset", "Content/*.umap"))
+    hatali = 0
+    aranan = 0
+    for d in git_dosyalari("Source/*.cpp", "Source/*.h", "Config/*.ini"):
+        with open(d, encoding="utf-8", errors="replace") as f:
+            satirlar = f.readlines()
+        for no, satir in enumerate(satirlar, 1):
+            for yol in re.findall(r'"(/Game/[^"]*)', satir):
+                # A path with a placeholder is finished while the game runs
+                if "%" in yol or "{" in yol:
+                    continue
+                aranan += 1
+                govde = "Content/" + yol[len("/Game/"):].split(".")[0].rstrip("/")
+                bulundu = f"{govde}.uasset" in yollar or f"{govde}.umap" in yollar
+                # Without an object name it may be a folder, or the start of a name the code completes
+                if not bulundu and "." not in yol:
+                    bulundu = any(y.startswith(govde) for y in yollar)
+                if not bulundu:
+                    print(f"::error file={d},line={no}::Nothing is committed at {yol}. Was the asset renamed, moved or left out of the commit?")
+                    hatali = 1
+    if not hatali:
+        print("ok:", aranan, "asset paths in Source/ and Config/ exist")
+    return hatali
+
+
 def lfs_kontrol():
     # LFS işaretçisi küçük bir metin dosyasıdır; gerçek .uasset/.umap ise ikili veridir.
     hatali = 0
@@ -63,5 +92,5 @@ def klasor_kontrol():
 
 
 if __name__ == "__main__":
-    islem = {"json": json_kontrol, "lfs": lfs_kontrol, "klasor": klasor_kontrol}[sys.argv[1]]
+    islem = {"json": json_kontrol, "varlik": varlik_kontrol, "lfs": lfs_kontrol, "klasor": klasor_kontrol}[sys.argv[1]]
     sys.exit(islem())
