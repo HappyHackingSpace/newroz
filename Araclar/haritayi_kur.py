@@ -246,8 +246,11 @@ for i in range(0, len(d) - 8, 8):
     a, b = d[i], d[i + 8]
     duvar(f"Dicle_{i:03d}", "Dicle", a["x"], a["z"], b["x"], b["z"], 0.1, 60.0, SU, H["suSeviyesi"])
 
-# Place names; the buildings themselves come from SurCity
+# Place names; the gates already carry theirs, above the arch
+kapi_etiketleri = {k["id"] for k in H["kapilar"]} | {"ickaleKapi"}
 for yer in HIKAYE["yerler"]:
+    if yer["id"] in kapi_etiketleri:
+        continue
     p = yer["pos"]
     etiket(yer["id"], p["x"], p["z"], p.get("y", 0) + 6, yer["name"])
 
