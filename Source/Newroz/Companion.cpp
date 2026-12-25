@@ -196,7 +196,7 @@ void ACompanion::Tick(float DeltaSeconds)
 	BlowIn -= DeltaSeconds;
 	MendIn -= DeltaSeconds;
 	if (LandIn >= 0.f && (LandIn -= DeltaSeconds) < 0.f && Foe.IsValid() && Foe->Alive()
-		&& FVector::Dist2D(Here, Foe->GetActorLocation()) < Friend::BlowReach + 60.f)
+		&& FVector::Dist2D(Here, Foe->GetActorLocation()) < Friend::BlowReach + 60.f && FMath::Abs(Here.Z - Foe->GetActorLocation().Z) < 150.0)
 	{
 		Foe->Hurt(Damage(), *this, false);
 		++Struck;

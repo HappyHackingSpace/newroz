@@ -82,7 +82,10 @@ private:
 	void Become(EDewMind Now);
 	void Go(const FVector& To, float Speed, float DeltaSeconds);
 	void Face(const FVector& At, float DeltaSeconds);
-	void ShowMark() const;
+	void ShowMark();
+	/** What the marks show now, so that they are only set again when it changes. */
+	int32 ShownSure = INDEX_NONE;
+	int32 ShownStrokes = INDEX_NONE;
 };
 
 /**

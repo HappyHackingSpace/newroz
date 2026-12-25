@@ -108,10 +108,14 @@ void ADewGuard::Hurt(float Damage, const AActor& From, bool bHeavy)
 	}
 	Life = FMath::Max(0.f, Life - Damage);
 	LandIn = -1.f;
-	LastSeen = From.GetActorLocation();
-	Unseen = 0.f;
-	Doubt = 1.f;
-	const FVector Away = (GetActorLocation() - LastSeen).GetSafeNormal2D();
+	// Only the player's own blow tells it where the player is: a friend's must not keep a chase alive that the player has slipped
+	if (&From == UGameplayStatics::GetPlayerPawn(this, 0))
+	{
+		LastSeen = From.GetActorLocation();
+		Unseen = 0.f;
+		Doubt = 1.f;
+	}
+	const FVector Away = (GetActorLocation() - From.GetActorLocation()).GetSafeNormal2D();
 	UE_LOG(LogDewPatrol, Log, TEXT("%s takes %.0f, %.0f left"), *GetName(), Damage, Life);
 	if (Life <= 0.f)
 	{
@@ -201,15 +205,25 @@ void ADewGuard::Face(const FVector& At, float DeltaSeconds)
 	SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(), FRotator(0.f, Want.Yaw, 0.f), DeltaSeconds, 160.f));
 }
 
-void ADewGuard::ShowMark() const
+void ADewGuard::ShowMark()
 {
+	// Setting a text rebuilds what draws it even when nothing changed, so each is set only when it does
 	const bool bSure = State == EDewMind::Chase;
 	Mark->SetVisibility(bSure || Doubt > 0.05f);
-	Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
-	Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	if (ShownSure != int32(bSure))
+	{
+		ShownSure = bSure;
+		Mark->SetText(FText::FromString(bSure ? TEXT("!") : TEXT("?")));
+		Mark->SetTextRenderColor(bSure ? Sentry::SureColour : Sentry::WaryColour);
+	}
 	// One stroke for each fifth of its health left, shown once it has been hit
 	Pips->SetVisibility(Life < FullHealth);
-	Pips->SetText(FText::FromString(FString::ChrN(FMath::CeilToInt32(Life / FullHealth * 5.f), TEXT('I'))));
+	const int32 Strokes = FMath::CeilToInt32(Life / FullHealth * 5.f);
+	if (ShownStrokes != Strokes)
+	{
+		ShownStrokes = Strokes;
+		Pips->SetText(FText::FromString(FString::ChrN(Strokes, TEXT('I'))));
+	}
 	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
 		// Text reads from its +X side, so it is turned to look back at the camera
