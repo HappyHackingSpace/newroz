@@ -6,6 +6,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "KitKarakter.h"
 #include "Sound/SoundBase.h"
 #include "SurWalls.h"
 
@@ -79,7 +80,9 @@ void UAmbientAudio::Tick(float DeltaSeconds)
 	const UWorld* World = GetWorld();
 	const APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
 	const ACharacter* Walker = Player ? Cast<ACharacter>(Player->GetPawn()) : nullptr;
-	if (!Walker || !Walker->GetCharacterMovement()->IsMovingOnGround())
+	const AKitKarakter* Body = Cast<AKitKarakter>(Walker);
+	// A roll slides along the ground at speed without a foot being put down
+	if (!Walker || !Walker->GetCharacterMovement()->IsMovingOnGround() || (Body && Body->Mesgul()))
 	{
 		return;
 	}
