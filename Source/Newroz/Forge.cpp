@@ -6,11 +6,13 @@
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "FotografModu.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Inventory.h"
 #include "KawaCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -275,10 +277,16 @@ void AForge::Finish(bool bDone)
 	}
 	// Counted in tenths of a blow: as floats, fourteen good blows average a hair under the 0.6 they are worth
 	const int32 Tenths = 10 * Perfect + Smithing::GoodTenths * Good;
-	const TCHAR* Name = 2 * Tenths >= 17 * Blows ? TEXT("Sancak ucu") : Tenths >= 6 * Blows ? TEXT("Ok ucu") : TEXT("Çekiç başı");
-	const int32 Count = ++Pieces.FindOrAdd(Name);
-	Piece = FString::Printf(TEXT("%s dövdün (%d. kez)"), Name, Count);
-	UE_LOG(LogForge, Log, TEXT("Forged %s with %d blows: %d perfect, %d good"), Name, Blows, Perfect, Good);
+	const FName Id = 2 * Tenths >= 17 * Blows ? TEXT("sancakUcu") : Tenths >= 6 * Blows ? TEXT("okUcu") : TEXT("cekicBasi");
+	UInventory* Bag = GetGameInstance() ? GetGameInstance()->GetSubsystem<UInventory>() : nullptr;
+	const FItemKind* Made = Bag ? Bag->Kind(Id) : nullptr;
+	if (!Made || !Bag->Add(Id))
+	{
+		Piece = TEXT("Dövdün");
+		return;
+	}
+	Piece = FString::Printf(TEXT("%s dövdün"), *Made->Name);
+	UE_LOG(LogForge, Log, TEXT("Forged %s with %d blows: %d perfect, %d good"), *Id.ToString(), Blows, Perfect, Good);
 }
 
 void AForge::Burst(int32 Count)

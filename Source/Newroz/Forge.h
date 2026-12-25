@@ -22,7 +22,7 @@ enum class EForgeBlow : uint8 { None, Missed, Good, Perfect };
  * Kawa's anvil at the Demirhane and the smithing game played on it (#27): E starts it, a marker
  * sweeps a bar, and a blow struck while it crosses the middle shapes the iron. The iron cools all
  * the while, faster after a missed blow, so the piece is finished in rhythm or not at all.
- * How true the blows were decides what comes off the anvil.
+ * How true the blows were decides what comes off the anvil and into the inventory.
  */
 UCLASS()
 class NEWROZ_API AForge : public AActor, public IEtkilesimli
@@ -52,9 +52,6 @@ public:
 	/** The round's outcome as shown to the player, once it is Finished. */
 	const FString& Made() const { return Piece; }
 	bool Finished() const { return ResultIn > 0.f; }
-
-	/** Pieces forged so far by name, for the inventory (#29) to take over. */
-	const TMap<FString, int32>& Forged() const { return Pieces; }
 
 	/** How far from the middle of the bar a blow may land and still count, as a share of the bar. */
 	static constexpr float PerfectReach = 0.06f;
@@ -92,7 +89,6 @@ private:
 	TArray<FSpark> Flying;
 
 	TWeakObjectPtr<AKawaCharacter> Smith;
-	TMap<FString, int32> Pieces;
 	TSharedPtr<SWidget> Widget;
 	FString Piece;
 	EForgeBlow Last = EForgeBlow::None;
