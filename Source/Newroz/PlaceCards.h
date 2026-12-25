@@ -21,7 +21,8 @@ struct FPlaceCard
 /**
  * The history corner (#50): while Kawa stands at a place whose history is on record, a hint offers its card,
  * and B (D-pad left on a gamepad, a tap on phones) opens it: when it was built, by whom, a short text and the source.
- * Places without a source get no card, so nothing unverified is shown as history.
+ * Places without a source get no card, so nothing unverified is shown as history; what the game
+ * makes up about a place goes in its `kurgu` field, which the card leaves out.
  */
 UCLASS()
 class NEWROZ_API UPlaceCards : public UTickableWorldSubsystem

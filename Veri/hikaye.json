@@ -11,7 +11,8 @@
    "labelY": 14,
    "r": 9,
    "kind": "kapi",
-   "desc": "İçkale’ye açılan sivri kemerli kapı. Dêw’ler burada nöbet tutar.",
+   "desc": "İçkale’ye açılan sivri kemerli kapı.",
+   "kurgu": "Dêw’ler burada nöbet tutar.",
    "yil": "1206-1207",
    "yaptiran": "Artuklular",
    "kaynak": "https://diyarbakir.ktb.gov.tr/TR-56905/ickale.html"

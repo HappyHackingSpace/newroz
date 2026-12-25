@@ -6,6 +6,7 @@
 #include "FotografModu.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "GorevYoneticisi.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "NewrozHUD.h"
@@ -128,8 +129,10 @@ void UPlaceCards::Tick(float DeltaTime)
 		bOpen = false;
 	}
 	const ANewrozHUD* Hud = Player ? Cast<ANewrozHUD>(Player->GetHUD()) : nullptr;
-	// A cutscene, the anvil or a board game has the screen whenever the view is not the player's own
-	bHidden = (Hud && Hud->GetFotografModu() && Hud->GetFotografModu()->Acik()) || (Kawa && Player->GetViewTarget() != Kawa);
+	const UGameInstance* Game = GetWorld()->GetGameInstance();
+	const UGorevYoneticisi* Quests = Game ? Game->GetSubsystem<UGorevYoneticisi>() : nullptr;
+	// A cutscene, the anvil or a board game has the screen whenever the view is not the player's own; the quest list is drawn where the card is
+	bHidden = (Hud && Hud->GetFotografModu() && Hud->GetFotografModu()->Acik()) || (Kawa && Player->GetViewTarget() != Kawa) || (Quests && Quests->ListeAcik());
 	if (bHidden)
 	{
 		bOpen = false;
@@ -190,8 +193,9 @@ TSharedRef<SWidget> UPlaceCards::Build()
 	const TCHAR* Open = TEXT("Tarihçe");
 	const TCHAR* Close = TEXT("Kapatmak için dokun");
 #else
-	const TCHAR* Open = TEXT("[B] Tarihçe");
-	const TCHAR* Close = TEXT("B: kapat");
+	// The pad's own B rolls, so its key is named beside the keyboard's
+	const TCHAR* Open = TEXT("[B / D-pad sol] Tarihçe");
+	const TCHAR* Close = TEXT("B / D-pad sol: kapat");
 #endif
 
 	// The viewport already scales its widgets with the screen, as the HUD scales its text
