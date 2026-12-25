@@ -83,6 +83,15 @@ void UCombat::Deinitialize()
 	Super::Deinitialize();
 }
 
+bool UCombat::Clear(const AActor& From, const AActor& To)
+{
+	FCollisionQueryParams Skip(SCENE_QUERY_STAT(BlowPath), false, &From);
+	Skip.AddIgnoredActor(&To);
+	// Chest height, as the dêws' sight is traced: a low kerb or a step does not stop a blow
+	const FVector Chest(0, 0, 40);
+	return !From.GetWorld()->LineTraceTestByChannel(From.GetActorLocation() + Chest, To.GetActorLocation() + Chest, ECC_Visibility, Skip);
+}
+
 AKawaCharacter* UCombat::Kawa() const
 {
 	return Cast<AKawaCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -156,7 +165,7 @@ void UCombat::Land()
 	for (TActorIterator<ADewGuard> It(GetWorld()); It; ++It)
 	{
 		const FVector To = It->GetActorLocation() - Here;
-		if (It->Alive() && !Sheltered(Here) && !Sheltered(It->GetActorLocation()) && To.Size2D() < Reach && FMath::Abs(To.Z) < 160.0 && FVector::DotProduct(Ahead, To.GetSafeNormal2D()) > Edge)
+		if (It->Alive() && !Sheltered(Here) && !Sheltered(It->GetActorLocation()) && To.Size2D() < Reach && FMath::Abs(To.Z) < 160.0 && FVector::DotProduct(Ahead, To.GetSafeNormal2D()) > Edge && Clear(*Smith, **It))
 		{
 			It->Hurt(bHeavy ? HeavyDamage : LightDamage, *Smith, bHeavy);
 			++Struck;
