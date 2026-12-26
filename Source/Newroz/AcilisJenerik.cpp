@@ -17,7 +17,9 @@
 #include "Serialization/JsonSerializer.h"
 #include "Sinema.h"
 #include "Styling/CoreStyle.h"
+#include "Widgets/SBoxPanel.h"
 #include "Widgets/SLeafWidget.h"
+#include "Widgets/Text/STextBlock.h"
 
 const FName UAcilisJenerik::SonSavasEtiketi(TEXT("SonSavas"));
 
@@ -193,6 +195,28 @@ namespace AcilisIci
 		return Kok;
 	}
 
+	/** Açılıştan sonraki söz (sinema.json "acilisSozu"): Kurmancîsi büyük, anlamı altında. Yazılmamışsa boş döner. */
+	TSharedPtr<SWidget> SozKur(float& Sure)
+	{
+		const TSharedPtr<FJsonObject> Sinema = Oku(TEXT("sinema.json"));
+		const TSharedPtr<FJsonObject>* Soz = nullptr;
+		FString Yazi, Anlam;
+		double Saniye = 0.0;
+		if (!Sinema || !Sinema->TryGetObjectField(TEXT("acilisSozu"), Soz) || !(*Soz)->TryGetStringField(TEXT("yazi"), Yazi) || Yazi.IsEmpty()
+			|| !(*Soz)->TryGetNumberField(TEXT("sure"), Saniye) || Saniye <= 0.0) return nullptr;
+		(*Soz)->TryGetStringField(TEXT("anlam"), Anlam);
+		Sure = float(Saniye);
+
+		const auto Satir = [](const FString& Metin, const char* Tur, int32 Boy, const FLinearColor& Renk)
+		{
+			return SNew(STextBlock).Text(FText::FromString(Metin)).Font(FCoreStyle::GetDefaultFontStyle(Tur, Boy))
+				.ColorAndOpacity(Renk).Justification(ETextJustify::Center).WrapTextAt(1200.f);
+		};
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Satir(Yazi, "Bold", 38, Altin)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0, 26, 0, 0))[Satir(Anlam, "Regular", 24, FLinearColor(0.8f, 0.8f, 0.8f))];
+	}
+
 	/** Jenerik satırları: bölümler sinema.json'dan, "isimler" bölümü katkida_bulunanlar.json'dan dolar. */
 	TArray<FSatir> Satirlar()
 	{
@@ -245,6 +269,7 @@ bool UAcilisJenerik::AcilisiOynat()
 	Ayar.Duraklar = USinema::DuraklariOku(TEXT("acilis"), PC->GetPawn()->GetActorLocation());
 	Ayar.bYerdenYuksek = true;
 	Ayar.OnYuzSuresi = AcilisIci::HaritaSuresi;
+	Ayar.SonYuz = AcilisIci::SozKur(Ayar.SonYuzSuresi);
 	Ayar.OnYuz = SNew(SMezopotamya).Zaman_Lambda([S = TWeakObjectPtr<USinema>(Sinema)] { return S.IsValid() ? S->Gecen() : 0.f; });
 	return Sinema->Oyna(MoveTemp(Ayar));
 }

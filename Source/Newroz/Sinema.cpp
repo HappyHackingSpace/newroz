@@ -138,6 +138,8 @@ bool USinema::Oyna(FSinemaAyari&& Yeni)
 	Ayar = MoveTemp(Yeni);
 	Toplam = 0.f;
 	for (const FSinemaDuragi& D : Ayar.Duraklar) Toplam += D.Sure;
+	if (!Ayar.SonYuz) Ayar.SonYuzSuresi = 0.f;
+	Toplam += Ayar.SonYuzSuresi;
 	Oyuncu = PC;
 	Kawa = Cast<AKawaCharacter>(PC->GetPawn());
 	Hud = PC->GetHUD();
@@ -204,6 +206,16 @@ void USinema::Gec()
 	if (Durum != EDurum::Oynuyor) return;
 	bGecildi = true;
 	Durum = EDurum::Kapaniyor;
+}
+
+void USinema::Atla()
+{
+	if (Durum == EDurum::Oynuyor && Ayar.SonYuz && Zaman < FilmSonu())
+	{
+		Zaman = FilmSonu();
+		return;
+	}
+	Gec();
 }
 
 bool USinema::GecmeTusu()
@@ -318,7 +330,7 @@ void USinema::Tick(float DeltaTime)
 		Karanlik = FMath::Clamp(Karanlik, 0.f, 1.f);
 		Yerlestir(DeltaTime);
 		if (Ayar.HerKare) Ayar.HerKare(Zaman);
-		if (GecmeTusu()) Gec();
+		if (GecmeTusu()) Atla();
 		else if (Zaman >= Toplam) Durum = EDurum::Kapaniyor;
 		return;
 	case EDurum::Kapaniyor:
@@ -400,6 +412,21 @@ TSharedRef<SWidget> USinema::PencereKur()
 			.Text_Lambda([Ben] { return Ben.IsValid() && Ben->Ayar.Duraklar.IsValidIndex(Ben->Durak) ? Ben->Ayar.Duraklar[Ben->Durak].Yazi : FText::GetEmpty(); })
 		]
 	];
+	if (Ayar.SonYuz)
+	{
+		// Film kararır, yazı biraz sonra belirir
+		Katmanlar->AddSlot()
+		[
+			SNew(SBorder).BorderImage(Duz).Padding(0.f)
+			.HAlign(HAlign_Center).VAlign(VAlign_Center)
+			.Visibility_Lambda([Ben, Gorunur] { return Ben.IsValid() && Ben->Zaman >= Ben->FilmSonu() ? Gorunur() : EVisibility::Collapsed; })
+			.BorderBackgroundColor_Lambda([Ben] { return FSlateColor(FLinearColor(0, 0, 0, Ben.IsValid() ? FMath::Clamp((Ben->Zaman - Ben->FilmSonu()) / 0.6f, 0.f, 1.f) : 0.f)); })
+			.ColorAndOpacity_Lambda([Ben] { return FLinearColor(1, 1, 1, Ben.IsValid() ? FMath::Clamp((Ben->Zaman - Ben->FilmSonu() - 0.6f) / 0.9f, 0.f, 1.f) : 0.f); })
+			[
+				Ayar.SonYuz.ToSharedRef()
+			]
+		];
+	}
 	Katmanlar->AddSlot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(0, 0, 40, 32))
 	[
 		SNew(STextBlock)

@@ -29,6 +29,9 @@ struct FSinemaAyari
 	/** Görüntünün üstüne konan yazı ya da çizim (harita, jenerik) ve kaç saniye kalacağı. */
 	TSharedPtr<SWidget> OnYuz;
 	float OnYuzSuresi = 0.f;
+	/** Son duraktan sonra siyah zeminde gösterilen yazı ve süresi. Film geçilse de bu görünür, ikinci basış bunu da geçer. */
+	TSharedPtr<SWidget> SonYuz;
+	float SonYuzSuresi = 0.f;
 	/** Uçuşta damların ve arazinin içinden geçmesin. */
 	bool bYerdenYuksek = false;
 	/** Eski fotoğraf rengi. */
@@ -57,6 +60,8 @@ public:
 	bool Oyna(FSinemaAyari&& Yeni);
 	void Gec();
 	bool Oynuyor() const { return Durum != EDurum::Yok; }
+	/** Sinematiği geçer; sonda yazı varsa önce ona atlar. */
+	void Atla();
 	bool Hazir() const;
 	float Suresi() const { return Toplam; }
 	float Gecen() const { return Zaman; }
@@ -98,5 +103,7 @@ private:
 	void PencereyiKaldir();
 	bool GecmeTusu();
 	float YaziSaydamligi() const;
+	/** Sondaki yazının başladığı an. */
+	float FilmSonu() const { return Toplam - Ayar.SonYuzSuresi; }
 	TSharedRef<SWidget> PencereKur();
 };
