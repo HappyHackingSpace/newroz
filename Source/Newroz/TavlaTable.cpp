@@ -959,7 +959,7 @@ TSharedRef<SWidget> ATavlaTable::Build()
 				return FReply::Handled();
 			})
 			[
-				SNew(STextBlock).Text(NSLOCTEXT("Tavla", "Leave", "Kalk")).Font(FCoreStyle::GetDefaultFontStyle("Bold", 14)).ColorAndOpacity(FLinearColor::Black)
+				SNew(STextBlock).Text(NSLOCTEXT("Tavla", "Leave", "Kalk")).Font(FCoreStyle::GetDefaultFontStyle("Bold", 14)).ColorAndOpacity(FLinearColor::White)
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 18)
