@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
+#include "DeriUstasi.h"
 #include "Etkilesimli.h"
 #include "FotografModu.h"
 #include "GorevHedefi.h"
@@ -245,6 +246,23 @@ void ANewrozHUD::GoreviCiz(float Olcek)
 		{
 			Yaz(S, G * 0.5f, MY, FLinearColor(1.f, 1.f, 1.f, Saydamlik), Kucuk, MesajOlcek, true);
 			MY += MesajSatiri;
+		}
+	}
+
+	// Deri Ustası'nın yan görevi: görev kutusunun hemen altında, ana göreve karışmasın diye ayrı kutuda
+	const USancakGorevi* Sancak = GetWorld()->GetSubsystem<USancakGorevi>();
+	if (const FString Yan = Sancak ? Sancak->Durum(GetOwningPawn()).ToString() : FString(); !Yan.IsEmpty())
+	{
+		const TArray<FString> YanSatirlari = Sar(Yan, Kucuk, YaziOlcek, Genislik - 2.f * Ic);
+		const float YanUst = Ust + Yukseklik + 10.f * Olcek;
+		const float YanBoy = Ic * 2.f + (YanSatirlari.Num() + 1) * YaziSatiri;
+		const FLinearColor DeriRengi(0.85f, 0.45f, 0.25f);
+		Kutu(X, YanUst, Genislik, YanBoy, FLinearColor(0.f, 0.f, 0.f, 0.45f));
+		Kutu(X, YanUst, 4.f * Olcek, YanBoy, DeriRengi);
+		Yaz(TEXT("YAN GÖREV  ·  Sancağın hazırlanışı"), X + Ic, YanUst + Ic, DeriRengi, Kucuk, YaziOlcek, false);
+		for (int32 i = 0; i < YanSatirlari.Num(); ++i)
+		{
+			Yaz(YanSatirlari[i], X + Ic, YanUst + Ic + (i + 1) * YaziSatiri, FLinearColor::White, Kucuk, YaziOlcek, false);
 		}
 	}
 
