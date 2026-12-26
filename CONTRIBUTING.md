@@ -51,6 +51,10 @@ Neyin kaynak sayıldığı, kaynağın nasıl yazıldığı ve inceleme adımlar
 `docs/HIKAYE.md` ve `Veri/hikaye.json` dosyalarına dokunan PR'lar [CODEOWNERS](.github/CODEOWNERS) ile hikâye sorumlularına incelemeye gider.
 Sur İçi'nin planı [`Veri/harita.json`](Veri/harita.json) içinde: sur köşeleri, kapılar, caddeler ve önemli yapıların konumları. Haritayı kurarken bu koordinatlara uy.
 
+## Kurmancî ve çeviri
+
+Oyunun ana dili Kurmancî. Yer, karakter ve nesne adlarını [docs/SOZLUK.md](docs/SOZLUK.md) içindeki gibi yaz. Kurmancî biliyorsan oradaki ❓ ve 🔎 satırları okuyup onaylaman büyük katkı olur.
+
 ## Kod stili
 
 - C++: Unreal'ın kodlama standardı (sekme girinti, `F`/`U`/`A` önekleri).

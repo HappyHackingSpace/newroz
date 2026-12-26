@@ -116,7 +116,7 @@ Hikâyeden sonra açılan ekranda insanlar **istedikleri görünüşü** yapabil
 - **Yan diller: İngilizce ve Türkçe.**
 - İleride Zazaca ve Soranî eklenebilir.
 - Bütün metinler tek bir çeviri sisteminde toplanır; yazı tipi Kurmancî harfleri destekler (ê, î, û, ç, ş, x, q, w).
-- Kurmancî **terimler sözlüğü** tutulur: yer, karakter ve nesne adları her yerde aynı yazılır.
+- Kurmancî **terimler sözlüğü** tutulur: yer, karakter ve nesne adları her yerde aynı yazılır: [SOZLUK.md](SOZLUK.md).
 - Seslendirme önce Kurmancî.
 
 ## 7. Harita: daha fazla detay
