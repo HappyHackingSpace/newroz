@@ -1112,17 +1112,24 @@ void USonSavas::Tick(float DeltaTime)
 			Cekic->SetActorScale3D(FVector::OneVector);
 		}
 	}
-	if (KutsamaSuresi < 0.f && Cekic->GetAttachParentActor() != Kawa)
+	if (KutsamaSuresi < 0.f)
 	{
-		// Sap avucun içinden geçer: serçe parmaktan işaret parmağına doğru
 		const USkeletalMeshComponent& Govde = *Kawa->GetMesh();
-		const FName El = SonSavasIci::Kemik(Govde, TEXT("hand_r"));
-		const FTransform ElYeri = Govde.GetSocketTransform(El);
-		const FVector Isaret1 = ElYeri.InverseTransformPosition(Govde.GetSocketLocation(SonSavasIci::Kemik(Govde, TEXT("index_02_r"))));
-		const FVector Serce = ElYeri.InverseTransformPosition(Govde.GetSocketLocation(SonSavasIci::Kemik(Govde, TEXT("pinky_02_r"))));
-		const FVector Yukari = (Isaret1 - Serce).GetSafeNormal();
-		Cekic->AttachToComponent(Kawa->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, El);
-		Cekic->SetActorRelativeTransform(FTransform(FRotationMatrix::MakeFromZX(Yukari, (Isaret1 + Serce) * 0.5).ToQuat(), (Isaret1 + Serce) * 0.5 / Govde.GetComponentScale().X));
+		if (Cekic->GetAttachParentActor() != Kawa)
+		{
+			ElKemikleri.Reset();
+			for (const TCHAR* Ad : { TEXT("hand_r"), TEXT("index_01_r"), TEXT("index_03_r"), TEXT("pinky_01_r"), TEXT("pinky_03_r") }) ElKemikleri.Add(SonSavasIci::Kemik(Govde, Ad));
+			Cekic->AttachToComponent(Kawa->GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, ElKemikleri[0]);
+		}
+		// Sap yumruğun içinden geçer: serçe parmaktan işaret parmağına doğru. İlk karede parmaklar daha açık,
+		// o yüzden bir kere ölçmek yetmiyor
+		const FTransform El = Govde.GetSocketTransform(ElKemikleri[0]);
+		const auto Orta = [&](int32 Kok, int32 Uc) { return El.InverseTransformPosition((Govde.GetSocketLocation(ElKemikleri[Kok]) + Govde.GetSocketLocation(ElKemikleri[Uc])) * 0.5); };
+		const FVector Isaret1 = Orta(1, 2);
+		const FVector Serce = Orta(3, 4);
+		// Eklemlerin ortası parmaklara yakın kalıyor, biraz bileğe çekilince avuca oturuyor
+		const FVector Avuc = (Isaret1 + Serce) * 0.5 * 0.9;
+		Cekic->SetActorRelativeTransform(FTransform(FRotationMatrix::MakeFromZX((Isaret1 - Serce).GetSafeNormal(), Avuc).ToQuat(), Avuc));
 	}
 	Cekic->Kivilcim = Kivilcim();
 	const float Parla = KutsamaSuresi >= 0.f ? FMath::Sin(KutsamaSuresi / SonSavasIci::KutsamaBoyu * UE_PI)
