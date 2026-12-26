@@ -74,7 +74,7 @@ Aşağıdaki liste **başlangıç** için. Hepsi kaynakla doğrulanacak, katalog
 | Aziz Giorgis ve ejderha | İçkale'deki Aziz Giorgis Kilisesi'ne bağlı efsane | Yan hikâye |
 | El-Cezeri'nin makineleri | Artuklu sarayında yapılan otomatik makineler | Tarihsel, bulmaca |
 
-**Hassasiyet notu:** Dinî ve kutsal sayılan figürleri (peygamberler, azizler, inançlara göre kutsal varlıklar) **canavar ya da kötü karakter yapmıyoruz.** Saygılı anlatıyoruz, emin olmadığımız yerde topluluğa danışıyoruz.
+**Hassasiyet notu:** Dinî ve kutsal sayılan figürleri (peygamberler, azizler, inançlara göre kutsal varlıklar) **canavar ya da kötü karakter yapmıyoruz.** Saygılı anlatıyoruz, emin olmadığımız yerde topluluğa danışıyoruz. Ayrıntısı ve örnekler: [HASSASIYET.md](HASSASIYET.md).
 
 ## 4. Karakter oluşturma
 

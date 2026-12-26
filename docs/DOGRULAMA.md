@@ -59,7 +59,7 @@ Bağlantılar zamanla ölür. Mümkünse künyeyi de yazalım, yalnızca link b�
 1. Öğeyi [docs/HIKAYE.md](HIKAYE.md) dosyasındaki **Doğrulama durumu** tablosuna ekle ve bir etiket seç.
 2. Kaynağın varsa künyesini yaz ve etiketi ✅ yap. Yoksa ❓ bırak. İçerik kaynaksız da girebilir, ama ❓ etiketiyle.
 3. Oyun için değiştirdiğin bir şey varsa 🎭 etiketini ekle ve neyi neden değiştirdiğini bir cümleyle yaz.
-4. Kutsal sayılan bir figüre ya da ibadethaneye dokunuyorsa [hassasiyet notuna](NOTLAR.md) uy: kutsal figürler canavar ya da kötü karakter yapılmaz.
+4. Kutsal sayılan bir figüre ya da ibadethaneye dokunuyorsa [hassasiyet rehberine](HASSASIYET.md) uy: kutsal figürler canavar ya da kötü karakter yapılmaz.
 5. PR açıklamasında hangi öğeyi eklediğini ve kaynağını kısaca yaz.
 
 ### Bir hatayı düzeltirken
@@ -79,7 +79,7 @@ Bağlantılar zamanla ölür. Mümkünse künyeyi de yazalım, yalnızca link b�
   - Her yeni öğenin bir etiketi var mı?
   - ✅ etiketli öğelerin kaynağı yazılı ve bulunabilir mi?
   - Uyarlamalar açıkça belirtilmiş mi?
-  - Hassasiyet kurallarına uyuluyor mu?
+  - [Hassasiyet rehberine](HASSASIYET.md) uyuluyor mu?
 - Emin olunamayan konular [yaşayan belge #70](https://github.com/HappyHackingSpace/newroz/issues/70) üzerinden toplulukla konuşulur.
 
 ## Tarih danışmanları
