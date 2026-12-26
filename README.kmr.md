@@ -8,6 +8,10 @@
 Lîstik li Mezopotamyayê, li **Diyarbakır Sur İçi**, di nav sûrên bazalta reş de derbas dibe û efsaneya **Kawayê Hesinker û Dehaqê zalim** vedibêje.
 Çîrok, cih û karakter: [docs/HIKAYE.md](docs/HIKAYE.md) ([belgeya zindî #70](https://github.com/HappyHackingSpace/newroz/issues/70)) · Vîzyona lîstikê: [docs/NOTLAR.md](docs/NOTLAR.md) · Çawa hat çêkirin: [docs/GELISTIRME_SURECI.md](docs/GELISTIRME_SURECI.md) · Erkên ji bo beşdariyê: [docs/GOREVLER.md](docs/GOREVLER.md)
 
+<p align="center">
+  <img src="docs/gorseller/tanitim.webp" width="800" alt="Newroz">
+</p>
+
 > 🗺️ **Rêxer:** Çîrok → afirandina karakteran → Ameda cîhana vekirî. Zimanê sereke **Kurmancî** ye, zimanên alîkar Îngilîzî û Tirkî ne. Hûrgilî: [docs/NOTLAR.md](docs/NOTLAR.md)
 
 > 🚧 Prototîpa destpêkê. Karakter modelên cihgir in ku bi kodê hatine çêkirin; gava modelên rastîn (`.glb`) werin, dê werin guhertin.
