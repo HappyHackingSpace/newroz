@@ -27,7 +27,7 @@ jobs:
           sparse-checkout: .github/scripts
 
       - id: atama
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           result-encoding: string
           script: |
