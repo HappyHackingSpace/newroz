@@ -13,6 +13,7 @@ Ne yapar:
 
 Gerekenler: Noto Sans bilgisayarda kurulu olmalı (Kaynaklar/Yazitipleri/NotoSans-Regular.ttf dosyasına
 çift tıklayıp "Yükle"). Unreal yazı tipini Windows'un yazı tipi listesinden okur.
+Yalnız Windows'ta denendi; macOS ve Linux'ta yazı tipini sistemden okuma yolu farklı.
 
 Editörde: Tools → Execute Python Script → bu dosya.
 Komut satırından (editör kapalıyken):

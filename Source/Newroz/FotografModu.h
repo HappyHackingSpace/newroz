@@ -153,13 +153,15 @@ private:
 
 	FString BeklenenDosya;
 	float BeklemeSure = 0.f;
+	/** Son çekimin saniyesi ve o saniyedeki çekim sayısı: aynı saniyedeki çekimler, önceki diske yazılmadan da ayrı ad alır. */
+	FString SonCekimZamani;
+	int32 AyniSaniyedeCekim = 0;
 	FText MesajYazisi;
 	float MesajSure = 0.f;
 	float FlasDegeri = 0.f;
 
 	bool TuslariKur();
 	void GirdiBagla();
-	void IlkAyarlar();
 	void GoruntuyuGuncelle();
 	void Hareket(float Dt);
 	void OdagiBul(float Dt);

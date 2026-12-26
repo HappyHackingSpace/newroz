@@ -448,7 +448,8 @@ void AFotografModu::GoruntuyuGuncelle()
 void AFotografModu::Cek()
 {
 	APlayerController* PC = Oyuncu.Get();
-	if (!bAcik || !PC || !BeklenenDosya.IsEmpty() || Cekiliyor()) return;
+	// Önceki çekim hâlâ yazılıyorsa yenisi beklemez; önceki dosya yine diske yazılır, yalnız mesajı çıkmaz
+	if (!bAcik || !PC || Cekiliyor()) return;
 
 	FIntPoint Boyut(1920, 1080);
 	if (const FViewport* Ekran = GEngine && GEngine->GameViewport ? GEngine->GameViewport->Viewport : nullptr)
@@ -461,11 +462,19 @@ void AFotografModu::Cek()
 	const int32 Y = FMath::Max(1, FMath::RoundToInt(Boyut.Y * Carpan));
 
 	const FString Klasor = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir());
-	FString Dosya = Klasor / FString::Printf(TEXT("Newroz_%s.png"), *FDateTime::Now().ToString(TEXT("%Y-%m-%d_%H-%M-%S")));
-	// Aynı saniyede ikinci çekim öncekinin üstüne yazmasın
-	for (int32 i = 2; IFileManager::Get().FileExists(*Dosya); ++i)
+	// Aynı saniyedeki çekimler öncekinin üstüne yazmasın. Önceki dosya henüz diske yazılmamış olabilir,
+	// bu yüzden yalnız diskte olana bakmak yetmez: bu saniyede kaçıncı çekim olduğu da sayılır.
+	const FString Zaman = FDateTime::Now().ToString(TEXT("%Y-%m-%d_%H-%M-%S"));
+	AyniSaniyedeCekim = Zaman == SonCekimZamani ? AyniSaniyedeCekim + 1 : 1;
+	SonCekimZamani = Zaman;
+	auto Ad = [&Klasor, &Zaman](int32 Sira)
 	{
-		Dosya = Klasor / FString::Printf(TEXT("Newroz_%s_%d.png"), *FDateTime::Now().ToString(TEXT("%Y-%m-%d_%H-%M-%S")), i);
+		return Klasor / (Sira <= 1 ? FString::Printf(TEXT("Newroz_%s.png"), *Zaman) : FString::Printf(TEXT("Newroz_%s_%d.png"), *Zaman, Sira));
+	};
+	FString Dosya = Ad(AyniSaniyedeCekim);
+	while (IFileManager::Get().FileExists(*Dosya))
+	{
+		Dosya = Ad(++AyniSaniyedeCekim);
 	}
 	IFileManager::Get().MakeDirectory(*Klasor, true);
 
@@ -494,7 +503,7 @@ void AFotografModu::KaydiIzle(float Dt)
 		UE_LOG(LogTemp, Log, TEXT("Fotoğraf kaydedildi: %s"), *BeklenenDosya);
 		BeklenenDosya.Reset();
 	}
-	else if (BeklemeSure > 30.f)
+	else if (BeklemeSure > 10.f)
 	{
 		MesajVer(FText::FromString(TEXT("Fotoğraf kaydedilemedi.")));
 		UE_LOG(LogTemp, Warning, TEXT("Fotoğraf kaydedilemedi: %s"), *BeklenenDosya);
@@ -520,8 +529,9 @@ void AFotografModu::KawayiGoster(bool bGoster)
 void AFotografModu::ZamaniAyarla(bool bAkiyor)
 {
 	bZamanAkiyor = bAkiyor;
-	// En küçük izin verilen ölçek (0,0001): sahne donar ama görüntüleme normal çalışır
-	UGameplayStatics::SetGlobalTimeDilation(this, bAkiyor ? EskiZamanOlcegi : 0.f);
+	// En küçük izin verilen ölçek (0,0001): sahne donar ama görüntüleme normal çalışır.
+	// 0 verilirse motor yine 0,0001'e çekip her açılışta uyarı yazıyor.
+	UGameplayStatics::SetGlobalTimeDilation(this, bAkiyor ? EskiZamanOlcegi : 0.0001f);
 }
 
 FText AFotografModu::FiltreAdi(EFotoFiltresi Filtre)
