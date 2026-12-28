@@ -86,6 +86,10 @@ void UWeather::OnWorldBeginPlay(UWorld& World)
 		Fog = It->GetComponent();
 		ClearDensity = Fog->FogDensity;
 		ClearFog = Fog->FogInscatteringLuminance;
+		// Sun and lamps light the haze itself. Phones have no volumetric fog, and low effects quality turns it off with r.VolumetricFog
+		Fog->SetVolumetricFog(World.GetFeatureLevel() >= ERHIFeatureLevel::SM5);
+		Fog->SetVolumetricFogScatteringDistribution(0.6f);
+		Fog->SetVolumetricFogDistance(9000.f);
 	}
 
 	// Lowest priority: anything else that grades the picture (a night exposure, photo mode) has the last word
@@ -156,6 +160,8 @@ void UWeather::Air()
 	{
 		Haze->SetFogDensity(ClearDensity + Sky::RainFog * Rain + Sky::MistFog * Mist + Sky::DustFog * Dust);
 		const float Clear = FMath::Max(0.f, 1.f - Rain - Mist - Dust);
+		// Thin on a clear day, full in bad weather. It is never switched on or off with the weather: that shows as a jump
+		Haze->SetVolumetricFogExtinctionScale(FMath::Lerp(1.f, 0.5f, Clear));
 		const UGunDongusu* Day = GetWorld()->GetSubsystem<UGunDongusu>();
 		const float Lit = Day ? FMath::Lerp(1.f, Sky::NightFog, Day->Gece()) : 1.f;
 		Haze->SetFogInscatteringColor(ClearFog * Clear + (Sky::RainColour * Rain + Sky::MistColour * Mist + Sky::DustColour * Dust) * Lit);
