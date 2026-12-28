@@ -8,8 +8,12 @@
 #include "HalayRound.h"
 #include "HalkKarakteri.h"
 #include "KitKarakter.h"
+#include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
+#include "SahneParca.h"
 #include "Senlik.h"
 #include "TwoBoneIK.h"
+#include "UObject/ConstructorHelpers.h"
 
 namespace HalayIci
 {
@@ -22,6 +26,8 @@ namespace HalayIci
 	constexpr int32 EnCokSira = 3;
 	/** Yerinden bu kadar uzaklaşan (başka yere ışınlanan) halaydan çıkmıştır, geri çekilmez. */
 	constexpr double Kopma = 220.0;
+	/** Mendilin bir kenarı (cm). */
+	constexpr double MendilBoyu = 32.0;
 
 	// Her vuruşun sonunda ayakların yeri (adım). Sıra UHalayRound::StepAt ile aynı: sol, sağ, sol, vur, sağ, sol, sağ, vur
 	constexpr double Yer[2][8] = { { -1, -1, -2, -2, -2, -1, -1, 0 }, { 0, -1, -1, -2, -1, -1, 0, 0 } };
@@ -200,7 +206,172 @@ void UHalayAnim::NativeInitializeAnimation()
 FAnimInstanceProxy* UHalayAnim::CreateAnimInstanceProxy() { return new FHalayProxy(this); }
 void UHalayAnim::DestroyAnimInstanceProxy(FAnimInstanceProxy* Proxy) { delete static_cast<FHalayProxy*>(Proxy); }
 
+// ---------------------------------------------------------------- mendil
+
+AHalayMendili::AHalayMendili()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	// El yerini bulduktan sonra
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
+	Bez = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Bez"));
+	Bez->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Bez->bAffectDistanceFieldLighting = false;
+	SetRootComponent(Bez);
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> B(TEXT("/Game/Efektler/Ates/M_Odun.M_Odun"));
+	Boya = B.Object;
+}
+
+void AHalayMendili::BeginPlay()
+{
+	Super::BeginPlay();
+	const AKitKarakter* Kim = Cast<AKitKarakter>(GetOwner());
+	if (!Kim)
+	{
+		Destroy();
+		return;
+	}
+	Kol = UHalayAnim::KemikAdi(*Kim->GetMesh(), TEXT("lowerarm_r"));
+	El = UHalayAnim::KemikAdi(*Kim->GetMesh(), TEXT("hand_r"));
+	Sar(Tutulan());
+	Ciz(true);
+	Bez->SetMaterial(0, SahneParca::Boyali(this, Boya, FLinearColor(0.55f, 0.02f, 0.03f)));
+}
+
+FVector AHalayMendili::Tutulan() const
+{
+	const USkeletalMeshComponent& Govde = *CastChecked<AKitKarakter>(GetOwner())->GetMesh();
+	const FVector Bilek = Govde.GetSocketLocation(El);
+	return Bilek + (Bilek - Govde.GetSocketLocation(Kol)).GetSafeNormal() * 6.5;
+}
+
+void AHalayMendili::Sar(const FVector& Uc)
+{
+	Dugum.SetNum(En * En);
+	for (int32 i = 0; i < En; ++i)
+	{
+		// Bir köşesinden tutulur, kalanı aşağı sarkar
+		for (int32 j = 0; j < En; ++j) Dugum[i * En + j] = Uc + FVector((i - j) * 0.45, (i * j % 3) * 0.4, -(i + j) * 0.68) * HalayIci::MendilBoyu / (En - 1);
+	}
+	Onceki = Dugum;
+}
+
+void AHalayMendili::Adim(const FVector& Uc, double Dt)
+{
+	const double Aralik = HalayIci::MendilBoyu / (En - 1);
+	for (int32 i = 0; i < Dugum.Num(); ++i)
+	{
+		// Hafif bez: havada yavaş düşer
+		const FVector Hiz = (Dugum[i] - Onceki[i]) * 0.975;
+		Onceki[i] = Dugum[i];
+		Dugum[i] += Hiz + FVector(0, 0, -700.0 * Dt * Dt);
+	}
+	const auto Bagla = [this](int32 A, int32 B, double Boy, double Guc)
+	{
+		const FVector Fark = Dugum[B] - Dugum[A];
+		const double Uzunluk = Fark.Size();
+		if (Uzunluk < UE_KINDA_SMALL_NUMBER) return;
+		const FVector Pay = Fark * (Guc * 0.5 * (Uzunluk - Boy) / Uzunluk);
+		Dugum[A] += Pay;
+		Dugum[B] -= Pay;
+	};
+	for (int32 Tekrar = 0; Tekrar < 8; ++Tekrar)
+	{
+		for (int32 i = 0; i < En; ++i)
+		{
+			for (int32 j = 0; j < En; ++j)
+			{
+				const int32 N = i * En + j;
+				if (j + 1 < En) Bagla(N, N + 1, Aralik, 1.0);
+				if (i + 1 < En) Bagla(N, N + En, Aralik, 1.0);
+				if (i + 1 < En && j + 1 < En)
+				{
+					Bagla(N, N + En + 1, Aralik * UE_DOUBLE_SQRT_2, 0.25);
+					Bagla(N + 1, N + En, Aralik * UE_DOUBLE_SQRT_2, 0.25);
+				}
+				// Top gibi buruşmasın
+				if (j + 2 < En) Bagla(N, N + 2, Aralik * 2.0, 0.08);
+				if (i + 2 < En) Bagla(N, N + 2 * En, Aralik * 2.0, 0.08);
+			}
+		}
+		Dugum[0] = Uc;
+	}
+}
+
+void AHalayMendili::Ciz(bool bIlk)
+{
+	// Boya tek yüzlü, arka yüz ayrıca çizilir
+	const int32 Tek = En * En;
+	const FVector Kok = Dugum[0];
+	TArray<FVector> Koseler, Normaller;
+	Koseler.SetNumUninitialized(Tek * 2);
+	Normaller.SetNumUninitialized(Tek * 2);
+	for (int32 i = 0; i < En; ++i)
+	{
+		for (int32 j = 0; j < En; ++j)
+		{
+			const int32 N = i * En + j;
+			const FVector Boyuna = Dugum[FMath::Min(i + 1, En - 1) * En + j] - Dugum[FMath::Max(i - 1, 0) * En + j];
+			const FVector Enine = Dugum[i * En + FMath::Min(j + 1, En - 1)] - Dugum[i * En + FMath::Max(j - 1, 0)];
+			Koseler[N] = Koseler[Tek + N] = Dugum[N] - Kok;
+			Normaller[N] = FVector::CrossProduct(Boyuna, Enine).GetSafeNormal();
+			Normaller[Tek + N] = -Normaller[N];
+		}
+	}
+	SetActorLocation(Kok);
+	if (!bIlk)
+	{
+		Bez->UpdateMeshSection(0, Koseler, Normaller, {}, TArray<FColor>(), {});
+		return;
+	}
+	TArray<int32> Ucgenler;
+	for (int32 i = 0; i + 1 < En; ++i)
+	{
+		for (int32 j = 0; j + 1 < En; ++j)
+		{
+			const int32 A = i * En + j, B = A + 1, C = A + En, D = C + 1;
+			Ucgenler.Append({ A, B, C, B, D, C });
+			Ucgenler.Append({ Tek + A, Tek + C, Tek + B, Tek + B, Tek + C, Tek + D });
+		}
+	}
+	Bez->CreateMeshSection(0, Koseler, Ucgenler, Normaller, {}, TArray<FColor>(), {}, false);
+}
+
+void AHalayMendili::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	const AKitKarakter* Kim = Cast<AKitKarakter>(GetOwner());
+	if (!Kim || !UHalayHalkasi::Basta(*Kim))
+	{
+		Destroy();
+		return;
+	}
+	const FVector Uc = Tutulan();
+	const FVector Eski = Dugum[0];
+	if (FVector::DistSquared(Uc, Eski) > FMath::Square(80.0)) Sar(Uc);
+	else
+	{
+		constexpr double Dilim = 1.0 / 90.0;
+		Artan = FMath::Min(Artan + DeltaSeconds, 6.0 * Dilim);
+		const int32 Kac = FMath::FloorToInt32(Artan / Dilim);
+		Artan -= Kac * Dilim;
+		for (int32 i = 1; i <= Kac; ++i) Adim(FMath::Lerp(Eski, Uc, double(i) / Kac), Dilim);
+		// Bu karede hesap yoksa bez elle birlikte gelsin, yumruktan kopmasın
+		if (Kac == 0)
+		{
+			for (FVector& P : Dugum) P += Uc - Eski;
+			for (FVector& P : Onceki) P += Uc - Eski;
+		}
+	}
+	Ciz(false);
+}
+
 // ---------------------------------------------------------------- halka
+
+bool UHalayHalkasi::Basta(const AKitKarakter& Kim)
+{
+	const UHalayAnim* Anim = Kim.HalayCekiyor() ? Cast<UHalayAnim>(Kim.GetMesh()->GetAnimInstance()) : nullptr;
+	return Anim && Anim->Poz.bBasta;
+}
 
 bool UHalayHalkasi::DoesSupportWorldType(const EWorldType::Type Type) const
 {
@@ -407,6 +578,7 @@ void UHalayHalkasi::Oynat(AKitKarakter& Kim, float DeltaSeconds)
 		Poz.Yaricap = 1e5;
 		Poz.Agirlik = FMath::Min(1.f, Poz.Agirlik + 2.5f * DeltaSeconds);
 		Poz.ElAgirligi[0] = Poz.ElAgirligi[1] = 0.f;
+		Poz.bBasta = false;
 		FVector Yeni = *Anim->Baslangic + Kim.GetActorRightVector() * HalayAdimi::Hesapla(Poz.Vurus, Poz.Cosku).Govde * Poz.Agirlik;
 		Yeni.Z = Kim.GetActorLocation().Z;
 		Kim.SetActorLocation(Yeni, true);
@@ -454,7 +626,14 @@ void UHalayHalkasi::Oynat(AKitKarakter& Kim, float DeltaSeconds)
 		if (bYetisir && Biri.No == Ben.No - 1) Yanimda[1] = &Biri;
 		bBas = bBas && Biri.No >= Ben.No;
 	}
-	Poz.bBasta = bBas && Yanimda[0];
+	Poz.bBasta = bBas;
+	if (Poz.bBasta && !Ben.Mendil.IsValid())
+	{
+		FActorSpawnParameters Nasil;
+		Nasil.Owner = &Kim;
+		Nasil.ObjectFlags |= RF_Transient;
+		Ben.Mendil = GetWorld()->SpawnActor<AHalayMendili>(Kim.GetActorLocation(), FRotator::ZeroRotator, Nasil);
+	}
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const bool bMendil = i == 1 && Poz.bBasta;
@@ -470,7 +649,7 @@ void UHalayHalkasi::Oynat(AKitKarakter& Kim, float DeltaSeconds)
 		{
 			// Halay başının boştaki eli havada döner
 			const double Don = UE_DOUBLE_PI * H.Vurus;
-			Poz.El[i] = P + Sag * (36.0 + 7.0 * FMath::Cos(Don)) + Ice * (16.0 + 7.0 * FMath::Sin(Don)) + FVector(0, 0, 166.0 + 4.0 * FMath::Sin(2.0 * Don));
+			Poz.El[i] = P + Sag * (47.0 + 7.0 * FMath::Cos(Don)) + Ice * (16.0 + 7.0 * FMath::Sin(Don)) + FVector(0, 0, 166.0 + 4.0 * FMath::Sin(2.0 * Don));
 		}
 	}
 }

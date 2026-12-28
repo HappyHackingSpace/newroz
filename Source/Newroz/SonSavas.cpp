@@ -1127,6 +1127,8 @@ void USonSavas::Tick(float DeltaTime)
 			Cekic->SetActorScale3D(FVector::OneVector);
 		}
 	}
+	// Halay başındayken elinde mendil var
+	Cekic->SetActorHiddenInGame(KutsamaSuresi < 0.f && UHalayHalkasi::Basta(*Kawa));
 	if (KutsamaSuresi < 0.f)
 	{
 		const USkeletalMeshComponent& Govde = *Kawa->GetMesh();

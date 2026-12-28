@@ -2,11 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
+#include "GameFramework/Actor.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Halay.generated.h"
 
 class AKitKarakter;
 class UAnimSequence;
+class UMaterialInterface;
+class UProceduralMeshComponent;
 
 /** Halayın adımı. Davulun her vuruşunda bir ayak yere basar: iki adım sola, vur, iki adım sağa, vur. */
 namespace HalayAdimi
@@ -68,6 +71,36 @@ protected:
 	virtual void DestroyAnimInstanceProxy(FAnimInstanceProxy* Proxy) override;
 };
 
+/** Halay başının boştaki elinde sallanan mendil. Kişi baştan ayrılınca ya da halayı bırakınca kendi kendine kalkar. */
+UCLASS(NotPlaceable)
+class NEWROZ_API AHalayMendili : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AHalayMendili();
+	virtual void Tick(float DeltaSeconds) override;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	/** Bir kenardaki düğüm sayısı. */
+	static constexpr int32 En = 7;
+
+	UPROPERTY() TObjectPtr<UProceduralMeshComponent> Bez;
+	UPROPERTY() TObjectPtr<UMaterialInterface> Boya;
+	FName Kol, El;
+	TArray<FVector> Dugum, Onceki;
+	double Artan = 0.0;
+
+	/** Mendilin tutulduğu yer: yumruğun içi. */
+	FVector Tutulan() const;
+	void Sar(const FVector& Uc);
+	void Adim(const FVector& Uc, double Dt);
+	void Ciz(bool bIlk);
+};
+
 /**
  * Halay halkaları. Herkes yan yana, el ele durur ve aynı vuruşta aynı ayağı basar. Halka ateşin
  * (ya da Kawa'nın) etrafında kurulur, dolunca dışına bir sıra daha açılır. Halay başı en sağdadır.
@@ -92,6 +125,8 @@ public:
 	FVector Yol(const AKitKarakter& Kim) const;
 	/** Yerine varan kişiyi bu karede olması gereken yere ve duruşa getirir. */
 	void Oynat(AKitKarakter& Kim, float DeltaSeconds);
+	/** Halay başında mı; elinde mendil var demektir. */
+	static bool Basta(const AKitKarakter& Kim);
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override;
@@ -107,6 +142,7 @@ private:
 		float Gecis = 0.f;
 		float El[2] = {0.f, 0.f};
 		bool bVardi = false;
+		TWeakObjectPtr<AHalayMendili> Mendil;
 	};
 	struct FSira
 	{
