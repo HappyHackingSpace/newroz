@@ -12,6 +12,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GorevYoneticisi.h"
+#include "Halay.h"
 #include "KawaCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "PlanData.h"
@@ -203,6 +204,11 @@ void ACompanion::Tick(float DeltaSeconds)
 		Foe->Hurt(Damage(), *this, false);
 		++Struck;
 	}
+	UHalayHalkasi* Ring = GetWorld()->GetSubsystem<UHalayHalkasi>();
+	if (Ring && (HalayCekiyor() || Ring->Merkezi(*this)) && (!Kawa->HalayCekiyor() || bWaiting || Foe.IsValid()))
+	{
+		HalayiBirak();
+	}
 	if (Mesgul() || bWaiting)
 	{
 		return;
@@ -258,6 +264,23 @@ void ACompanion::Tick(float DeltaSeconds)
 		++Tended;
 		Say(*Kawa, TEXT("sifa"));
 		UE_LOG(LogCompanion, Log, TEXT("%s tends Kawa: +%.0f, now %.0f"), *Ad, Mending(), Fight->Health());
+	}
+
+	// Kawa dances: she takes a place in his ring instead of standing behind it
+	const AActor* Middle = Ring && Kawa->HalayCekiyor() ? Ring->Merkezi(*Kawa) : nullptr;
+	if (Middle && !bHunted && Ring->Gir(*this, *Middle))
+	{
+		const FVector Spot = Ring->Yer(*this).Get(Here);
+		if (!HalayCekiyor() && FVector::Dist2D(Here, Spot) > 50.0)
+		{
+			Go(Ring->Yol(*this), 300.f, DeltaSeconds);
+		}
+		else if (!HalayCekiyor())
+		{
+			GetCharacterMovement()->StopMovementImmediately();
+			HalayaDur();
+		}
+		return;
 	}
 
 	const FVector Place = Kawa->GetActorLocation() - Kawa->GetActorForwardVector() * Friend::Back + Kawa->GetActorRightVector() * Friend::Aside;

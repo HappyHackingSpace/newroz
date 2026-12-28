@@ -4,6 +4,7 @@
 
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Halay.h"
 #include "KawaCharacter.h"
 #include "KurmanciAdlar.h"
 
@@ -74,6 +75,8 @@ void AHalkKarakteri::BeginPlay()
 void AHalkKarakteri::DurumaGec(EDurum Yeni, float Sure)
 {
 	if (Durum == EDurum::AteseKos) GetCharacterMovement()->MaxWalkSpeed = YurumeHizi;
+	// Konuşmaya dalan ya da işine dönen halkadaki yerini bırakır
+	if (Yeni != EDurum::Halay && Yeni != EDurum::AteseKos) HalayiBirak();
 	Durum = Yeni;
 	DurumSure = Sure;
 	switch (Durum)
@@ -82,7 +85,7 @@ void AHalkKarakteri::DurumaGec(EDurum Yeni, float Sure)
 	case EDurum::Dur: Dongu(TEXT("")); break;
 	case EDurum::Sohbet: Dongu(TEXT("Idle_Talking_Loop")); break;
 	case EDurum::Konus: Dongu(TEXT("Idle_Talking_Loop")); break;
-	case EDurum::Halay: Dongu(TEXT("Dance_Loop")); break;
+	case EDurum::Halay: HalayaDur(); break;
 	case EDurum::AteseKos: Dongu(TEXT("")); break;
 	}
 }
@@ -139,10 +142,19 @@ void AHalkKarakteri::Tick(float DeltaSeconds)
 		break;
 	case EDurum::AteseKos:
 	{
-		const FVector Fark = HedefYer - GetActorLocation();
-		if (Fark.Size2D() < 60.f || DurumSure <= 0.f)
+		const UHalayHalkasi* Halka = GetWorld()->GetSubsystem<UHalayHalkasi>();
+		const TOptional<FVector> Yer = Halka ? Halka->Yer(*this) : TOptional<FVector>();
+		if (!Yer || DurumSure <= 0.f)
 		{
-			HalayaKatil(true, Muhatap.Get());
+			// Yolu kapalı: olduğu yerde oynar
+			HalayaKatil(true, nullptr);
+			break;
+		}
+		const FVector Fark = *Yer - GetActorLocation();
+		if (Fark.Size2D() < 60.f)
+		{
+			GetCharacterMovement()->StopMovementImmediately();
+			DurumaGec(EDurum::Halay, 1e9f);
 			break;
 		}
 		// Önü kapanınca biraz yana sapıp tekrar dener
@@ -154,29 +166,39 @@ void AHalkKarakteri::Tick(float DeltaSeconds)
 			SapmaAcisi = FMath::RandBool() ? 75.f : -75.f;
 		}
 		SapmaSure -= DeltaSeconds;
-		AddMovementInput(Fark.GetSafeNormal2D().RotateAngleAxis(SapmaSure > 0.f ? SapmaAcisi : 0.f, FVector::UpVector));
+		AddMovementInput((Halka->Yol(*this) - GetActorLocation()).GetSafeNormal2D().RotateAngleAxis(SapmaSure > 0.f ? SapmaAcisi : 0.f, FVector::UpVector));
 		break;
 	}
 	case EDurum::Halay:
+		if (!HalayCekiyor()) DurumaGec(bSohbetci ? EDurum::Sohbet : EDurum::Dur, bSohbetci ? 1e9f : 2.f);
+		break;
 	case EDurum::Sohbet:
 		break;
 	}
 }
 
-void AHalkKarakteri::AteseGel(AActor* Ates, const FVector& Yer)
+void AHalkKarakteri::AteseGel(AActor* Ates)
 {
-	Muhatap = Ates;
-	HedefYer = Yer;
-	TakilmaSure = 0.f;
-	SapmaSure = 0.f;
-	DurumaGec(EDurum::AteseKos, 25.f);
-	GetCharacterMovement()->MaxWalkSpeed = FMath::FRandRange(280.f, 360.f);
+	HalayaKatil(true, Ates);
 }
 
 void AHalkKarakteri::HalayaKatil(bool bKatil, AActor* MerkezKisi)
 {
 	if (bKatil)
 	{
+		UHalayHalkasi* Halka = GetWorld()->GetSubsystem<UHalayHalkasi>();
+		if (MerkezKisi && Halka && HalkayaGirer() && Halka->Gir(*this, *MerkezKisi))
+		{
+			// Aynı halkada zaten oynuyorsa yeniden çağrılınca bozulmasın
+			if (Durum == EDurum::Halay || Durum == EDurum::AteseKos) return;
+			Muhatap = MerkezKisi;
+			TakilmaSure = 0.f;
+			SapmaSure = 0.f;
+			DurumaGec(EDurum::AteseKos, 25.f);
+			GetCharacterMovement()->MaxWalkSpeed = FMath::FRandRange(280.f, 360.f);
+			return;
+		}
+		if (Halka) Halka->Cik(*this);
 		GetCharacterMovement()->StopMovementImmediately();
 		if (MerkezKisi)
 		{
@@ -184,7 +206,7 @@ void AHalkKarakteri::HalayaKatil(bool bKatil, AActor* MerkezKisi)
 		}
 		DurumaGec(EDurum::Halay, 1e9f);
 	}
-	else if (Durum == EDurum::Halay)
+	else if (Durum == EDurum::Halay || Durum == EDurum::AteseKos)
 	{
 		DurumaGec(bSohbetci ? EDurum::Sohbet : EDurum::Dur, bSohbetci ? 1e9f : 2.f);
 	}

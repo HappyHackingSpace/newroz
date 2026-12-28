@@ -2,8 +2,10 @@
 #include "Combat.h"
 
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/OverlapResult.h"
+#include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Etkilesimli.h"
@@ -11,8 +13,10 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GorevYoneticisi.h"
+#include "Halay.h"
 #include "HalkKarakteri.h"
 #include "HizliSeyahat.h"
+#include "NewrozAtesi.h"
 #include "NewrozHUD.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
@@ -291,6 +295,12 @@ void AKawaCharacter::Yuru(const FInputActionValue& Deger)
 {
 	const FVector2D Yon = Deger.Get<FVector2D>();
 	if (!Controller || Mesgul() || HaritaAcik()) return;
+	if (HalayaGidis > 0.f)
+	{
+		// Oyuncu başka yere yürüyor, vazgeçti
+		HalayaYolla(0.f);
+		HalayiBirak();
+	}
 
 	const FRotator Bakis(0.f, Controller->GetControlRotation().Yaw, 0.f);
 	const FRotationMatrix Matris(Bakis);
@@ -373,22 +383,42 @@ void AKawaCharacter::Vur()
 void AKawaCharacter::Halay()
 {
 	if (Mesgul() || HaritaAcik() || GetCharacterMovement()->IsFalling()) return;
-	const bool bBasla = !HalayCekiyor();
+	const bool bBasla = !HalayCekiyor() && HalayaGidis <= 0.f;
 	GetCharacterMovement()->StopMovementImmediately();
-	Dongu(bBasla ? TEXT("Dance_Loop") : TEXT(""));
+	HalayaYolla(0.f);
+
+	// Yanan ateşin halkasına girer; yakında ateş yoksa halkayı kendi önünde kurar
+	AActor* Merkez = this;
+	for (TActorIterator<ANewrozAtesi> It(GetWorld()); It && bBasla; ++It)
+	{
+		if (It->bYanik && It->CagirmaYaricapi > 0.f && FVector::Dist(It->GetActorLocation(), GetActorLocation()) < 1200.0) Merkez = *It;
+	}
 
 	// Yakındaki halk da halaya katılır (ya da bırakır)
 	TArray<FOverlapResult> Yakindakiler;
 	GetWorld()->OverlapMultiByObjectType(Yakindakiler, GetActorLocation(), FQuat::Identity,
 		FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(1200.f));
 	int32 Katilan = 0;
+	for (const FOverlapResult& Sonuc : Yakindakiler) Katilan += Sonuc.GetActor() && Sonuc.GetActor()->IsA<AHalkKarakteri>();
+	UHalayHalkasi* Halka = GetWorld()->GetSubsystem<UHalayHalkasi>();
+	if (bBasla && Halka)
+	{
+		const FVector Zemin = GetActorLocation() - FVector(0, 0, GetDefaultHalfHeight());
+		if (Merkez == this)
+		{
+			const double Yaricap = FMath::Clamp((Katilan + 1) * HalayAdimi::Aralik / (UE_DOUBLE_TWO_PI * 0.85), 200.0, 500.0);
+			Halka->Kur(*this, Zemin + GetActorForwardVector() * Yaricap, Katilan + 1, Yaricap, GetActorRotation().Yaw + 180.0);
+		}
+		else CastChecked<ANewrozAtesi>(Merkez)->HalkayiKur(Katilan + 1, *this);
+		if (Halka->Gir(*this, *Merkez, true)) HalayaYolla(10.f);
+		else HalayaDur();
+	}
+	else HalayiBirak();
 	for (const FOverlapResult& Sonuc : Yakindakiler)
 	{
-		if (AHalkKarakteri* Kisi = Cast<AHalkKarakteri>(Sonuc.GetActor()))
-		{
-			Kisi->HalayaKatil(bBasla, this);
-			++Katilan;
-		}
+		AHalkKarakteri* Kisi = Cast<AHalkKarakteri>(Sonuc.GetActor());
+		// Ateşin halkası Kawa bırakınca dağılmaz, onu ateş toplar
+		if (Kisi && (bBasla || !Halka || !Halka->Merkezi(*Kisi))) Kisi->HalayaKatil(bBasla, Merkez);
 	}
 	if (bBasla)
 	{
@@ -449,7 +479,41 @@ void AKawaCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (KonusmaSure > 0.f) KonusmaSure -= DeltaSeconds;
+	HalayaYuru(DeltaSeconds);
 	OdagiBul();
+}
+
+void AKawaCharacter::HalayaYolla(float Sure)
+{
+	HalayaGidis = Sure;
+	// Halkaya giderken kalabalığa takılmasın
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, Sure > 0.f ? ECR_Ignore : ECR_Block);
+}
+
+void AKawaCharacter::HalayaYuru(float DeltaSeconds)
+{
+	if (HalayaGidis <= 0.f) return;
+	HalayaGidis -= DeltaSeconds;
+	UHalayHalkasi* Halka = GetWorld()->GetSubsystem<UHalayHalkasi>();
+	const TOptional<FVector> Yer = Halka ? Halka->Yer(*this) : TOptional<FVector>();
+	const FVector Fark = Yer ? *Yer - GetActorLocation() : FVector::ZeroVector;
+	if (Yer && Fark.Size2D() > 40.0 && Fark.Size2D() < 2500.0 && HalayaGidis > 0.f)
+	{
+		AddMovementInput((Halka->Yol(*this) - GetActorLocation()).GetSafeNormal2D());
+		return;
+	}
+	if (Fark.Size2D() > 2500.0)
+	{
+		// Yolda başka yere ışınlandı
+		HalayaYolla(0.f);
+		HalayiBirak();
+		return;
+	}
+	// Vardı; yolu kapalıysa olduğu yerde oynar
+	if (Halka && Fark.Size2D() > 150.0) Halka->Cik(*this);
+	HalayaYolla(0.f);
+	GetCharacterMovement()->StopMovementImmediately();
+	HalayaDur();
 }
 
 void AKawaCharacter::GorevListesi()

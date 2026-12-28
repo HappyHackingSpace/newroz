@@ -17,7 +17,7 @@ enum class EHalayMark : uint8 { Open, Perfect, Good, Missed };
 /**
  * The halay as a game of keeping time (#28). While Kawa dances at a lit Newroz fire a davul keeps
  * the beat and the steps of the dance come down a lane: left, right and the stamp, each on its
- * beat. Keeping time raises the ring's joy, which quickens the dance and brings people from
+ * beat. Keeping time raises the ring's joy, which lifts the steps higher and brings people from
  * farther off; losing it lets the joy sink again. Nothing is won or lost, the dance just goes better.
  */
 UCLASS()
@@ -43,6 +43,8 @@ public:
 	/** 0 when the ring only shuffles, 1 when the whole square is in it. */
 	float Joy() const { return Mood; }
 	double Clock() const { return Time; }
+	/** Strokes of the davul so far, for the ring around this fire (UHalayHalkasi); nothing when the round is not played there. */
+	TOptional<double> BeatsAt(const AActor* At) const;
 	int32 Streak() const { return Run; }
 	int32 Joined() const { return Called.Num(); }
 
@@ -61,8 +63,6 @@ private:
 	TWeakObjectPtr<ANewrozAtesi> Fire;
 	/** Whose walking the round holds still, so it is given back to the same player. */
 	TWeakObjectPtr<APlayerController> Held;
-	/** Everyone whose pace the round changed, to give it back at the end. */
-	TArray<TWeakObjectPtr<AActor>> Paced;
 	/** People the joy brought in from beyond the fire's own call. */
 	TSet<TWeakObjectPtr<AActor>> Called;
 	TMap<int32, EHalayMark> Marks;
@@ -80,7 +80,6 @@ private:
 	void Begin(AKawaCharacter& Kawa, ANewrozAtesi& At);
 	void End();
 	void Mark(EHalayMark Given);
-	void SetPace();
 	void CallMore();
 	TSharedRef<SWidget> Build();
 };

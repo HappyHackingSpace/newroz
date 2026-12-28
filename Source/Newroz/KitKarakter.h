@@ -47,6 +47,11 @@ public:
 	bool Mesgul() const { return MesgulSure > 0.f; }
 	bool DonguVar() const { return DonguAnim != nullptr; }
 
+	/** Halaya durur: halkadaki yerinde, halkası yoksa olduğu yerde (UHalayHalkasi). */
+	void HalayaDur();
+	void HalayiBirak();
+	bool HalayCekiyor() const { return bHalayda; }
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -66,5 +71,6 @@ protected:
 	TObjectPtr<UAnimSequence> DonguAnim;
 
 	float MesgulSure = 0.f;
+	bool bHalayda = false;
 	FString GiyilenKit;
 };

@@ -9,6 +9,7 @@
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Firewood.h"
+#include "Halay.h"
 #include "HalkKarakteri.h"
 #include "KawaCharacter.h"
 #include "Kismet/GameplayStatics.h"
@@ -271,6 +272,12 @@ void ANewrozAtesi::Tick(float DeltaSeconds)
 	Dumanlar->BatchUpdateInstancesTransforms(0, Yerler, true, true, true);
 }
 
+void ANewrozAtesi::HalkayiKur(int32 Kisi, const AActor& Yandaki)
+{
+	const FVector Taban = GetActorLocation();
+	if (UHalayHalkasi* Halka = GetWorld()->GetSubsystem<UHalayHalkasi>()) Halka->Kur(*this, Taban, Kisi, 260.f * Boyut, (Yandaki.GetActorLocation() - Taban).Rotation().Yaw);
+}
+
 void ANewrozAtesi::HalkiTopla()
 {
 	const FVector Taban = GetActorLocation();
@@ -287,13 +294,8 @@ void ANewrozAtesi::HalkiTopla()
 	auto Aci = [&Taban](const AActor& A) { return (A.GetActorLocation() - Taban).Rotation().Yaw; };
 	Gelenler.Sort([&Aci](const AHalkKarakteri& A, const AHalkKarakteri& B) { return Aci(A) < Aci(B); });
 
-	const float Yaricap = FMath::Max(260.f * Boyut, Gelenler.Num() * 110.f / (2.f * PI));
-	const float Baslangic = Aci(*Gelenler[0]);
-	for (int32 i = 0; i < Gelenler.Num(); ++i)
-	{
-		const FVector Yer = Taban + FRotator(0.f, Baslangic + 360.f * i / Gelenler.Num(), 0.f).Vector() * Yaricap;
-		Gelenler[i]->AteseGel(this, Yer);
-	}
+	HalkayiKur(Gelenler.Num(), *Gelenler[Gelenler.Num() / 2]);
+	for (AHalkKarakteri* Gelen : Gelenler) Gelen->AteseGel(this);
 }
 
 FText ANewrozAtesi::EtkilesimYazisi() const

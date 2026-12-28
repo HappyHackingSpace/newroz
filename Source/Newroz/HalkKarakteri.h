@@ -35,10 +35,13 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Halk")
 	FString Ad;
 
+	/** Merkez verilirse onun halkasındaki yerine yürüyüp el ele tutuşur, verilmezse olduğu yerde oynar. */
 	void HalayaKatil(bool bKatil, AActor* Merkez);
+	/** Halkaya girer mi; davul zurna çalan yerinde kalır. */
+	virtual bool HalkayaGirer() const { return true; }
 
 	/** Newroz ateşi yanınca halkadaki yerine koşar, varınca halaya durur. */
-	void AteseGel(AActor* Ates, const FVector& Yer);
+	void AteseGel(AActor* Ates);
 
 	// IEtkilesimli
 	virtual FText EtkilesimYazisi() const override;
@@ -54,7 +57,6 @@ private:
 	float TakilmaSure = 0.f;
 	FVector Merkez = FVector::ZeroVector;
 	FVector Yon = FVector::ForwardVector;
-	FVector HedefYer = FVector::ZeroVector;
 	float SapmaSure = 0.f;
 	float SapmaAcisi = 0.f;
 	TWeakObjectPtr<AActor> Muhatap;

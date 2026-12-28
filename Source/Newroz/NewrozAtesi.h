@@ -50,6 +50,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Ates")
 	void Yak();
 
+	/** Çevresindeki halay halkasını kurar, varsa dokunmaz. Halkanın ortası bu kişinin durduğu yöne bakar. */
+	void HalkayiKur(int32 Kisi, const AActor& Yandaki);
+
 	// IEtkilesimli
 	virtual FText EtkilesimYazisi() const override;
 	virtual void Etkiles(AKawaCharacter* Kawa) override;

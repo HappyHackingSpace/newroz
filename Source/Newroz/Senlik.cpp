@@ -469,6 +469,13 @@ void USenlik::Duyur(const FString& Ne, float Sure)
 	YaziSuresi = Sure;
 }
 
+TOptional<double> USenlik::DavulVurusu(const AActor* At) const
+{
+	if (!bAcik || !Davulcu.IsValid() || !At || Ates.Get() != At) return {};
+	// Davul adımın iki katı hızda vuruyor
+	return (VurusNo - Vurus / SenlikIci::Adim) * 0.5;
+}
+
 void USenlik::Cal(float DeltaTime)
 {
 	// Halay oyununun kendi davulu var, ikisi üst üste binmesin
