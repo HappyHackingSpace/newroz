@@ -13,19 +13,19 @@ Oyunun adı da buradan gelir: efsaneye göre Dehak'ın yenildiği gün **Newroz*
 
 ## Hikâyenin gidişatı
 
-Oyunda Kawa'yı oynamıyoruz. Kawa hikâyenin kahramanı, yolda tanışıp yanında savaştığımız kişi. Oynadığımız kişiler 2027'den gelen beş genç.
+Oyunda Kawa'yı oynamıyoruz. Kawa hikâyenin kahramanı, yolda tanışıp yanında savaştığımız kişi. Oynadığımız kişiler 2027'den gelen altı arkadaş. Kim oldukları [KARAKTERLER.md](KARAKTERLER.md)'de, oyunun başından sonuna ne olduğu [HIKAYE_KITABI.md](HIKAYE_KITABI.md)'de.
 
-2027'nin Newroz akşamı altı arkadaş surlarda hiçbir haritada olmayan eski bir taş kapı bulup içinden geçiyor. Çıktıkları yer Amed ama onların bildiği Amed değil, burada Dehak hüküm sürüyor. Beşi uyanıyor, altıncısı Dehak'ın elinde.
+2027'nin Newroz akşamı altı arkadaş surlarda hiçbir haritada olmayan eski bir taş kapı bulup içinden geçiyor. Çıktıkları yer Amed ama onların bildiği Amed değil, burada Dehak hüküm sürüyor. Beşi uyanıyor, altıncısı Zana Dehak'ın elinde. O kurtulana kadar beşini oynuyoruz, sonra altısını da.
 
 Kawa ile Dehak oyunun ilk bölümü, aşağıdaki sekiz parça bu bölümün içinde geçiyor. Gençler Kawa'nın yanında yer alıyor, sonunda arkadaşlarını kurtarıyorlar. Dehak'ı yere seren yine Kawa.
 
-Bu bölüm bitince gençlerin yolu başka mitolojilere çıkıyor. Her mitolojide harita, mekân ve düşman değişiyor, her birinin sonunda büyük bir düşman var. Sırada hangisinin olduğu daha belli değil, akla gelenler [#75](https://github.com/HappyHackingSpace/newroz/issues/75)'te. Oynanış olarak God of War tarzını düşünüyoruz, kamera omuz arkasında, dövüş yakından.
+Bu bölüm bitince gençlerin yolu başka mitolojilere çıkıyor. Her mitolojide harita, mekân ve düşman değişiyor, her birinin sonunda büyük bir düşman var. İkinci bölüm Dicle'nin ters aktığı Mürekkep Nehri, son bölüm surların altındaki Sağır Taş. Aralarına başka destanlar da girebilir. Oynanış olarak God of War tarzını düşünüyoruz, kamera omuz arkasında, dövüş yakından.
 
-Oyuncu oyun sırasında beş genç arasında geçiş yapabiliyor. O an oynamadıkları yanında yoldaş olarak yürüyor.
+Oyuncu oyun sırasında arkadaşlar arasında geçiş yapabiliyor. O an oynamadıkları yanında yoldaş olarak yürüyor.
 
 Bir oyuna 10 kişiye kadar bağlanılabilecek. Bir kişi oynuyor, diğerleri izleyip oy veriyor. Hikâyede karar anı gelince herkes oyunu kullanıyor, en çok oyu alan oluyor ve hikâye oradan devam ediyor. The Quarry'deki gibi düşünün. Tek başına oynayan kararı kendi veriyor.
 
-Daha konuşmadığımız yerler de var. Oynayan kişi arada değişecek mi, oylar eşit çıkarsa ne olacak, gençler sonunda 2027'ye dönecek mi? Fikri olan [#70](https://github.com/HappyHackingSpace/newroz/issues/70)'e yazsın.
+Oynayan kişinin arada değişmesi ve eşit oy için hikâye kitabında önerim var, karar verilmedi. Fikri olan [#70](https://github.com/HappyHackingSpace/newroz/issues/70)'e yazsın.
 
 > Yukarıdakiler oyunun gideceği yer, çoğu daha oyunda yok. Şu an oyunda hâlâ Kawa oynanıyor.
 
@@ -84,7 +84,7 @@ Binalar ve insanlar gerçek boydadır.
 ## Karakterler
 
 ### Kahramanlar
-- **Beş genç**: 2027'den gelen arkadaşlar, oyunda bunları oynuyoruz. Kim oldukları [#147](https://github.com/HappyHackingSpace/newroz/issues/147)'de yazılacak. *(oyun için eklendi)*
+- **Altı arkadaş**: Rojda, Şiyar, Berfîn, Hêvî, Mîran ve Zana. 2027'den geliyorlar, oyunda bunları oynuyoruz. Ayrıntısı [KARAKTERLER.md](KARAKTERLER.md)'de. *(oyun için eklendi)*
 - **Demirci Kawa** (Kawayê Hesinger): Bakırcılar Çarşısı'nın demircisi, ilk bölümün kahramanı. Onu oynamıyoruz, yanında savaşıyoruz. Örs de çekiç de onda, oyuncu demir döverken ona yardım ediyor. Siyah-beyaz puşi, kırmızı-altın kuşak, kahverengi şalvar, deri önlük, çekiç.
 - **Deri Ustası** (Hosteyê Çerm) *(oyun için eklendi)*: Bordo puşi, zeytin yeşili işlemeli yelek, deri önlük. Sancağı o hazırlar.
 - **Rostemê Zal** *(ileride)*: Dengbêj anlatılarındaki güçlü savaşçı.
@@ -164,6 +164,7 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 | Dêw | ❓ 🎭 | Dêw'ler halk anlatılarında geçer; Dehak'ın muhafızı olmaları uyarlama |
 | Amed Halkı | 🎭 | Oyun için genel bir topluluk |
 | Altı arkadaş, sözleri ve kıvılcımlar | 🎭 | Oyun için yazıldı |
+| Pîrabok, Kabûs, Hût, Ullikummi ve sonraki bölümler | ✅ ❓ 🎭 | Tek tek [HIKAYE_KITABI.md](HIKAYE_KITABI.md)'nin sonunda |
 
 ## Kaynaklar ve Uyarlamalar
 

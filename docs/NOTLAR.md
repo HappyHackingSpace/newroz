@@ -10,12 +10,12 @@
 ## 1. Oyunun akışı
 
 ```
-2027, taş kapı → 1. bölüm: Kawa ile Dehak → taş kapı → sıradaki mitoloji, yeni harita → ...
+2027, taş kapı → 1. bölüm: Kawa ile Dehak → taş kapı → 2. bölüm: Mürekkep Nehri → 3. bölüm: Sağır Taş → 2027
 ```
 
 1. Oyun 2027'de altı arkadaşın surlarda taş kapıyı bulmasıyla başlıyor.
-2. Beş genci oynuyoruz, aralarında geçiş var. Kawa oynanan karakter değil, ilk bölümün kahramanı.
-3. İlk bölüm Kawa ile Dehak, Newroz ateşleriyle bitiyor. Sonra gençler başka mitolojilere geçiyor, harita ve mekânlar değişiyor.
+2. Altı arkadaşı oynuyoruz, aralarında geçiş var. Zana kurtulana kadar beşi oynanıyor. Kawa oynanan karakter değil, ilk bölümün kahramanı.
+3. İlk bölüm Kawa ile Dehak, Newroz ateşleriyle bitiyor. Sonra arkadaşlar başka mitolojilere geçiyor. Hepsi [HIKAYE_KITABI.md](HIKAYE_KITABI.md) içinde.
 4. Bir oyuna 10 kişiye kadar bağlanılabilecek, hikâyedeki kararlar oylamayla verilecek.
 
 Ayrıntısı [HIKAYE.md](HIKAYE.md) içinde. Karakter oluşturmanın (aşağıda 4. başlık) bu akışta nereye geleceğini daha konuşmadık.
