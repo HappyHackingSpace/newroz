@@ -126,6 +126,9 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 | Bazalt surlar, burçlar, kapılar | ✅ | UNESCO [1] |
 | İçkale (Amida Höyük) | ✅ | UNESCO [1] |
 | Hevsel Bahçeleri | ✅ | UNESCO [1] |
+| Hevsel'de kavaklık, meyve ağacı ve sebze parselleri, su arkları | ✅ | Ağaçların parselleri ayırdığı ve ürünler kaynaklı; ayrıntısı `Kaynaklar/Modeller/KAYNAK.md` |
+| Mart sonunda çiçekli badem ve kayısı | ✅ | Eğil ve Ergani'deki bademlerin çiçeklenme çalışması (2018), `Kaynaklar/Modeller/KAYNAK.md` |
+| Parsellerin yerleri ve ölçüleri, sur dışındaki tarlalar ve toprak yollar | 🎭 | Oyun için yerleştirildi |
 | Şehir ölçeği ve yapıların konumları | 🎭 | Gerçek surlar ~5,5 km, oyunda ~1,2 km; konumlar yaklaşık |
 | Dağ Kapı, Urfa Kapı, Mardin Kapı, Yeni Kapı | ❓ | Kapıların varlığı UNESCO kaydında geçiyor [1]; adlar ve yönler için kaynak bekleniyor |
 | Artuklu Kemeri, Artuklu Sarayı | ❓ | |
