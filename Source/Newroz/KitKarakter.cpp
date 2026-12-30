@@ -6,6 +6,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 AKitKarakter::AKitKarakter()
 {
@@ -105,10 +106,45 @@ UAnimSequence* AKitKarakter::Anim(const TCHAR* Klip)
 	}
 	// Aktarılan animasyonlar "<glb adı><Klip>" diye adlanıyor (ör. kawaWalk_Loop)
 	const FString Onek = FPaths::GetCleanFilename(Kit);
-	const FString Yol = FString::Printf(TEXT("%s/SkeletalMeshes/%s%s.%s%s"), *Kit, *Onek, Klip, *Onek, Klip);
-	UAnimSequence* Bulunan = LoadObject<UAnimSequence>(nullptr, *Yol, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	auto Yukle = [this, &Onek](const FString& KlipAdi)
+	{
+		const FString Yol = FString::Printf(TEXT("%s/SkeletalMeshes/%s%s.%s%s"), *Kit, *Onek, *KlipAdi, *Onek, *KlipAdi);
+		return LoadObject<UAnimSequence>(nullptr, *Yol, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	};
+	UAnimSequence* Bulunan = Tarz.IsEmpty() ? nullptr : Yukle(Tarz + Klip);
+	if (!Bulunan) Bulunan = Yukle(Klip);
 	Animler.Add(Ad, Bulunan);
 	return Bulunan;
+}
+
+void AKitKarakter::Boya(const FLinearColor& Kiyafet, const FLinearColor& Sac)
+{
+	TArray<USkeletalMeshComponent*> Giysiler;
+	GetComponents(Giysiler);
+	for (USkeletalMeshComponent* G : Giysiler)
+	{
+		for (int32 i = 0; i < G->GetNumMaterials(); ++i)
+		{
+			const UMaterialInterface* M = G->GetMaterial(i);
+			const FString Ad = M ? M->GetName() : FString();
+			const bool bSac = Ad.Contains(TEXT("Hair"));
+			if (!bSac && !Ad.Contains(TEXT("Peasant")) && !Ad.Contains(TEXT("Ranger"))) continue;
+			UMaterialInstanceDynamic* D = G->CreateDynamicMaterialInstance(i);
+			if (!D) continue;
+			D->SetVectorParameterValue(TEXT("BaseColorFactor"), bSac ? Sac : Kiyafet);
+			if (bSac)
+			{
+				// Kitin saçı metal sayılıyor: gökyüzünü yansıtıp ağarmış görünüyordu
+				D->SetScalarParameterValue(TEXT("MetallicFactor"), 0.f);
+				D->SetScalarParameterValue(TEXT("RoughnessFactor"), 0.7f);
+			}
+		}
+	}
+}
+
+float AKitKarakter::HareketAni() const
+{
+	return GetMesh()->GetPosition();
 }
 
 void AKitKarakter::TekSeferlik(const TCHAR* Klip, float Hiz)
@@ -143,7 +179,8 @@ void AKitKarakter::Tick(float DeltaSeconds)
 		return;
 	}
 
-	const float Hiz = GetVelocity().Size2D();
+	// Küçük bedenin adımı da kısa: aynı hızda daha sık adım atar
+	const float Hiz = GetVelocity().Size2D() / FMath::Max(0.1f, GetActorScale3D().Z);
 	// Döngülü animasyon (halay, sohbet) yürümeye başlayınca biter
 	if (DonguAnim)
 	{

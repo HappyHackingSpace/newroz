@@ -359,12 +359,21 @@ void AHanKapisi::Etkiles(AKawaCharacter* Kawa)
 	}
 	else
 	{
-		// Kanatlar Kawa'dan uzağa açılır, ona çarpmaz
-		const bool bOnde = GetActorTransform().InverseTransformPosition(Kawa->GetActorLocation()).X > 0.f;
-		HedefAci = bOnde ? -NesneIci::AcikAci : NesneIci::AcikAci;
+		Ac(Kawa->GetActorLocation());
+		return;
 	}
 	SetActorTickEnabled(true);
-	NesneSesi::Cal(this, ENesneSesi::Kapi, Acik() ? 1.f : 0.85f);
+	NesneSesi::Cal(this, ENesneSesi::Kapi, 0.85f);
+}
+
+void AHanKapisi::Ac(const FVector& Gelen)
+{
+	if (Acik()) return;
+	// Kanatlar gelenden uzağa açılır, ona çarpmaz
+	const bool bOnde = GetActorTransform().InverseTransformPosition(Gelen).X > 0.f;
+	HedefAci = bOnde ? -NesneIci::AcikAci : NesneIci::AcikAci;
+	SetActorTickEnabled(true);
+	NesneSesi::Cal(this, ENesneSesi::Kapi, 1.f);
 }
 
 void AHanKapisi::Tick(float DeltaSeconds)

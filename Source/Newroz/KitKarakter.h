@@ -35,6 +35,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kit")
 	float KosmaHizi = 650.f;
 
+	/** Hareketlerin bu önekle başlayan türü varsa o oynar (ör. "Cocuk": CocukWalk_Loop). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kit")
+	FString Tarz;
+
+	/** Kıyafetin ve saçın rengini değiştirir; ten olduğu gibi kalır. */
+	void Boya(const FLinearColor& Kiyafet, const FLinearColor& Sac);
+
 	/** Kitteki bir animasyon (ör. "Dance_Loop"); yoksa null. */
 	UAnimSequence* Anim(const TCHAR* Klip);
 
@@ -43,6 +50,9 @@ public:
 
 	/** Durdurulana kadar döngüde oynatır (halay, sohbet). Boş klip döngüyü bitirir. */
 	void Dongu(const TCHAR* Klip);
+
+	/** Oynayan hareketin neresinde (saniye). */
+	float HareketAni() const;
 
 	bool Mesgul() const { return MesgulSure > 0.f; }
 	bool DonguVar() const { return DonguAnim != nullptr; }

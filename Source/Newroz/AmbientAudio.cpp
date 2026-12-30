@@ -190,7 +190,7 @@ void UAmbientAudio::UpdatePlaces(const FVector& Listener, float DeltaSeconds)
 		for (TActorIterator<AHalkKarakteri> It(World); It; ++It)
 		{
 			const double Distance = FVector::Dist(Listener, It->GetActorLocation());
-			if (Distance < CrowdReach)
+			if (Distance < CrowdReach && !It->Evde())
 			{
 				const double W = 1.0 - Distance / CrowdReach;
 				Weight += W;

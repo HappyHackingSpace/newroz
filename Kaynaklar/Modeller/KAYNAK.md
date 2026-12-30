@@ -83,3 +83,16 @@ python Araclar/kuslar/doku.py Kaynaklar/Modeller/kuslar
 blender -b --factory-startup -P Araclar/kuslar/model.py -- Kaynaklar/Modeller/kuslar Kaynaklar/Modeller/kuslar
 UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script="Araclar/kuslar/aktar.py" -unattended -nosplash -AllowCommandletRendering
 ```
+
+## Günlük hayat eşyaları
+
+`hayat_esyalari.glb` (örs, tandır, kilim tezgâhı, tavla, ibrik...) ve `hayat_kilim.png` bu oyun için `Araclar/hayat_esyalari.py` ile üretildi; dışarıdan model ya da doku alınmadı. Kilimin deseni belirli bir yörenin kilimi değildir.
+
+Zanaatkârların hareketlerini `Araclar/hayat_canlandirma.py` yukarıdaki karakter iskeletleri için hesaplar. Yeniden üretmek için:
+
+```bash
+python Araclar/hayat_canlandirma.py
+blender -b -P Araclar/hayat_esyalari.py
+```
+
+Unreal'a aktarmak için: `Araclar/hayat_aktar.py`.

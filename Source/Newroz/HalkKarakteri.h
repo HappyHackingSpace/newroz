@@ -40,6 +40,22 @@ public:
 	/** Newroz ateşi yanınca halkadaki yerine koşar, varınca halaya durur. */
 	void AteseGel(AActor* Ates, const FVector& Yer);
 
+	/** Bundan sonra kendi kendine dolaşmaz: işine, çarşıya, evine UGunlukHayat götürür. */
+	void RutineBasla();
+
+	/** Konuşmuyor, halayda değil, ateşe koşmuyor: rutini sürebilir. */
+	bool RutinSurer() const { return Durum != EDurum::Konus && Durum != EDurum::Halay && Durum != EDurum::AteseKos; }
+
+	/** Evine girince görünmez olur, hiçbir şey hesaplanmaz. */
+	void EveGir(bool bGir);
+	bool Evde() const { return bEvde; }
+
+	/** İşinin başında ya da oturuyor: konuşurken yerinden kalkmaz, elindekini bırakmaz; halaya, ateşe çağrılmaz. */
+	bool bYerlesik = false;
+
+	/** Halaya, ateşe, iş vermeye çağrılabilir mi. */
+	bool Musait() const { return !bEvde && !bYerlesik; }
+
 	// IEtkilesimli
 	virtual FText EtkilesimYazisi() const override;
 	virtual void Etkiles(AKawaCharacter* Kawa) override;
@@ -48,7 +64,7 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
-	enum class EDurum : uint8 { Dolas, Dur, Sohbet, Konus, Halay, AteseKos };
+	enum class EDurum : uint8 { Dolas, Dur, Sohbet, Konus, Halay, AteseKos, Rutin };
 	EDurum Durum = EDurum::Dur;
 	float DurumSure = 0.f;
 	float TakilmaSure = 0.f;
@@ -57,6 +73,8 @@ private:
 	FVector HedefYer = FVector::ZeroVector;
 	float SapmaSure = 0.f;
 	float SapmaAcisi = 0.f;
+	bool bRutin = false;
+	bool bEvde = false;
 	TWeakObjectPtr<AActor> Muhatap;
 	/** Which conversation of Veri/diyaloglar.json this person is in with Kawa, and the line they are on. */
 	int32 Talk = INDEX_NONE;
@@ -65,4 +83,6 @@ private:
 
 	void YeniYon();
 	void DurumaGec(EDurum Yeni, float Sure);
+	/** Konuşma ya da halay bitince kaldığı yere döner. */
+	void Devam();
 };

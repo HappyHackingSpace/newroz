@@ -123,6 +123,8 @@ public:
 	virtual FVector EtkilesimYeri(const FVector& Kimden) const override;
 
 	bool Acik() const { return !FMath::IsNearlyZero(HedefAci); }
+	/** Handa işi olan mahalleli de açar; kanatlar gelenden uzağa döner. */
+	void Ac(const FVector& Gelen);
 	float KanatAcisi() const { return Aci; }
 
 protected:

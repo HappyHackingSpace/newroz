@@ -1,0 +1,286 @@
+{
+  "aciklama": "Halkın günlük hayatı (#33, #95). Yerler harita.json'daki gibi metre; yon 0 doğu, 90 güney. Sahnenin içindeki on/sag kişinin önüne ve sağına metre. program: [saat, nereye]; nereye 'sahne.durak', bir mekân ya da 'ev'.",
+  "aletAnlari": {"hamur": [[0, 3.65]], "ekmek": [[5.85, 7.25]], "asik_el": [[0.45, 1.2]]},
+  "sahneler": [
+    {
+      "ad": "bakirci",
+      "x": 50.2,
+      "z": 54.9,
+      "yon": 90,
+      "esyalar": [{"ad": "sergi", "on": -0.1, "sag": 2.2}],
+      "isiklar": [{"on": 0.3, "sag": 1.2, "yukari": 2.3, "siddet": 6, "gece": true}],
+      "duraklar": [{"ad": "usta", "klip": "Bakirci", "esyalar": ["kursu30", "kazik"]}]
+    },
+    {
+      "ad": "demirci",
+      "x": 57.2,
+      "z": 52.7,
+      "yon": 90,
+      "isiklar": [{"on": 0.45, "sag": -1.15, "yukari": 1.15, "siddet": 9, "yaricap": 6}],
+      "duraklar": [{"ad": "usta", "klip": "Demirci", "esyalar": ["ors", "ocak"]}]
+    },
+    {
+      "ad": "kilimci",
+      "x": 8.6,
+      "z": 55.4,
+      "yon": 200,
+      "isiklar": [{"on": -0.2, "sag": 0.6, "yukari": 2.3, "siddet": 5, "gece": true}],
+      "duraklar": [{"ad": "usta", "klip": "Kilimci", "esyalar": ["tezgah", "yunler", "kursu20"]}]
+    },
+    {
+      "ad": "kahvehane",
+      "x": -26.0,
+      "z": -27.0,
+      "yon": 0,
+      "esyalar": [{"ad": "sehpa", "on": 0.55, "sag": 0.85}],
+      "isiklar": [{"on": 0.6, "sag": -1.6, "yukari": 2.4, "siddet": 7, "gece": true}],
+      "duraklar": [
+        {
+          "ad": "kahveci",
+          "klip": "Kahveci",
+          "on": 1.6,
+          "sag": -3.4,
+          "yon": 90,
+          "esyalar": ["kahve_ocagi"],
+          "zamanli": [
+            {"ad": "kahve_akisi", "on": 0.47, "sag": -0.14, "yukari": 1.035, "an": [[0.6, 1.35]]},
+            {"ad": "kahve_akisi", "on": 0.47, "sag": 0.0, "yukari": 1.035, "an": [[2.6, 3.35]]},
+            {"ad": "kahve_akisi", "on": 0.47, "sag": 0.14, "yukari": 1.035, "an": [[4.6, 5.35]]}
+          ]
+        },
+        {"ad": "tavlaci1", "klip": "TavlaOyna", "esyalar": ["kursu36", "tavla"]},
+        {"ad": "tavlaci2", "klip": "TavlaOyna", "on": 1.28, "yon": 180, "evre": 0.5, "esyalar": ["kursu36"]}
+      ]
+    },
+    {
+      "ad": "dengbej",
+      "x": -49.2,
+      "z": 6.6,
+      "yon": 90,
+      "esyalar": [{"ad": "kilim", "on": 0.0, "yon": 90}, {"ad": "kilim", "on": 1.75}],
+      "isiklar": [{"on": 0.9, "sag": 0.0, "yukari": 2.5, "siddet": 6, "gece": true}],
+      "duraklar": [
+        {"ad": "dengbej", "klip": "Dengbej"},
+        {"ad": "dinleyen1", "klip": "BagdasDinle", "on": 1.9, "yon": 180, "evre": 0.2},
+        {"ad": "dinleyen2", "klip": "BagdasDinle", "on": 1.55, "sag": 1.15, "yon": 215, "evre": 0.7},
+        {"ad": "dinleyen3", "klip": "BagdasDinle", "on": 1.55, "sag": -1.15, "yon": 145, "evre": 0.45}
+      ]
+    },
+    {
+      "ad": "cocuklar",
+      "x": 88.0,
+      "z": 60.0,
+      "yon": 0,
+      "duraklar": [
+        {"ad": "atan", "klip": "CocukAsikAtan", "esyalar": ["asiklar"]},
+        {"ad": "bekleyen1", "klip": "CocukAsikAtan", "on": 0.93, "sag": 0.537, "yon": 240, "evre": 0.36},
+        {"ad": "bekleyen2", "klip": "CocukAsikAtan", "on": 0.93, "sag": -0.537, "yon": 120, "evre": 0.7}
+      ]
+    },
+    {
+      "ad": "tandir",
+      "x": 92.3,
+      "z": 58.0,
+      "yon": 0,
+      "isiklar": [{"on": 0.8, "yukari": 0.75, "siddet": 2.5, "yaricap": 3}],
+      "duraklar": [
+        {"ad": "ekmekci", "klip": "TandirEkmek", "esyalar": ["tandir"]},
+        {"ad": "hamurcu", "klip": "HamurAcan", "on": -0.1, "sag": 1.7, "yon": -15, "esyalar": ["sofra"]}
+      ]
+    },
+    {
+      "ad": "dam",
+      "x": -49.9,
+      "z": 43.2,
+      "yon": 95,
+      "y": 4.75,
+      "esyalar": [{"ad": "kilim", "on": 0.75}, {"ad": "fener", "on": 0.75, "sag": 0.0}],
+      "isiklar": [{"on": 0.75, "sag": 0.0, "yukari": 0.35, "siddet": 10, "yaricap": 7, "gece": true}],
+      "duraklar": [
+        {"ad": "oturan1", "klip": "BagdasKonus", "merdiven": [[-47.5, 40.7, 0.1], [-47.5, 41.4, 0.1], [-47.55, 45.1, 4.73], [-48.7, 45.0, 4.73]]},
+        {
+          "ad": "oturan2",
+          "klip": "BagdasDinle",
+          "on": 1.5,
+          "yon": 180,
+          "evre": 0.3,
+          "merdiven": [[-47.5, 40.7, 0.1], [-47.5, 41.4, 0.1], [-47.55, 45.1, 4.73], [-48.7, 45.0, 4.73]]
+        },
+        {
+          "ad": "oturan3",
+          "klip": "BagdasDinle",
+          "on": 0.75,
+          "sag": 0.95,
+          "yon": 270,
+          "evre": 0.6,
+          "merdiven": [[-47.5, 40.7, 0.1], [-47.5, 41.4, 0.1], [-47.55, 45.1, 4.73], [-48.7, 45.0, 4.73]]
+        },
+        {
+          "ad": "oturan4",
+          "klip": "BagdasKonus",
+          "on": 0.75,
+          "sag": -0.95,
+          "yon": 90,
+          "evre": 0.5,
+          "merdiven": [[-47.5, 40.7, 0.1], [-47.5, 41.4, 0.1], [-47.55, 45.1, 4.73], [-48.7, 45.0, 4.73]]
+        }
+      ]
+    },
+    {"ad": "bahce", "x": 277, "z": 41, "yon": 0, "y": -13.1, "duraklar": [{"ad": "bahcivan", "klip": "Bahcivan"}]},
+    {"ad": "bahce2", "x": 273.0, "z": 44.0, "yon": 200, "y": -13.1, "duraklar": [{"ad": "bahcivan", "klip": "Bahcivan"}]}
+  ],
+  "mekanlar": {
+    "carsi": {"alanlar": [[44, 59.5, 3], [23, 57, 4], [15, 60, 3], [34, 58, 3], [60, 58, 2.5], [0, 34, 4], [2, 8, 3.5], [20, 20, 3.5]], "bekleme": [8, 22]},
+    "cami": {"alanlar": [[40, -31, 6], [40, -20, 5], [20, -20, 4], [60, -20, 4]], "bekleme": [25, 60]},
+    "kahvehane": {"alanlar": [[-30, -15, 3], [-36, -28, 2.5]], "bekleme": [20, 50], "oturan": 0.4},
+    "dengbej": {"alanlar": [[-45.2, 8.5, 1.8]], "bekleme": [25, 60], "oturan": 0.7},
+    "meydan": {"alanlar": [[0, 20.4, 7], [0, 34, 4]], "bekleme": [8, 20]}
+  },
+  "programlar": {
+    "esnaf": [[7.0, "carsi"], [11.6, "cami"], [13.4, "carsi"], [17.6, "ev"]],
+    "kahveci": [[8.0, "carsi"], [11.7, "cami"], [13.3, "kahvehane"], [15.6, "carsi"], [18.2, "ev"]],
+    "dinleyen": [[7.6, "carsi"], [11.8, "cami"], [13.2, "ev"], [14.4, "dengbej"], [17.4, "ev"]],
+    "alisveris": [[8.4, "carsi"], [11.9, "cami"], [13.0, "ev"], [15.0, "carsi"], [17.0, "ev"]],
+    "gececi": [[9.0, "carsi"], [11.7, "cami"], [13.6, "carsi"], [17.5, "meydan"], [21.6, "ev"]]
+  },
+  "halk": ["esnaf", "alisveris", "kahveci", "esnaf", "dinleyen", "alisveris", "gececi", "esnaf"],
+  "evler": [[-43.7, 43.6], [-31.4, 81.9], [-66.2, -32.4], [81.8, 6.3], [98.3, 6.3], [107.9, 6.8], [96.4, 59.4], [111.0, 58.0], [14.5, -83.7], [53.1, -103.4]],
+  "kisiler": [
+    {
+      "ad": "Bakırcı",
+      "kit": "halk_erkek",
+      "kiyafet": [0.72, 0.5, 0.38],
+      "sac": [0.22, 0.21, 0.2],
+      "boy": 1.0,
+      "ev": [81.8, 6.3],
+      "program": [[6.8, "bakirci.usta"], [11.8, "cami"], [13.2, "bakirci.usta"], [17.8, "ev"], [19.2, "dam.oturan3"], [22.3, "ev"]]
+    },
+    {
+      "ad": "Demirci",
+      "kit": "halk_erkek",
+      "kiyafet": [0.42, 0.4, 0.42],
+      "sac": [0.012, 0.009, 0.008],
+      "boy": 1.03,
+      "ev": [98.3, 6.3],
+      "program": [[7.0, "demirci.usta"], [11.8, "cami"], [13.4, "demirci.usta"], [16.6, "dengbej.dinleyen1"], [18.4, "ev"]]
+    },
+    {
+      "ad": "Kilimci",
+      "kit": "halk_kadin",
+      "kiyafet": [0.7, 0.42, 0.38],
+      "sac": [0.045, 0.024, 0.013],
+      "boy": 0.98,
+      "ev": [-43.7, 43.6],
+      "program": [[7.4, "kilimci.usta"], [12.4, "ev"], [13.6, "kilimci.usta"], [17.2, "ev"], [18.9, "dam.oturan2"], [22.0, "ev"]]
+    },
+    {
+      "ad": "Kahveci",
+      "kit": "halk_erkek",
+      "kiyafet": [0.6, 0.66, 0.72],
+      "sac": [0.22, 0.21, 0.2],
+      "boy": 0.98,
+      "ev": [-66.2, -32.4],
+      "program": [[7.5, "kahvehane.kahveci"], [21.0, "ev"]]
+    },
+    {
+      "ad": "Tavlacı 1",
+      "kit": "halk_erkek",
+      "kiyafet": [0.62, 0.55, 0.4],
+      "sac": [0.42, 0.41, 0.4],
+      "boy": 0.97,
+      "ev": [-66.2, -32.4],
+      "program": [[9.0, "kahvehane.tavlaci1"], [11.8, "cami"], [13.3, "kahvehane.tavlaci1"], [19.0, "ev"]]
+    },
+    {
+      "ad": "Tavlacı 2",
+      "kit": "halk_ranger",
+      "kiyafet": [0.8, 0.72, 0.6],
+      "sac": [0.22, 0.21, 0.2],
+      "ev": [-31.4, 81.9],
+      "program": [[9.2, "kahvehane.tavlaci2"], [11.8, "cami"], [13.5, "kahvehane.tavlaci2"], [19.2, "ev"]]
+    },
+    {
+      "ad": "Dengbêj",
+      "kit": "kawa",
+      "kiyafet": [0.55, 0.6, 0.75],
+      "sac": [0.42, 0.41, 0.4],
+      "boy": 0.99,
+      "ev": [-66.2, -32.4],
+      "program": [[9.5, "dengbej.dengbej"], [11.8, "cami"], [13.8, "dengbej.dengbej"], [18.5, "ev"]]
+    },
+    {
+      "ad": "Ekmekçi",
+      "kit": "halk_kadin",
+      "kiyafet": [0.55, 0.62, 0.7],
+      "sac": [0.012, 0.009, 0.008],
+      "ev": [96.4, 59.4],
+      "program": [[6.4, "tandir.ekmekci"], [10.8, "ev"], [16.0, "tandir.ekmekci"], [18.6, "ev"]]
+    },
+    {
+      "ad": "Hamurcu",
+      "kit": "halk_kadin",
+      "kiyafet": [0.75, 0.55, 0.35],
+      "sac": [0.22, 0.21, 0.2],
+      "boy": 0.97,
+      "ev": [96.4, 59.4],
+      "program": [[6.2, "tandir.hamurcu"], [10.6, "ev"], [15.8, "tandir.hamurcu"], [18.4, "ev"]]
+    },
+    {
+      "ad": "Bahçıvan",
+      "kit": "halk_erkek",
+      "kiyafet": [0.6, 0.62, 0.42],
+      "sac": [0.045, 0.024, 0.013],
+      "ev": [162.0, 14.0],
+      "program": [[6.5, "bahce.bahcivan"], [11.0, "bahce2.bahcivan"], [14.5, "bahce.bahcivan"], [17.0, "ev"]]
+    },
+    {
+      "ad": "Çocuk 1",
+      "kit": "halk_erkek",
+      "tarz": "Cocuk",
+      "boy": 0.68,
+      "hiz": 115,
+      "kiyafet": [0.8, 0.45, 0.35],
+      "sac": [0.012, 0.009, 0.008],
+      "ev": [96.4, 59.4],
+      "program": [[8.6, "cocuklar.atan"], [12.2, "ev"], [14.0, "cocuklar.atan"], [17.6, "ev"]]
+    },
+    {
+      "ad": "Çocuk 2",
+      "kit": "halk_erkek",
+      "tarz": "Cocuk",
+      "boy": 0.64,
+      "hiz": 115,
+      "kiyafet": [0.5, 0.62, 0.72],
+      "sac": [0.045, 0.024, 0.013],
+      "ev": [111.0, 58.0],
+      "program": [[8.6, "cocuklar.bekleyen1"], [12.2, "ev"], [14.0, "cocuklar.bekleyen1"], [17.6, "ev"]]
+    },
+    {
+      "ad": "Çocuk 3",
+      "kit": "halk_erkek",
+      "tarz": "Cocuk",
+      "boy": 0.71,
+      "hiz": 115,
+      "kiyafet": [0.62, 0.6, 0.4],
+      "sac": [0.012, 0.009, 0.008],
+      "ev": [96.4, 59.4],
+      "program": [[8.6, "cocuklar.bekleyen2"], [12.2, "ev"], [14.0, "cocuklar.bekleyen2"], [17.6, "ev"]]
+    },
+    {
+      "ad": "Dinleyen 1",
+      "kit": "halk_ranger",
+      "kiyafet": [0.7, 0.62, 0.52],
+      "sac": [0.012, 0.009, 0.008],
+      "ev": [-31.4, 81.9],
+      "program": [[9.8, "dengbej.dinleyen2"], [11.8, "cami"], [14.0, "dengbej.dinleyen2"], [18.3, "ev"]]
+    },
+    {
+      "ad": "Dinleyen 2",
+      "kit": "halk_kadin",
+      "kiyafet": [0.5, 0.45, 0.6],
+      "sac": [0.045, 0.024, 0.013],
+      "ev": [-43.7, 43.6],
+      "program": [[10.0, "dengbej.dinleyen3"], [12.0, "ev"], [14.2, "dengbej.dinleyen3"], [18.0, "ev"], [19.4, "dam.oturan1"], [22.1, "ev"]]
+    }
+  ]
+}

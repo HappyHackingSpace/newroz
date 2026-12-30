@@ -209,7 +209,7 @@ void UErrands::Offer(AKawaCharacter& Kawa)
 	for (TActorIterator<AHalkKarakteri> It(GetWorld()); It; ++It)
 	{
 		// Şenliğe gelenler iş vermez, şenlik bitince gidiyorlar
-		if (It->IsA<ASenlikKisisi>())
+		if (It->IsA<ASenlikKisisi>() || !It->Musait())
 		{
 			continue;
 		}

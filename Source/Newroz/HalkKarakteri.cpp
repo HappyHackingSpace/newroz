@@ -76,6 +76,8 @@ void AHalkKarakteri::DurumaGec(EDurum Yeni, float Sure)
 	if (Durum == EDurum::AteseKos) GetCharacterMovement()->MaxWalkSpeed = YurumeHizi;
 	Durum = Yeni;
 	DurumSure = Sure;
+	// Oturan ya da çalışan, konuşurken de elindeki işi sürdürür
+	if (bYerlesik && (Durum == EDurum::Konus || Durum == EDurum::Rutin)) return;
 	switch (Durum)
 	{
 	case EDurum::Dolas: YeniYon(); Dongu(TEXT("")); break;
@@ -84,6 +86,33 @@ void AHalkKarakteri::DurumaGec(EDurum Yeni, float Sure)
 	case EDurum::Konus: Dongu(TEXT("Idle_Talking_Loop")); break;
 	case EDurum::Halay: Dongu(TEXT("Dance_Loop")); break;
 	case EDurum::AteseKos: Dongu(TEXT("")); break;
+	case EDurum::Rutin: Dongu(TEXT("")); break;
+	}
+}
+
+void AHalkKarakteri::Devam()
+{
+	if (bRutin) DurumaGec(EDurum::Rutin, 0.f);
+	else DurumaGec(bSohbetci ? EDurum::Sohbet : EDurum::Dur, bSohbetci ? 1e9f : 2.f);
+}
+
+void AHalkKarakteri::RutineBasla()
+{
+	bRutin = true;
+	bSohbetci = false;
+	if (RutinSurer()) DurumaGec(EDurum::Rutin, 0.f);
+}
+
+void AHalkKarakteri::EveGir(bool bGir)
+{
+	bEvde = bGir;
+	SetActorHiddenInGame(bGir);
+	SetActorEnableCollision(!bGir);
+	SetActorTickEnabled(!bGir);
+	if (bGir)
+	{
+		GetCharacterMovement()->StopMovementImmediately();
+		GetCharacterMovement()->SetComponentTickEnabled(false);
 	}
 }
 
@@ -120,7 +149,7 @@ void AHalkKarakteri::Tick(float DeltaSeconds)
 		if (DurumSure <= 0.f) DurumaGec(EDurum::Dolas, FMath::FRandRange(4.f, 10.f));
 		break;
 	case EDurum::Konus:
-		if (AActor* Kisi = Muhatap.Get())
+		if (AActor* Kisi = Muhatap.Get(); Kisi && !bYerlesik)
 		{
 			const FRotator Hedef = (Kisi->GetActorLocation() - GetActorLocation()).GetSafeNormal2D().Rotation();
 			SetActorRotation(FMath::RInterpTo(GetActorRotation(), Hedef, DeltaSeconds, 6.f));
@@ -135,7 +164,7 @@ void AHalkKarakteri::Tick(float DeltaSeconds)
 			}
 			DurumSure = 0.f;
 		}
-		if (DurumSure <= 0.f) DurumaGec(bSohbetci ? EDurum::Sohbet : EDurum::Dur, bSohbetci ? 1e9f : 2.f);
+		if (DurumSure <= 0.f) Devam();
 		break;
 	case EDurum::AteseKos:
 	{
@@ -159,12 +188,16 @@ void AHalkKarakteri::Tick(float DeltaSeconds)
 	}
 	case EDurum::Halay:
 	case EDurum::Sohbet:
+	case EDurum::Rutin:
 		break;
 	}
 }
 
 void AHalkKarakteri::AteseGel(AActor* Ates, const FVector& Yer)
 {
+	if (!Musait()) return;
+	// Uzaktayken rutin yürüyüşü kendisi hesaplar; ateşe kendi ayağıyla koşar
+	GetCharacterMovement()->SetComponentTickEnabled(true);
 	Muhatap = Ates;
 	HedefYer = Yer;
 	TakilmaSure = 0.f;
@@ -175,6 +208,7 @@ void AHalkKarakteri::AteseGel(AActor* Ates, const FVector& Yer)
 
 void AHalkKarakteri::HalayaKatil(bool bKatil, AActor* MerkezKisi)
 {
+	if (bKatil && !Musait()) return;
 	if (bKatil)
 	{
 		GetCharacterMovement()->StopMovementImmediately();
@@ -186,7 +220,7 @@ void AHalkKarakteri::HalayaKatil(bool bKatil, AActor* MerkezKisi)
 	}
 	else if (Durum == EDurum::Halay)
 	{
-		DurumaGec(bSohbetci ? EDurum::Sohbet : EDurum::Dur, bSohbetci ? 1e9f : 2.f);
+		Devam();
 	}
 }
 
