@@ -34,7 +34,7 @@ Hikâye, mekân ve karakterler: [docs/HIKAYE.md](docs/HIKAYE.md) ([yaşayan belg
 - **Sur İçi:** Bazalt surlar, burçlar ve kapılar gerçek kentin planından, ölçeği küçültülerek yerleştirildi. İçinde avlulu evler, çarşı tezgâhları ve gezilebilen Ulu Cami, dışarıda akan Dicle, bahar çayırları, ufukta Karacadağ ve Toroslar var.
 - **Yedi görev:** Bakırcılar Çarşısı'nda Deri Ustası'yla buluşmaktan Keçi Burcu'nda Newroz ateşini yakmaya, oradan Hevsel'e ve İçkale'ye.
 - **Dövüş ve son savaş:** İçkale'nin önünde nöbet tutan dêw'lere çekiçle hafif ve ağır vuruş, savunma, yuvarlanma. Yanında seninle dövüşen bir yoldaş var, sonunda Dehak'la karşılaşıyorsun.
-- **Newroz ateşi ve halay:** Ateşi yakınca halk çevresinde toplanıp halaya duruyor, sen de katılabiliyorsun.
+- **Newroz ateşi ve halay:** Ateşi yakınca halk çevresinde el ele tutuşup davulun vuruşuna göre halaya duruyor, Kawa da halay başına geçebiliyor.
 - **Dört Yol'da şenlik:** Yemek tezgâhları, davulcu ve üstünden atlanan küçük Newroz ateşleri.
 - **Tavla:** Halktan biriyle masaya oturup tam kurallı tavla oynayabiliyorsun.
 - **Yaşayan sokaklar:** Dolaşan ve konuşan halk, yaklaşınca havalanan güvercinler, değişen hava.

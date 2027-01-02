@@ -6,6 +6,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Halay.h"
 
 AKitKarakter::AKitKarakter()
 {
@@ -111,8 +112,33 @@ UAnimSequence* AKitKarakter::Anim(const TCHAR* Klip)
 	return Bulunan;
 }
 
+void AKitKarakter::HalayaDur()
+{
+	if (bHalayda) return;
+	DonguAnim = nullptr;
+	SuankiAnim = nullptr;
+	bHalayda = true;
+	// Duruş bu karenin yerine göre hesaplansın, yoksa basılı ayak bir kare geriden gelip kayıyor
+	GetMesh()->AddTickPrerequisiteActor(this);
+	GetMesh()->SetAnimInstanceClass(UHalayAnim::StaticClass());
+	if (UHalayAnim* Halay = Cast<UHalayAnim>(GetMesh()->GetAnimInstance())) Halay->Bekleme = Anim(TEXT("Idle_Loop"));
+}
+
+void AKitKarakter::HalayiBirak()
+{
+	if (UHalayHalkasi* Halka = GetWorld()->GetSubsystem<UHalayHalkasi>()) Halka->Cik(*this);
+	if (!bHalayda) return;
+	bHalayda = false;
+	if (UAnimSequence* Bekleme = Anim(TEXT("Idle_Loop")))
+	{
+		GetMesh()->PlayAnimation(Bekleme, true);
+		SuankiAnim = Bekleme;
+	}
+}
+
 void AKitKarakter::TekSeferlik(const TCHAR* Klip, float Hiz)
 {
+	if (bHalayda) HalayiBirak();
 	if (UAnimSequence* A = Anim(Klip))
 	{
 		GetMesh()->PlayAnimation(A, false);
@@ -124,6 +150,7 @@ void AKitKarakter::TekSeferlik(const TCHAR* Klip, float Hiz)
 
 void AKitKarakter::Dongu(const TCHAR* Klip)
 {
+	if (bHalayda) HalayiBirak();
 	DonguAnim = (Klip && *Klip) ? Anim(Klip) : nullptr;
 	if (DonguAnim)
 	{
@@ -144,6 +171,15 @@ void AKitKarakter::Tick(float DeltaSeconds)
 	}
 
 	const float Hiz = GetVelocity().Size2D();
+	if (bHalayda)
+	{
+		if (Hiz < 30.f && !GetCharacterMovement()->IsFalling())
+		{
+			if (UHalayHalkasi* Halka = GetWorld()->GetSubsystem<UHalayHalkasi>()) Halka->Oynat(*this, DeltaSeconds);
+			return;
+		}
+		HalayiBirak();
+	}
 	// Döngülü animasyon (halay, sohbet) yürümeye başlayınca biter
 	if (DonguAnim)
 	{

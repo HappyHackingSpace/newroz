@@ -56,7 +56,6 @@ public:
 	const FText& GetKonusan() const { return Konusan; }
 	const FText& GetKonusma() const { return Konusma; }
 	bool KonusmaVar() const { return KonusmaSure > 0.f; }
-	bool HalayCekiyor() const { return DonguVar(); }
 
 	/** Ayarlarda tuşlar değişince tuş eşlemelerini baştan kurar. */
 	void TuslariYenile();
@@ -71,6 +70,11 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Kawa")
 	TObjectPtr<UCameraComponent> Kamera;
+
+	/** Halay başındaki yerine yürürken kalan süre; 0 ise yürümüyor. */
+	float HalayaGidis = 0.f;
+	void HalayaYolla(float Sure);
+	void HalayaYuru(float DeltaSeconds);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInputMappingContext> Tuslar;

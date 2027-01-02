@@ -37,9 +37,6 @@ namespace Govend
 	constexpr float MissJoy = 0.07f;
 	// A step taken on no beat at all costs less than a missed one: it is a stumble, not a lost step
 	constexpr float StrayJoy = 0.03f;
-	// How fast the ring dances when it only shuffles, and when it is in full swing
-	constexpr float SlowPace = 0.85f;
-	constexpr float FastPace = 1.3f;
 	constexpr float LaneWidth = 460.f;
 	constexpr float TileWidth = 78.f;
 	// Where on the lane a step is due; what is left of it is room for the steps just gone by
@@ -143,14 +140,6 @@ void UHalayRound::End()
 		Held->SetIgnoreMoveInput(false);
 	}
 	Held.Reset();
-	for (const TWeakObjectPtr<AActor>& One : Paced)
-	{
-		if (One.IsValid())
-		{
-			One->CustomTimeDilation = 1.f;
-		}
-	}
-	Paced.Reset();
 	// Whoever came for the joy goes home with it; the fire's own ring is the fire's to keep
 	for (const TWeakObjectPtr<AActor>& One : Called)
 	{
@@ -190,33 +179,9 @@ void UHalayRound::Step(EHalayStep Taken)
 	Mark(StepAt(Due) != Taken ? EHalayMark::Missed : Off <= PerfectReach ? EHalayMark::Perfect : EHalayMark::Good);
 }
 
-void UHalayRound::SetPace()
+TOptional<double> UHalayRound::BeatsAt(const AActor* At) const
 {
-	const float Pace = FMath::Lerp(Govend::SlowPace, Govend::FastPace, Mood);
-	const FVector Middle = Fire->GetActorLocation();
-	TArray<TWeakObjectPtr<AActor>> Ring;
-	for (TActorIterator<AHalkKarakteri> It(GetWorld()); It; ++It)
-	{
-		// The same ground the fire itself gathers from: its radius, and its own level
-		const FVector Away = It->GetActorLocation() - Middle;
-		if ((Away.Size2D() < Fire->CagirmaYaricapi && FMath::Abs(Away.Z) < Govend::SameLevel) || Called.Contains(*It))
-		{
-			Ring.Add(*It);
-		}
-	}
-	Ring.Add(Dancer.Get());
-	for (const TWeakObjectPtr<AActor>& One : Paced)
-	{
-		if (One.IsValid() && !Ring.Contains(One))
-		{
-			One->CustomTimeDilation = 1.f;
-		}
-	}
-	Paced = MoveTemp(Ring);
-	for (const TWeakObjectPtr<AActor>& One : Paced)
-	{
-		One->CustomTimeDilation = Pace;
-	}
+	return bDancing && !bHidden && At && Fire == At ? Time / Beat : TOptional<double>();
 }
 
 void UHalayRound::CallMore()
@@ -233,8 +198,8 @@ void UHalayRound::CallMore()
 			continue;
 		}
 		Called.Add(*It);
-		// A second ring outside the fire's own, each on the side they came from
-		It->AteseGel(Fire.Get(), Middle + Away.GetSafeNormal2D() * (Fire->CagirmaYaricapi * 0.2 + 250.0 + 60.0 * (Called.Num() % 3)));
+		// They take the next free place in the ring, or in one outside it when it is full
+		It->AteseGel(Fire.Get());
 	}
 }
 
@@ -304,7 +269,6 @@ void UHalayRound::Tick(float DeltaTime)
 	{
 		Step(EHalayStep::Stamp);
 	}
-	SetPace();
 }
 
 TSharedRef<SWidget> UHalayRound::Build()

@@ -27,6 +27,7 @@ public:
 	ASenlikKisisi();
 
 	ESenlikRolu Rol = ESenlikRolu::Halk;
+	virtual bool HalkayaGirer() const override { return Rol == ESenlikRolu::Halk; }
 	FLinearColor Renk = FLinearColor::White;
 
 	virtual FText EtkilesimYazisi() const override;
@@ -115,6 +116,8 @@ public:
 	const TArray<TWeakObjectPtr<ASenlikTezgahi>>& GetTezgahlar() const { return Tezgahlar; }
 	int32 Atlayis() const { return AtlayisSayisi; }
 	bool HalayaGirdi() const { return bHalay; }
+	/** Şenlik davulunun vuruşu, halka ona uysun diye (UHalayHalkasi). Davul çalmıyorsa boş. */
+	TOptional<double> DavulVurusu(const AActor* At) const;
 	int32 Tadilan() const;
 	bool Tamam() const { return bTamam; }
 

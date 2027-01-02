@@ -18,6 +18,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GorevYoneticisi.h"
 #include "GunDongusu.h"
+#include "Halay.h"
 #include "KawaCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "NewrozAyarlar.h"
@@ -1045,6 +1046,11 @@ void USonSavas::Zafer()
 	{
 		if (D.IsValid() && D->Alive()) D->Hurt(1000.f, *Dehak, true);
 	}
+	if (UHalayHalkasi* Halka = GetWorld()->GetSubsystem<UHalayHalkasi>(); Halka && Esir.IsValid() && Arkadaslar.Num() > 0 && Arkadaslar[0].IsValid())
+	{
+		const FVector Orta = Esir->GetActorLocation();
+		Halka->Kur(*Esir, Orta - FVector(0, 0, Esir->GetDefaultHalfHeight()), Arkadaslar.Num(), 200.0, (Arkadaslar[0]->GetActorLocation() - Orta).Rotation().Yaw);
+	}
 	for (const TWeakObjectPtr<ASozArkadasi>& A : Arkadaslar)
 	{
 		if (A.IsValid()) A->HalayaKatil(true, Esir.Get());
@@ -1121,6 +1127,8 @@ void USonSavas::Tick(float DeltaTime)
 			Cekic->SetActorScale3D(FVector::OneVector);
 		}
 	}
+	// Halay başındayken elinde mendil var
+	Cekic->SetActorHiddenInGame(KutsamaSuresi < 0.f && UHalayHalkasi::Basta(*Kawa));
 	if (KutsamaSuresi < 0.f)
 	{
 		const USkeletalMeshComponent& Govde = *Kawa->GetMesh();
