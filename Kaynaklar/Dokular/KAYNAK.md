@@ -39,3 +39,21 @@ Fabric, ablak stone, wood, kilim and the other textures are generated in code.
 | `T_hessian_230_*` | [hessian_230](https://polyhaven.com/a/hessian_230) | colormass, Rico Cilliers | Sacks and rope |
 
 `T_TerrainMask` is drawn by the script from `Veri/harita.json`: red inside the walls and brighter on the avenues, green in the citadel, blue for the Hevsel gardens.
+
+`Araclar/bahce_kur.py` Hevsel ve kır (#287) için aynı biçimde şunları indirir (`diff` ve `nor`, 1K, CC0):
+
+| Varlık | Poly Haven | Yapan | Ne için |
+| --- | --- | --- | --- |
+| `T_farm_soil_*` | [farm_soil](https://polyhaven.com/a/farm_soil) | Amal Kumar | Bostan, tarla, ark ve toprak yollar |
+| `T_bark_willow_*` | [bark_willow](https://polyhaven.com/a/bark_willow) | Dario Barresi, Dimitrios Savva | Bütün ağaçların kabuğu |
+| `T_rock_surface_*` | [rock_surface](https://polyhaven.com/a/rock_surface) | Amal Kumar | Kırdaki bazalt taşları |
+
+`T_BahceYaprak` dışarıdan alınmadı: yaprak, çiçek ve otlar `Araclar/bahce_modelleri.py` içinde modellenip çizildi.
+
+`Araclar/nehir_kur.py` Dicle'nin suyu ve kıyısı (#136) için şunu indirir (`diff` ve `nor`, 1K, CC0):
+
+| Varlık | Poly Haven | Yapan | Ne için |
+| --- | --- | --- | --- |
+| `T_ganges_river_pebbles_*` | [ganges_river_pebbles](https://polyhaven.com/a/ganges_river_pebbles) | Amal Kumar | Kıyının çakılı ve sığ suyun dibi |
+
+`su/su_dalga.png` ve `su/su_kopuk.png` dışarıdan alınmadı: `Araclar/su_dokusu.py` hesaplayıp çizer.

@@ -82,4 +82,20 @@ pip install numpy opencv-python
 python Araclar/kuslar/doku.py Kaynaklar/Modeller/kuslar
 blender -b --factory-startup -P Araclar/kuslar/model.py -- Kaynaklar/Modeller/kuslar Kaynaklar/Modeller/kuslar
 UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script="Araclar/kuslar/aktar.py" -unattended -nosplash -AllowCommandletRendering
+
+## Hevsel'in ağaçları, sebzeleri ve kayaları
+
+`/Game/Modeller/Doga/Bahce` altındaki kavak, söğüt, meyve ağacı, dut, meşe, alıç, çalı, geven, kamış, ot, marul, soğan, yeşillik ve kaya modelleri ile yaprak dokusu bu oyun için `Araclar/bahce_modelleri.py` ile üretildi; dışarıdan model alınmadı. Kabuk, toprak ve taş dokuları için: `Kaynaklar/Dokular/KAYNAK.md`.
+
+Hangi türün neden orada olduğu:
+
+- Hevsel'de sebze parsellerini kavaklar ve meyve ağaçları ayırıyordu; kavak ile söğüt kereste, dut ipekböceği için yetiştiriliyordu. Bugün 4000 dekarın üçte birinden fazlası kavaklık, 2500 dekarı meyve ve sebze ([UNESCO değerlendirmesi, 1488](https://whc.unesco.org/archive/advisory_body_evaluation/1488.pdf)). Ürünler arasında lahana, ıspanak, marul, turp, yeşil soğan, maydanoz ve tere; meyvelerde kayısı, erik, kiraz, dut var ([Hevsel Gardens](https://en.wikipedia.org/wiki/Hevsel_Gardens)).
+- Mevsim Newroz, mart sonu. Diyarbakır'ın Eğil ve Ergani ilçelerindeki yabani bademler martın ikinci ve üçüncü haftasında tam çiçekte, çiçeklenme 18-30 Mart arasında bitiyor ([Acar, Kazankaya, Doğan 2018](https://dergipark.org.tr/download/article-file/617244)). Kayısı Malatya'da martın üçüncü haftasında, yapraktan önce çiçek açmaya başlıyor ([Habertürk](https://www.haberturk.com/malatya-haberleri/117212092-gecen-yil-zirai-dondan-etkilenen-kayisi-agaclari-cicek-acti)).
+- Kırdaki meşe (Quercus brantii), alıç (Crataegus aronia) ve geven Karacadağ'ın bitki örtüsünden ([Kaya, Ketenoğlu, Bingöl 2009](https://dergipark.org.tr/en/pub/kastorman/issue/17239/180102); [Doğa Derneği, Karacadağ](https://dogadernegi.org/wp-content/uploads/2018/11/gda011-karacadag-onemli-doga-alanlari-kitabi.pdf)). Meşelerin seyrekliği de oradan: ağaçlar yakacak olarak kesilmiş. Yerdeki taşlar Karacadağ'ın bazaltı.
+
+Yeniden üretmek için:
+
+```bash
+blender -b --factory-startup -P Araclar/bahce_modelleri.py
+UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script=Araclar/bahce_kur.py -AllowCommandletRendering
 ```

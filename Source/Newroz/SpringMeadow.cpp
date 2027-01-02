@@ -10,6 +10,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HevselBahceleri.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
@@ -220,6 +221,7 @@ USpringMeadow::FCell USpringMeadow::Plant(const FIntPoint& Cell, const AActor* P
 		}
 	}
 	const double Kept = Meadow::Share[Quality];
+	const UHevselBahceleri* Gardens = GetWorld()->GetSubsystem<UHevselBahceleri>();
 
 	// Blends the four samples around a spot; a plant next to a sample with no ground is left out
 	const auto At = [&](const FVector2D& In, double& OutGreen, double& OutHeight)
@@ -233,6 +235,8 @@ USpringMeadow::FCell USpringMeadow::Plant(const FIntPoint& Cell, const AActor* P
 		const bool bStep = *Algo::MaxElement(Corners) - *Algo::MinElement(Corners) > Spacing * 100;
 		OutGreen = Lowest <= 0.0 || bStep ? 0.0 : FMath::BiLerp(Greens[X][Y], Greens[X + 1][Y], Greens[X][Y + 1], Greens[X + 1][Y + 1], U, V);
 		OutHeight = FMath::BiLerp(Heights[X][Y], Heights[X + 1][Y], Heights[X][Y + 1], Heights[X + 1][Y + 1], U, V);
+		// No wild grass in the vegetable plots, the channels and the dirt roads
+		OutGreen = Gardens && Gardens->Kapali(Origin + In) ? 0.0 : OutGreen;
 	};
 	const auto Stand = [&](FRandomStream& Random, const FVector2D& In, double Height, double Small, double Large)
 	{

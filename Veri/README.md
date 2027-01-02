@@ -12,6 +12,7 @@ Bu klasördeki dosyalar Three.js web sürümünün (`web-son-surum` etiketi) kod
 | `sinema.json` | Açılış uçuşunun ve jeneriğin kamera yolu ile yazıları; Sîmir'in uçuş rotası ve çekimleri (#16) |
 | `katkida_bulunanlar.json` | Jenerikteki isimler; derlerken `Araclar/katkida_bulunanlar.py` git geçmişinden günceller |
 | `ceviriler.json` | Koddaki metinlerin (`NSLOCTEXT`) Kurmancî ve İngilizce karşılıkları; boş satır oyunda Türkçe görünür. `Araclar/check_translations.py --write` koddan günceller |
+| `hevsel.json` | Hevsel bahçelerinin sınırları, sur dışındaki toprak yollar, ağaç dikilmeyen açıklıklar ve Sîmir'in alçaktan geçtiği hat (#287) |
 | `arazi_1009.r16` | Arazi yükseklik haritası (16 bit RAW, 1009×1009, 2 m aralık, merkez 0,0) |
 | `arazi.json` | Yükseklik haritasının ölçüleri ve Unreal'a aktarma değerleri |
 | `isimler.json` | 73 Kurmancî ad (37 kadın, 36 erkek) ve anlamları; karakter oluşturma ve ad önerici (#93) için. Listeyi Bawer hazırladı (#130). |
