@@ -63,6 +63,8 @@ private:
 	int32 TalkLine = 0;
 	bool MoreToSay() const;
 
+	/** Hazır kitin yerine kıyafet kataloğundan (#90) rastgele bir takım giyer. */
+	void YoreselGiyin();
 	void YeniYon();
 	void DurumaGec(EDurum Yeni, float Sure);
 };

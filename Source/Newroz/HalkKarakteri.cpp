@@ -1,8 +1,11 @@
 #include "HalkKarakteri.h"
 #include "Errands.h"
+#include "Kiyafet.h"
 #include "PlanData.h"
 
 #include "AIController.h"
+#include "Animation/AnimSequence.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "KawaCharacter.h"
 #include "KurmanciAdlar.h"
@@ -62,6 +65,7 @@ AHalkKarakteri::AHalkKarakteri()
 void AHalkKarakteri::BeginPlay()
 {
 	Super::BeginPlay();
+	YoreselGiyin();
 	Merkez = GetActorLocation();
 
 	const FKurmanciAd Secilen = UKurmanciAdKutuphanesi::RastgeleAdOner(bKadin ? EAdCinsiyet::Kadin : EAdCinsiyet::Erkek);
@@ -69,6 +73,17 @@ void AHalkKarakteri::BeginPlay()
 
 	if (bSohbetci) DurumaGec(EDurum::Sohbet, 1e9f);
 	else DurumaGec(FMath::RandBool() ? EDurum::Dolas : EDurum::Dur, FMath::FRandRange(1.f, 6.f));
+}
+
+void AHalkKarakteri::YoreselGiyin()
+{
+	// Kendi kılığı olanlar (deri ustası) olduğu gibi kalır
+	if (Kit != (bKadin ? TEXT("/Game/Karakterler/HalkKadin/halk_kadin") : TEXT("/Game/Karakterler/HalkErkek/halk_erkek"))) return;
+	const FRandomStream Rastgele(FMath::Rand());
+	if (Kiyafet::Giydir(*this, bKadin, Kiyafet::RastgeleTakim(bKadin, Rastgele), Rastgele) && SuankiAnim)
+	{
+		GetMesh()->PlayAnimation(SuankiAnim, true);
+	}
 }
 
 void AHalkKarakteri::DurumaGec(EDurum Yeni, float Sure)

@@ -18,6 +18,7 @@ class USoundBase;
 class UStaticMesh;
 class UStaticMeshComponent;
 struct FGorevSatiri;
+class UZincirGovdesi;
 
 /** Son savaşın kaydı (Saved/SaveGames/SonSavas.sav). */
 UCLASS()
@@ -131,7 +132,7 @@ private:
 
 /**
  * Dehak: omuzlarında iki yılan. Çekiçle yorulur, azalınca yılanlar onu korur; o kalkan ancak
- * kayıp arkadaş kurtulunca kalkar. Dövüşü Dêw'lerden gelir (#12, #26), modeli gelene kadar halk kıyafetiyle.
+ * kayıp arkadaş kurtulunca kalkar. Dövüşü Dêw'lerden gelir (#12, #26). Yılanlar kendi kemik zincirleriyle oynar (#3).
  */
 UCLASS(NotPlaceable)
 class NEWROZ_API ADehak : public ADewGuard
@@ -144,6 +145,8 @@ public:
 	static constexpr float KalkanCani = 100.f;
 	static constexpr float YilanHasari = 15.f;
 	static constexpr float YilanErimi = 430.f;
+	/** Bu ölçekte başının tepesi 2,35 metredir. */
+	static constexpr float Olcek = 1.3f;
 
 	ADehak();
 	virtual void Tick(float DeltaSeconds) override;
@@ -159,13 +162,9 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
-	static constexpr int32 Bogum = 9;
-	UPROPERTY() TObjectPtr<UStaticMesh> Kure;
-	UPROPERTY() TObjectPtr<UStaticMesh> Koni;
-	UPROPERTY() TObjectPtr<UMaterialInterface> Boya;
-	UPROPERTY() TObjectPtr<UMaterialInterface> Kor;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Yilan;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Goz;
+	static constexpr float AtilmaSuresi = 0.35f;
+	UPROPERTY(VisibleAnywhere) TObjectPtr<UZincirGovdesi> Yilan[2];
+	UPROPERTY() TObjectPtr<UPointLightComponent> Kor;
 	FName Omuzlar[2];
 	bool bKalkan = false;
 	bool bSonDarbe = false;
@@ -174,6 +173,9 @@ private:
 	/** 0'dan büyükse yılanlar geriliyor, bitince atılıyorlar. */
 	float Gerilme = 0.f;
 	float Atilma = 0.f;
+	/** Gerilmeye ve kalkan duruşuna yumuşak geçiş, 0-1. */
+	float Geri = 0.f;
+	float Kalkan = 0.f;
 
 	void YilanlariOynat(float DeltaSeconds);
 };

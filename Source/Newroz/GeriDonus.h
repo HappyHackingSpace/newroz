@@ -8,7 +8,7 @@
 class ANewrozAtesi;
 struct FGorevSatiri;
 
-/** Sinematikte rol alan kişi: söylenen yere yürür, kimseyle çarpışmaz. Kendi modelleri gelene kadar halk kıyafetiyle. */
+/** Sinematikte rol alan kişi: söylenen yere yürür, kimseyle çarpışmaz. */
 UCLASS(NotPlaceable)
 class NEWROZ_API ASahneKisisi : public AKitKarakter
 {

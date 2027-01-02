@@ -177,7 +177,8 @@ Yerleri `Veri/kuslar.json`'da. Kaynağı bulunamayan tür eklenmedi.
 | Kawa'nın oğullarını Dehak'ın yılanlarına kaybetmesi | ✅ | *Şehname*'nin Kaveh bölümü [2] |
 | Oğlunun çarşıdan götürülmesi | 🎭 | *Şehname*'de Kaveh saraya çıkıp son oğlunu geri ister ve alır; çarşıdaki sahne oyun için yazıldı |
 | Kaçan gençler (Ciwan) | ✅ | *Şehname* [2]; *Şerefname* [3] |
-| Kawa'nın kıyafeti (puşi, kuşak, şalvar, önlük) | ❓ | Kıyafet kataloğu ile doğrulanacak (#90) |
+| Kawa'nın kıyafeti (puşi, kuşak, şalvar, önlük) | ❓ | Puşi, kuşak ve şalvarın kaynakları [kıyafet kataloğunda](KIYAFETLER.md); Kawa'nın kendi modeli daha buna göre gözden geçirilmedi (#90) |
+| Halkın kıyafetleri | ✅ ❓ 🎭 | Her parçanın durumu ve kaynağı: [KIYAFETLER.md](KIYAFETLER.md) |
 | Deri Ustası | 🎭 | Oyun için eklendi |
 | Rostemê Zal | ❓ | *(ileride)* |
 | Şahmaran | ❓ | Hangi yörelerin anlatısında geçtiği için kaynak bekleniyor |
