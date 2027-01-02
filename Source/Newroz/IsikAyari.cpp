@@ -1,7 +1,10 @@
 #include "IsikAyari.h"
 
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 
 bool UIsikAyari::DoesSupportWorldType(const EWorldType::Type Tur) const
 {
@@ -29,11 +32,23 @@ void UIsikAyari::OnWorldBeginPlay(UWorld& Dunya)
 
 	// Gölgeye dolan yansıma ışığı
 	A.bOverride_IndirectLightingIntensity = true;
-	A.IndirectLightingIntensity = 1.6f;
+	A.IndirectLightingIntensity = 2.1f;
 
 	// Dar sokaktan güneşe çıkınca göz çabuk alışsın
 	A.bOverride_AutoExposureSpeedUp = true;
 	A.AutoExposureSpeedUp = 4.f;
 	A.bOverride_AutoExposureSpeedDown = true;
 	A.AutoExposureSpeedDown = 2.f;
+
+	// Taşın derzinde, silmenin altında, duvarın dibinde temas gölgesi
+	A.bOverride_AmbientOcclusionIntensity = true;
+	A.AmbientOcclusionIntensity = 0.65f;
+	A.bOverride_AmbientOcclusionRadius = true;
+	A.AmbientOcclusionRadius = 120.f;
+
+	// Pusa dolan gök ışığı da masmavi kalmasın. Yoğunluğunu, rengini ve nereden başladığını hava verir
+	for (TActorIterator<AExponentialHeightFog> It(&Dunya); It; ++It)
+	{
+		It->GetComponent()->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor(0.8f, 0.68f, 0.56f));
+	}
 }

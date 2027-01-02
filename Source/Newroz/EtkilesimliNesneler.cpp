@@ -193,7 +193,7 @@ void AKuyu::BeginPlay()
 {
 	Super::BeginPlay();
 	// Bileziğin üstünden aşağı bakınca taş varsa kuyu şehir modelinde yapılmış demektir
-	const float Orta = NesneIci::BilezikYaricapi - 20.f;
+	const float Orta = NesneIci::BilezikYaricapi - 35.f;
 	if (DuvarVar(FVector(0, Orta, 150), FVector(0, Orta, 50))) YapiyiGizle();
 }
 
@@ -287,6 +287,8 @@ AHanKapisi::AHanKapisi()
 	Alan->SetSphereRadius(KemerEni / 2);
 	Alan->SetRelativeLocation(FVector(0, 0, 100));
 
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> KanatM(TEXT("/Game/Modeller/Yapi/SM_DoorLeaf.SM_DoorLeaf"));
+
 	// Kapı kendi X yönüne bakar, kanatlar Y boyunca dizilir
 	const float KanatEni = KemerEni / 2 - 2.f;
 	for (const int32 Yan : { -1, 1 })
@@ -298,12 +300,18 @@ AHanKapisi::AHanKapisi()
 		Kanatlar.Add(Mentese);
 
 		const float Orta = -Yan * KanatEni / 2;
-		Parca(*FString::Printf(TEXT("Kanat%s"), Ad), Kup, Mentese, FVector(KanatKalinligi, KanatEni, KanatBoyu) / 100.f, FVector(0, Orta, KanatBoyu / 2 + 4), Ahsap, true);
-		for (int32 i = 0; i < 3; ++i)
+		Parca(*FString::Printf(TEXT("Kanat%s"), Ad), Kup, Mentese, FVector(KanatKalinligi, KanatEni, KanatBoyu) / 100.f, FVector(0, Orta, KanatBoyu / 2 + 4), Ahsap, true)->SetVisibility(false);
+		// Görünen kanat tahtalı ve demir kuşaklıdır, iki yüzü sırt sırta; yukarıdaki kutu yalnız çarpışma içindir.
+		// Parça 1,4 x 2,4 m; tokmak sağındadır, menteşeden uzak uca gelsin diye gerekirse aynalanır
+		for (const int32 Yuz : { -1, 1 })
 		{
-			Parca(*FString::Printf(TEXT("Kusak%s%d"), Ad, i), Kup, Mentese, FVector(KanatKalinligi + 5.f, KanatEni - 12.f, 14.f) / 100.f, FVector(0, Orta, 55.f + i * 125.f), Demir);
+			UStaticMeshComponent* Kanat = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Kanat%s%s"), Ad, Yuz < 0 ? TEXT("Arka") : TEXT("On")));
+			Kanat->SetupAttachment(Mentese);
+			Kanat->SetStaticMesh(KanatM.Object);
+			Kanat->SetRelativeLocationAndRotation(FVector(0, Orta, 4), FRotator(0, -90.f * Yuz, 0));
+			Kanat->SetRelativeScale3D(FVector(Yan * Yuz * KanatEni / 140.f, 1.f, KanatBoyu / 240.f));
+			Kanat->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
-		Parca(*FString::Printf(TEXT("Halka%s"), Ad), Kure, Mentese, FVector(0.34f, 0.1f, 0.1f), FVector(0, -Yan * (KanatEni - 22.f), 115), Bakir);
 
 		Yapi.Add(Parca(*FString::Printf(TEXT("Sove%s"), Ad), Kup, RootComponent, FVector(1.f, 0.8f, 4.2f), FVector(0, Yan * (KemerEni / 2 + 40.f), 210), Bazalt, true));
 	}

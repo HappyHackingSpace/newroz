@@ -14,7 +14,9 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/WidgetSwitcher.h"
+#include "Engine/GameInstance.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Translations.h"
 
 namespace
 {
@@ -29,6 +31,14 @@ namespace
 	FString Carpan(float Deger)
 	{
 		return FString::Printf(TEXT("%.2f×"), Deger).Replace(TEXT("."), TEXT(","));
+	}
+
+	/** Her dil kendi adıyla yazılır; böylece yanlış dile geçen de geri dönebilir. */
+	FString DilAdi(const FString& Kod)
+	{
+		if (Kod == TEXT("ku")) return TEXT("Kurmancî");
+		if (Kod == TEXT("en")) return TEXT("English");
+		return TEXT("Türkçe");
 	}
 
 	FButtonStyle DugmeStili()
@@ -184,6 +194,12 @@ UWidget* UAnaMenu::AyarlarSayfasi()
 	};
 
 	const UNewrozAyarlar* A = Ayarlar();
+	Bolum(TEXT("DİL · LANGUAGE"));
+	Ekle(Dugme(TEXT(""), [this]() { SonrakiDil(); }, &DilYazisi));
+	DilNotu = Yazi(TEXT(""), 15, MenuSoluk);
+	DilNotu->SetAutoWrapText(true);
+	Ekle(DilNotu);
+
 	Bolum(TEXT("SES"));
 	Ekle(KaydiriciSatiri(TEXT("Ortam sesi"), 0.f, 1.f, 0.05f, A ? A->OrtamSesi : 0.8f,
 		[this](float D) { if (UNewrozAyarlar* S = Ayarlar()) { S->OrtamSesi = D; } CanliUygula(); }, OrtamDegeri, OrtamKaydirici));
@@ -379,6 +395,7 @@ void UAnaMenu::YazilariYenile()
 	SarsintiYazisi->SetText(FText::FromString(FString::Printf(TEXT("Sarsıntı ve kızıl parlama: %s"), S->bKameraSarsintisi ? TEXT("Açık") : TEXT("Kapalı"))));
 	RenkYazisi->SetText(FText::Format(FText::FromString(TEXT("Renk körlüğü düzeltmesi: {0}")), UNewrozAyarlar::RenkDuzeltmesiAdi(S->RenkDuzeltmesi)));
 	KaliteYazisi->SetText(FText::Format(FText::FromString(TEXT("Grafik kalitesi: {0}")), UNewrozAyarlar::KaliteAdi(S->Kalite())));
+	DiliYenile();
 	for (int32 i = 0; i < TusYazilari.Num(); ++i)
 	{
 		const ETusEylemi Eylem = static_cast<ETusEylemi>(i);
@@ -387,6 +404,30 @@ void UAnaMenu::YazilariYenile()
 			: UNewrozAyarlar::TusAdi(S->Tus(Eylem)));
 		TusYazilari[i]->SetColorAndOpacity(FSlateColor(Eylem == Dinlenen ? MenuKehribar : FLinearColor::White));
 	}
+}
+
+void UAnaMenu::DiliYenile()
+{
+	const UGameInstance* Oyun = GetGameInstance();
+	const UTranslations* Ceviriler = Oyun ? Oyun->GetSubsystem<UTranslations>() : nullptr;
+	if (!Ceviriler || !DilYazisi || !DilNotu) return;
+
+	const FString Kod = Ceviriler->Language();
+	DilYazisi->SetText(FText::Format(NSLOCTEXT("AnaMenu", "Dil", "Dil: {0}"), FText::FromString(DilAdi(Kod))));
+	const bool bEksik = UTranslations::Languages().Contains(Kod) && Ceviriler->Translated(Kod) < Ceviriler->Texts();
+	DilNotu->SetText(NSLOCTEXT("AnaMenu", "DilEksik", "Bu dile çevrilmemiş yazılar Türkçe görünür."));
+	DilNotu->SetVisibility(bEksik ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+}
+
+void UAnaMenu::SonrakiDil()
+{
+	const UGameInstance* Oyun = GetGameInstance();
+	UTranslations* Ceviriler = Oyun ? Oyun->GetSubsystem<UTranslations>() : nullptr;
+	if (!Ceviriler) return;
+
+	const TConstArrayView<FString> Diller = UTranslations::Languages();
+	Ceviriler->SetLanguage(Diller[(Diller.Find(Ceviriler->Language()) + 1) % Diller.Num()]);
+	YazilariYenile();
 }
 
 void UAnaMenu::TusuDinle(ETusEylemi Eylem)

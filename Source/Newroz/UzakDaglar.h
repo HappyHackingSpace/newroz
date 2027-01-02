@@ -8,7 +8,8 @@ class UMaterialInterface;
 
 /**
  * Haritanın bittiği yerden ufka kadar uzanan ova ve dağlar: güneybatıda Karacadağ'ın geniş sırtı,
- * kuzeyde karlı Toroslar, güneydoğu alçak ova. Gidilemez, yalnız manzara; çarpışması ve gölgesi yok.
+ * kuzeyde karlı Toroslar, güneydoğu alçak ova. Biçimleri gerçek arazinin yükseklik verisinden gelir
+ * (Veri/ufuk.r16), uzaklık sıkıştırılmıştır. Gidilemez, yalnız manzara; çarpışması ve gölgesi yok.
  */
 UCLASS()
 class NEWROZ_API UUzakDaglar : public UWorldSubsystem

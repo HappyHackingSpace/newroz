@@ -93,6 +93,20 @@
    "en": "All"
   },
   {
+   "alan": "AnaMenu",
+   "anahtar": "Dil",
+   "tr": "Dil: {0}",
+   "ku": "",
+   "en": "Language: {0}"
+  },
+  {
+   "alan": "AnaMenu",
+   "anahtar": "DilEksik",
+   "tr": "Bu dile çevrilmemiş yazılar Türkçe görünür.",
+   "ku": "",
+   "en": "Texts without a line in this language show in Turkish."
+  },
+  {
    "alan": "Gorev",
    "anahtar": "Bitti",
    "tr": "Görev tamamlandı · {0}/{1}",

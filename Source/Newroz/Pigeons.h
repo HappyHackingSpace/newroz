@@ -1,18 +1,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BirdDrawer.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Pigeons.generated.h"
-
-class UInstancedStaticMeshComponent;
-class UMaterialInterface;
-class UStaticMesh;
 
 /**
  * Flocks of pigeons at the crossroads and along the streets of the plan. They peck and wander,
  * take off together when the player walks into them, circle overhead and land again once the
- * street is clear. Every bird is five instances of the engine's basic shapes, so all flocks
- * together cost two draw calls; nothing is placed in the map.
+ * street is clear. FBirdDrawer draws all flocks together, one instanced mesh for the birds on the
+ * ground and one for those in the air; nothing is placed in the map.
  */
 UCLASS()
 class NEWROZ_API UPigeons : public UTickableWorldSubsystem
@@ -20,8 +17,6 @@ class NEWROZ_API UPigeons : public UTickableWorldSubsystem
 	GENERATED_BODY()
 
 public:
-	UPigeons();
-
 	virtual void OnWorldBeginPlay(UWorld& World) override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UPigeons, STATGROUP_Tickables); }
@@ -55,6 +50,10 @@ private:
 		/** Seconds it lags behind the flock, so they do not move as one. */
 		double Delay = 0;
 		double Phase = 0;
+		/** Where its legs are in their stride (radians), and how it leans in the air (degrees). */
+		double Stride = 0;
+		double Climb = 0;
+		double Bank = 0;
 	};
 
 	struct FFlock
@@ -69,25 +68,14 @@ private:
 	void AddFlock(UWorld& World, const FVector2D& PlanMetres);
 	void Move(FFlock& Flock, FBird& Bird, double DeltaSeconds);
 	void Pose(const FFlock& Flock, const FBird& Bird, int32 Index);
+	/** Leans the bird into its flight path; Step is how far it came this frame. */
+	void Lean(const FFlock& Flock, FBird& Bird, const FVector& Step, double DeltaSeconds) const;
 	FVector Seat(const FFlock& Flock, const FBird& Bird) const;
 	FVector2D SpotNear(const FFlock& Flock);
 
 	TArray<FFlock> Flocks;
 	FRandomStream Random{1453};
 
-	// Engine shapes, found in the constructor so the class itself refers to them and a packaged build includes them
 	UPROPERTY()
-	TObjectPtr<UStaticMesh> Sphere;
-	UPROPERTY()
-	TObjectPtr<UStaticMesh> Cone;
-	UPROPERTY()
-	TObjectPtr<UMaterialInterface> Feather;
-
-	/** Body and head of every bird, then both wings and the tail. */
-	UPROPERTY()
-	TObjectPtr<UInstancedStaticMeshComponent> Rounds;
-	UPROPERTY()
-	TObjectPtr<UInstancedStaticMeshComponent> Flats;
-	TArray<FTransform> RoundFrames;
-	TArray<FTransform> FlatFrames;
+	FBirdDrawer Drawer;
 };

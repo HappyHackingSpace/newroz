@@ -36,6 +36,27 @@ python Araclar/kol_ekle.py Superhero_Male_FullBody.gltf Kaynaklar/Modeller/kawa.
 
 Unreal'a aktarmak için: `Araclar/karakter_aktar.py`.
 
+## Sîmir
+
+`simir.glb` bu oyun için yapıldı: gövdeyi, kemikleri ve tüyleri `Araclar/simir_modeli.py` kurar, tüylerin rengini ve kabartmasını `Araclar/simir_dokusu.py` çizer. Dışarıdan model, fotoğraf ya da doku kullanılmadı.
+
+```bash
+pip install numpy opencv-python
+python Araclar/simir_dokusu.py
+blender -b --factory-startup -P Araclar/simir_modeli.py   # Blender 4.5
+```
+
+Unreal'a aktarmak için: `Araclar/simir_aktar.py`.
+
+## Dicle kıyısı
+
+`dicle_kiyisi/` altındaki modeller (Fiskaya, su kemeri, değirmen ve çarkı, iskele, sandal, kelek, pınar, dere taşları) bu proje için `Araclar/dicle_modelleri.py` ile kuruluyor; dışarıdan model yok, projenin lisansıyla dağıtılıyor. Dokuları için: [Kaynaklar/Dokular/KAYNAK.md](../Dokular/KAYNAK.md).
+
+```bash
+blender -b --factory-startup -P Araclar/dicle_modelleri.py            # hepsi; sonuna "-- sandal kelek" gibi adlar da verilebilir
+UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script=Araclar/dicle_kiyisi_kur.py -AllowCommandletRendering
+```
+
 ## Çarşı hayvanları
 
 | Dosya | Kaynak | Lisans |
@@ -51,3 +72,25 @@ Lisansın istediği gibi, özgün modellerde değiştirilenler:
 - **Eşek:** parçaları birleştirilip üçgen sayısı azaltıldı. Başı yeniden biçimlendirildi; kulakları, göz yuvarı, göz kapakları ve burun delikleri yeniden modellendi, göz kapağı kemikleri eklendi. Tüyü, sırt çizgisi, omuz haçı ve gözü yeniden boyandı; yelesi, kuyruğu, kirpikleri ve kaba tüyü tel tel yeniden yapıldı. Kilim, küfe, ceviz, ip ve yular eklendi. Kilimin deseni bu oyun için çizildi, belirli bir yörenin kilimi değildir.
 
 Unreal'a aktarmak için: `Araclar/hayvan_aktar.py`.
+
+## Kuşlar
+
+`kuslar/` klasöründeki güvercin, leylek, küçük akbalıkçıl, çamurcun ve ebabil modelleri, leylek yuvası ve bütün tüy dokuları bu proje için `Araclar/kuslar/` altındaki betiklerle üretildi; dışarıdan model ya da doku kullanılmadı. Boy, kanat açıklığı ve renkler `Araclar/kuslar/olcu.py` ile `doku.py`'de sayı olarak durur. Yeniden üretmek için:
+
+```bash
+pip install numpy opencv-python
+python Araclar/kuslar/doku.py Kaynaklar/Modeller/kuslar
+blender -b --factory-startup -P Araclar/kuslar/model.py -- Kaynaklar/Modeller/kuslar Kaynaklar/Modeller/kuslar
+UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script="Araclar/kuslar/aktar.py" -unattended -nosplash -AllowCommandletRendering
+```
+
+## Yapı parçaları
+
+`yapi/` klasöründeki pencere, kapı, köşe taşı, kemer, silme, cumba, çeşme, tezgâh ve öteki parçalar bu proje için `Araclar/yapi_parcalari.py` ile, anıtların kubbe, kasnak, minare, sütun, taç kapı, mihrap, minber, şadırvan, havuz bileziği, mazgal dişi, çan, sur eteği ve ok deliği parçaları `Araclar/yapi_anitlar.py` ile üretildi; dışarıdan model kullanılmadı. Dokularının künyesi [Dokular/KAYNAK.md](../Dokular/KAYNAK.md)'de. Yeniden üretmek için:
+
+```bash
+pip install numpy
+python Araclar/yapi_parcalari.py
+python Araclar/yapi_anitlar.py
+UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script="Araclar/yapi_kur.py" -unattended
+```

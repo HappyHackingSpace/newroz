@@ -2,6 +2,8 @@
 
 #include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -13,22 +15,33 @@ namespace Ufuk
 	constexpr double Ic = 1700.0;
 	constexpr double Dis = 14000.0;
 	constexpr double Taban = -45.0;
-	constexpr int32 Dilim = 288;
-	constexpr int32 Halka = 40;
+	constexpr int32 Dilim = 480;
+	constexpr int32 Halka = 60;
+	// Veri/ufuk.r16'in ölçüsü: yön x uzaklık (Araclar/ufuk_verisi.py)
+	constexpr int32 VeriYon = 720;
+	constexpr int32 VeriHalka = 96;
 
-	// Yönün bir dağ sırasına yakınlığı: 1 tam o yönde, 0 Genis radyan uzakta
-	double Yakin(double Aci, double Merkez, double Genis)
+	// Diyarbakır çevresinin gerçek yükseklik verisi, metre; okunamazsa boş kalır
+	const TArray<int16>& Arazi()
 	{
-		const double Fark = FMath::Abs(FMath::FindDeltaAngleRadians(Aci, Merkez));
-		return FMath::SmoothStep(0.0, 1.0, 1.0 - Fark / Genis);
+		static const TArray<int16> Veri = []
+		{
+			TArray<uint8> Ham;
+			TArray<int16> Sonuc;
+			if (FFileHelper::LoadFileToArray(Ham, *(FPaths::ProjectDir() / TEXT("Veri/ufuk.r16"))) && Ham.Num() == VeriYon * VeriHalka * int32(sizeof(int16)))
+			{
+				Sonuc.SetNumUninitialized(VeriYon * VeriHalka);
+				FMemory::Memcpy(Sonuc.GetData(), Ham.GetData(), Ham.Num());
+			}
+			return Sonuc;
+		}();
+		return Veri;
 	}
 
-	double Gurultu(const FVector2D& Yer, double Boy)
+	// Uzaklığın ağdaki yeri: 0 iç kenar, 1 dış kenar; halkalar uzaklaştıkça seyrekleşir
+	double Oran(double Uzaklik)
 	{
-		double Toplam = 0.0, Guc = 0.5;
-		FVector2D N = Yer / Boy;
-		for (int32 K = 0; K < 4; ++K, Guc *= 0.5, N = N * 2.03 + FVector2D(17.3, 5.1)) Toplam += Guc * FMath::PerlinNoise2D(N);
-		return Toplam;
+		return FMath::Clamp(FMath::Loge(FMath::Max(Uzaklik, Ic) / Ic) / FMath::Loge(Dis / Ic), 0.0, 1.0);
 	}
 }
 
@@ -45,21 +58,16 @@ bool UUzakDaglar::DoesSupportWorldType(const EWorldType::Type Tur) const
 
 double UUzakDaglar::Yukseklik(double Aci, double Uzaklik)
 {
-	const FVector2D Yer = FVector2D(FMath::Cos(Aci), FMath::Sin(Aci)) * Uzaklik;
-	// Ova haritanın kenarından sonra yavaşça yükselir, hafif dalgalıdır
-	const double Cikis = FMath::SmoothStep(2000.0, 4200.0, Uzaklik);
-	double Z = Ufuk::Taban + Cikis * (35.0 + 45.0 * Ufuk::Gurultu(Yer, 1600.0));
-
-	// Toroslar: kuzeyde (−90°) sivri ve yüksek bir sıra
-	const double Toros = Ufuk::Yakin(Aci, -UE_HALF_PI, 1.45) * FMath::SmoothStep(6500.0, 11500.0, Uzaklik);
-	const double Sirt = 1.0 - FMath::Abs(Ufuk::Gurultu(Yer + FVector2D(900.0, 0.0), 3800.0)) * 2.4;
-	Z += Toros * (520.0 + 1250.0 * FMath::Max(0.0, Sirt) * FMath::Max(0.0, Sirt));
-
-	// Karacadağ: güneybatıda (yaklaşık 145°) tek, geniş, yayvan bir yanardağ kalkanı
-	const FVector2D Tepe = FVector2D(FMath::Cos(2.55), FMath::Sin(2.55)) * 11500.0;
-	const double Pay = FMath::Max(0.0, 1.0 - FVector2D::Distance(Yer, Tepe) / 6200.0);
-	Z += 1050.0 * Pay * Pay * (3.0 - 2.0 * Pay) + 160.0 * Pay * Ufuk::Gurultu(Yer, 1100.0);
-	return Z;
+	const TArray<int16>& Arazi = Ufuk::Arazi();
+	if (Arazi.IsEmpty())
+	{
+		return Ufuk::Taban;
+	}
+	const double Yon = FMath::Frac(Aci / UE_DOUBLE_TWO_PI) * Ufuk::VeriYon;
+	const double Halka = Ufuk::Oran(Uzaklik) * (Ufuk::VeriHalka - 1);
+	const int32 Y = FMath::FloorToInt32(Yon), H = FMath::Min(FMath::FloorToInt32(Halka), Ufuk::VeriHalka - 2);
+	const auto Deger = [&Arazi](int32 Sira, int32 Sutun) { return double(Arazi[Sira * Ufuk::VeriYon + Sutun % Ufuk::VeriYon]); };
+	return FMath::BiLerp(Deger(H, Y), Deger(H, Y + 1), Deger(H + 1, Y), Deger(H + 1, Y + 1), Yon - Y, Halka - H);
 }
 
 void UUzakDaglar::OnWorldBeginPlay(UWorld& Dunya)
@@ -70,18 +78,24 @@ void UUzakDaglar::OnWorldBeginPlay(UWorld& Dunya)
 		UE_LOG(LogUzakDaglar, Warning, TEXT("M_UzakDag bulunamadı, ufuk boş kalıyor"));
 		return;
 	}
+	if (Ufuk::Arazi().IsEmpty())
+	{
+		UE_LOG(LogUzakDaglar, Warning, TEXT("Veri/ufuk.r16 okunamadı, ufukta dağ yok"));
+	}
 
 	TArray<FVector> Koseler;
 	TArray<FVector> Normaller;
+	TArray<FVector2D> Dokular;
 	TArray<int32> Ucgenler;
 	const int32 Sira = Ufuk::Dilim + 1;
 	for (int32 H = 0; H <= Ufuk::Halka; ++H)
 	{
-		// Halkalar uzaklaştıkça seyrekleşir
 		const double R = Ufuk::Ic * FMath::Pow(Ufuk::Dis / Ufuk::Ic, double(H) / Ufuk::Halka);
 		for (int32 D = 0; D < Sira; ++D)
 		{
 			// Son dilim ilkinin üstüne oturur; dikiş yeri görünmesin diye aynı açıdan hesaplanır
+			// Yüzeyin ayrıntısı dokudadır: U yön, V uzaklık
+			Dokular.Add(FVector2D(double(D) / Ufuk::Dilim, double(H) / Ufuk::Halka));
 			const double Aci = UE_DOUBLE_TWO_PI * (D % Ufuk::Dilim) / Ufuk::Dilim;
 			const double Adim = R * 0.02;
 			const FVector2D Yon(FMath::Cos(Aci), FMath::Sin(Aci));
@@ -108,7 +122,7 @@ void UUzakDaglar::OnWorldBeginPlay(UWorld& Dunya)
 	Ag->bAffectDistanceFieldLighting = false;
 	Ag->bAffectDynamicIndirectLighting = false;
 	Ag->RegisterComponent();
-	Ag->CreateMeshSection(0, Koseler, Ucgenler, Normaller, {}, {}, {}, false);
+	Ag->CreateMeshSection(0, Koseler, Ucgenler, Normaller, Dokular, {}, {}, false);
 	Ag->SetMaterial(0, Malzeme);
 	UE_LOG(LogUzakDaglar, Log, TEXT("Ufka %d köşeli ova ve dağlar kondu"), Koseler.Num());
 }

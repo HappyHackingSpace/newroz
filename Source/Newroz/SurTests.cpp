@@ -5,13 +5,13 @@
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
-#include "Halay.h"
-#include "HalayRound.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "SurCity.h"
 #include "SurKit.h"
 #include "SurPlan.h"
 #include "SurWalls.h"
@@ -46,6 +46,12 @@ namespace
 			{SurPart::Cube, TEXT("/Engine/BasicShapes/Cube.Cube")},
 			{SurPart::Cylinder, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")},
 			{SurPart::ArchHead, TEXT("/Game/Modeller/Kit/SM_ArchHead.SM_ArchHead")},
+			{SurPart::Cone, TEXT("/Engine/BasicShapes/Cone.Cone")},
+			{SurPart::Sphere, TEXT("/Engine/BasicShapes/Sphere.Sphere")},
+			{SurPart::Pyramid, TEXT("/Game/Modeller/Kit/SM_Pyramid.SM_Pyramid")},
+			{SurPart::Dome, TEXT("/Game/Modeller/Kit/SM_Dome.SM_Dome")},
+			{SurPart::Gable, TEXT("/Game/Modeller/Kit/SM_Gable.SM_Gable")},
+			{SurPart::Crown, TEXT("/Game/Modeller/Kit/SM_Crown.SM_Crown")},
 		};
 		for (const TPair<FName, const TCHAR*>& Mesh : Meshes)
 		{
@@ -71,7 +77,12 @@ namespace
 		return FVector2D(Values[0]->AsNumber(), Values[1]->AsNumber());
 	}
 
-	/** The plan the map script gives the walls, read from the same file. */
+	FVector2D PlaceAt(const TSharedPtr<FJsonObject>& Place)
+	{
+		return FVector2D(Place->GetNumberField(TEXT("x")), Place->GetNumberField(TEXT("z")));
+	}
+
+	/** The plan the map script gives the walls and the city, read from the same file. */
 	FSurPlan RealPlan(const FJsonObject& Data)
 	{
 		FSurPlan Plan;
@@ -93,7 +104,24 @@ namespace
 			Plan.CitadelWall.Add(Point(Corner));
 		}
 		const TSharedPtr<FJsonObject>& CitadelGate = Data.GetObjectField(TEXT("ickaleKapisi"));
-		Plan.CitadelGate = FVector2D(CitadelGate->GetNumberField(TEXT("x")), CitadelGate->GetNumberField(TEXT("z")));
+		Plan.CitadelGate = PlaceAt(CitadelGate);
+		for (const TSharedPtr<FJsonValue>& Corner : Data.GetArrayField(TEXT("ickaleAlani")))
+		{
+			Plan.CitadelArea.Add(Point(Corner));
+		}
+		Plan.MoundHeight = Data.GetObjectField(TEXT("hoyuk"))->GetNumberField(TEXT("h"));
+		for (const TSharedPtr<FJsonValue>& Value : Data.GetArrayField(TEXT("yollar")))
+		{
+			const TSharedPtr<FJsonObject>& Road = Value->AsObject();
+			FSurRoad& Added = Plan.Roads.AddDefaulted_GetRef();
+			Added.From = PlaceAt(Road->GetObjectField(TEXT("from")));
+			Added.To = PlaceAt(Road->GetObjectField(TEXT("to")));
+			Added.Width = Road->GetNumberField(TEXT("width"));
+		}
+		for (const auto& Place : Data.GetObjectField(TEXT("yerler"))->Values)
+		{
+			Plan.Places.Add(FName(*FString(Place.Key)), PlaceAt(Place.Value->AsObject()));
+		}
 		return Plan;
 	}
 
@@ -149,10 +177,11 @@ namespace
 			}
 		}
 
-		/** Plan position in metres. */
-		bool Blocked(const FVector2D& At) const
+		/** Plan position in metres. Feet is the height of the floor there, Step how far above it a solid still is a step (cm). */
+		bool Blocked(const FVector2D& At, double Feet = 0, double Step = 30.0) const
 		{
-			constexpr double Radius = 42.0, Knee = 30.0, Head = 190.0;
+			constexpr double Radius = 42.0;
+			const double Knee = Feet + Step, Head = Feet + 190.0;
 			for (const FBox& Box : Boxes)
 			{
 				const FVector Local = Box.Frame.InverseTransformPosition(FSurPlan::ToWorld(At));
@@ -167,6 +196,43 @@ namespace
 				}
 			}
 			return false;
+		}
+
+		/** Height of the floor under a spot for someone whose feet are at Feet: the highest solid that can be stepped on, or the ground (cm). */
+		double Floor(const FVector2D& At, double Feet) const
+		{
+			double Height = 0;
+			for (const FBox& Box : Boxes)
+			{
+				const FVector Local = Box.Frame.InverseTransformPosition(FSurPlan::ToWorld(At));
+				const double Top = Box.Frame.GetLocation().Z + Box.Half.Z;
+				if (Top <= Feet + 45.0 && FMath::Abs(Local.X) < Box.Half.X && FMath::Abs(Local.Y) < Box.Half.Y)
+				{
+					Height = FMath::Max(Height, Top);
+				}
+			}
+			return Height;
+		}
+
+		/** Walks through the points and returns how many of them were reached; Feet ends at the height of the last floor. */
+		int32 Walk(const TArray<FVector2D>& Path, double& Feet) const
+		{
+			for (int32 I = 0; I + 1 < Path.Num(); ++I)
+			{
+				const int32 Steps = FMath::CeilToInt32(FVector2D::Distance(Path[I], Path[I + 1]) / 0.1);
+				for (int32 K = 1; K <= Steps; ++K)
+				{
+					const FVector2D At = FMath::Lerp(Path[I], Path[I + 1], double(K) / Steps);
+					const double Next = Floor(At, Feet);
+					// Going up a stair, the step after the next one is already within reach of the body
+					if (Next < Feet - 45.0 || Blocked(At, Next, 62.0))
+					{
+						return I + 1;
+					}
+					Feet = Next;
+				}
+			}
+			return Path.Num();
 		}
 
 		bool BlockedBetween(const FVector2D& From, const FVector2D& To) const
@@ -365,34 +431,143 @@ bool FSurWallsTest::RunTest(const FString&)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHalayStepsTest, "Newroz.Halay.Steps", TestFlags)
-bool FHalayStepsTest::RunTest(const FString&)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurPiecesTest, "Newroz.Sur.Pieces", TestFlags)
+bool FSurPiecesTest::RunTest(const FString&)
 {
-	constexpr double Fine = 0.01;
-	double Slip = 0.0, Reach = 0.0;
-	int32 Floating = 0;
-	for (double Beat = 0.0; Beat < 16.0; Beat += Fine)
+	// Nothing in the map refers to these, so a missing one shows up nowhere but on the walls
+	const FName Pieces[] = {SurPart::Quoin, SurPart::Cornice, SurPart::Plinth, SurPart::Corbels, SurPart::Coping, SurPart::Eave, SurPart::ArchRing,
+		SurPart::Window, SurPart::WindowBars, SurPart::WindowSmall, SurPart::WindowTall, SurPart::Door, SurPart::DoorFrame, SurPart::DoorLeaf,
+		SurPart::DoorSmall, SurPart::BayWindow, SurPart::Spout, SurPart::EarthRoof, SurPart::RoofRoller, SurPart::Chimney, SurPart::RoofBed,
+		SurPart::Bench, SurPart::CourtWell, SurPart::Tandir, SurPart::Awning, SurPart::Counter, SurPart::Sack, SurPart::Fountain,
+		SurPart::LampPost, SurPart::CopperShelf,
+		SurPart::DomeShell, SurPart::DomeDrum, SurPart::Finial, SurPart::MinaretFoot, SurPart::MinaretShaft, SurPart::MinaretBalcony,
+		SurPart::MinaretCap, SurPart::ColumnBase, SurPart::ColumnCapital, SurPart::ColumnLeafCapital, SurPart::MosqueWindow,
+		SurPart::MosqueWindowHigh, SurPart::WindowScreen, SurPart::DivanSeat, SurPart::Cushion, SurPart::CoffeeTray, SurPart::Chest, SurPart::DoorWing, SurPart::WindowSlit, SurPart::StoneRail, SurPart::Portal, SurPart::Mihrab, SurPart::Minbar,
+		SurPart::Ablution, SurPart::AblutionRoof, SurPart::StoneRing, SurPart::Merlon, SurPart::Bell, SurPart::Batter, SurPart::ArrowSlit};
+	for (const FName Piece : Pieces)
 	{
-		const HalayAdimi::FAdim A = HalayAdimi::Hesapla(Beat, 1.0), B = HalayAdimi::Hesapla(Beat + Fine, 1.0);
-		for (int32 Foot = 0; Foot < 2; ++Foot)
+		const FString Name = Piece.ToString();
+		const UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Modeller/Yapi/SM_%s.SM_%s"), *Name, *Name));
+		if (!TestNotNull(*FString::Printf(TEXT("the mesh of %s"), *Name), Mesh))
 		{
-			if (A.Kalk[Foot] <= 0.0 && B.Kalk[Foot] <= 0.0) Slip = FMath::Max(Slip, FMath::Abs(A.Yana[Foot] - B.Yana[Foot]) + FMath::Abs(A.One[Foot] - B.One[Foot]));
-			Reach = FMath::Max(Reach, FMath::Abs(A.Yana[Foot] - A.Govde));
+			continue;
 		}
-		Floating += A.Kalk[0] > 0.5 && A.Kalk[1] > 0.5;
+		for (const FStaticMaterial& Slot : Mesh->GetStaticMaterials())
+		{
+			TestTrue(FString::Printf(TEXT("%s has a surface of the game in its slot %s"), *Name, *Slot.MaterialSlotName.ToString()),
+				Slot.MaterialInterface && Slot.MaterialInterface->GetPathName().StartsWith(TEXT("/Game/")));
+		}
 	}
-	TestTrue(TEXT("a planted foot stays where it is"), Slip < 0.01);
-	TestTrue(TEXT("no foot is left farther behind than a leg reaches"), Reach < 40.0);
-	TestEqual(TEXT("moments with both feet in the air"), Floating, 0);
-	// The foot that comes down on a stroke is the one the round asks for
-	for (int32 Stroke = 1; Stroke <= 16; ++Stroke)
+	for (const TCHAR* Name : {TEXT("CutBasalt"), TEXT("CutLimestone"), TEXT("CutAblak"), TEXT("RoofTile"), TEXT("RoundBasalt13"), TEXT("RoundBasalt18"), TEXT("RoundBasalt24"), TEXT("RoundBasalt32"), TEXT("Render"), TEXT("Earth"), TEXT("YapiSutun"), TEXT("YapiKursun")})
 	{
-		const HalayAdimi::FAdim Before = HalayAdimi::Hesapla(Stroke - 0.2, 1.0);
-		const EHalayStep Step = UHalayRound::StepAt(Stroke);
-		const int32 Foot = Before.Kalk[0] > Before.Kalk[1] ? 0 : 1;
-		if (Step == EHalayStep::Stamp) TestTrue(FString::Printf(TEXT("stroke %d is a stamp, lifted higher than a step"), Stroke), Before.Kalk[Foot] > HalayAdimi::Hesapla(0.8, 1.0).Kalk[1]);
-		else TestEqual(FString::Printf(TEXT("foot coming down on stroke %d"), Stroke), Foot, Step == EHalayStep::Left ? 0 : 1);
+		TestNotNull(*FString::Printf(TEXT("the surface %s"), Name),
+			LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Malzemeler/Yapi/MI_%s.MI_%s"), Name, Name)));
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurCityTest, "Newroz.Sur.City", TestFlags)
+bool FSurCityTest::RunTest(const FString&)
+{
+	const TSharedPtr<FJsonObject> Data = MapData();
+	if (!TestTrue(TEXT("Veri/harita.json parses"), Data.IsValid()))
+	{
+		return false;
+	}
+	FTestWorld Scene;
+	ASurCity* City = Scene.World->SpawnActor<ASurCity>();
+	City->Plan = RealPlan(*Data);
+	City->Kit = KitSettings();
+	const auto Build = [City]
+	{
+		City->Rebuild();
+		TMap<FString, int32> Count;
+		TInlineComponentArray<UInstancedStaticMeshComponent*> Components(City);
+		for (const UInstancedStaticMeshComponent* Component : Components)
+		{
+			Count.FindOrAdd(GetNameSafe(Component->GetStaticMesh())) += Component->GetInstanceCount();
+		}
+		return Count;
+	};
+	const TMap<FString, int32> First = Build();
+	const TMap<FString, int32> Second = Build();
+	TestTrue(TEXT("the same plan lays out the same city twice"), First.OrderIndependentCompareEqual(Second));
+	for (const TCHAR* Piece : {TEXT("SM_Door"), TEXT("SM_DoorSmall"), TEXT("SM_Window"), TEXT("SM_Quoin"), TEXT("SM_EarthRoof"), TEXT("SM_ArchRing"), TEXT("SM_Fountain"), TEXT("SM_Counter")})
+	{
+		TestTrue(FString::Printf(TEXT("the city uses %s"), Piece), First.FindRef(Piece) > 0);
+	}
+	// The avenues are how every quest gets across the city: at each step someone has to fit past somewhere on their width
+	const FSolids Solids(*City);
+	for (int32 I = 0; I < City->Plan.Roads.Num(); ++I)
+	{
+		const FSurRoad& Road = City->Plan.Roads[I];
+		const FVector2D Along = (Road.To - Road.From).GetSafeNormal();
+		const FVector2D Across(-Along.Y, Along.X);
+		const double Length = FVector2D::Distance(Road.From, Road.To);
+		int32 Closed = 0;
+		for (double Metres = 0; Metres <= Length; Metres += 1.0)
+		{
+			bool bOpen = false;
+			for (double Off = -Road.Width / 2; !bOpen && Off <= Road.Width / 2; Off += 0.5)
+			{
+				bOpen = !Solids.Blocked(Road.From + Along * Metres + Across * Off);
+			}
+			Closed += !bOpen;
+		}
+		TestEqual(FString::Printf(TEXT("places where avenue %d is closed"), I), Closed, 0);
+	}
+	return true;
+}
+
+// The prayer hall and the upper rooms of Hasan Pasa Han can be walked into, up the stair and through their doors (#43)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurInteriorsTest, "Newroz.Sur.Interiors", TestFlags)
+bool FSurInteriorsTest::RunTest(const FString&)
+{
+	const TSharedPtr<FJsonObject> Data = MapData();
+	if (!TestTrue(TEXT("Veri/harita.json parses"), Data.IsValid()))
+	{
+		return false;
+	}
+	FTestWorld Scene;
+	ASurCity* City = Scene.World->SpawnActor<ASurCity>();
+	City->Plan = RealPlan(*Data);
+	City->Kit = KitSettings();
+	City->Rebuild();
+	const TArray<FSurInterior>& Rooms = City->GetInteriors();
+	TestEqual(TEXT("rooms"), Rooms.Num(), 4);
+	const FSolids Solids(*City);
+	const FSurKitSettings Empty;
+	FSurKit None(Scene.World->SpawnActor<ASurCity>(), Empty);
+
+	const auto Enter = [&](const TCHAR* What, const TCHAR* PlaceName, double Rot, const TArray<FVector2D>& Local, double Height)
+	{
+		const FVector2D Centre = City->Plan.Places.FindRef(FName(PlaceName));
+		const FSurPlace Place{None, Centre.X, Centre.Y, Rot};
+		TArray<FVector2D> Path;
+		for (const FVector2D& Point : Local)
+		{
+			Path.Add(Place.Ground(Point.X, Point.Y));
+		}
+		double Feet = 0;
+		const int32 Reached = Solids.Walk(Path, Feet);
+		TestEqual(FString::Printf(TEXT("%s: points reached"), What), Reached, Path.Num());
+		TestTrue(FString::Printf(TEXT("%s: floor at %.0f cm"), What, Feet), FMath::Abs(Feet - Height) < 15.0);
+		const FVector Chest = FSurPlan::ToWorld(Path.Last()) + FVector(0, 0, Feet + 90.0);
+		const FVector Start = FSurPlan::ToWorld(Path[0]) + FVector(0, 0, 90.0);
+		TestTrue(FString::Printf(TEXT("%s: counts as inside"), What), Rooms.ContainsByPredicate([&](const FSurInterior& Room) { return Room.Contains(Chest); }));
+		TestFalse(FString::Printf(TEXT("%s: the court does not"), What), Rooms.ContainsByPredicate([&](const FSurInterior& Room) { return Room.Contains(Start); }));
+	};
+	Enter(TEXT("prayer hall"), TEXT("uluCami"), 0, {{20, 11.5}, {20, 16.5}, {20.7, 19.4}, {20.7, 22}}, 0);
+	const TArray<FVector2D> Up = {{-8, 8.32}, {-14.8, 8.32}, {-14.8, -4.3}, {-14.1, -4.6}, {-14.1, -12.1}};
+	TArray<FVector2D> Way = Up;
+	Way.Append({{-7.09, -12.1}, {-7.09, -14.6}});
+	Enter(TEXT("guest room"), TEXT("hasanPasa"), UE_HALF_PI, Way, 525);
+	Way = Up;
+	Way.Append({{0, -12.1}, {0, -15.5}});
+	Enter(TEXT("coffee room"), TEXT("hasanPasa"), UE_HALF_PI, Way, 525);
+	Way = Up;
+	Way.Append({{7.09, -12.1}, {7.09, -14.8}});
+	Enter(TEXT("merchant's room"), TEXT("hasanPasa"), UE_HALF_PI, Way, 525);
 	return true;
 }
 

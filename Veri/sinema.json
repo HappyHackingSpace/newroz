@@ -10,6 +10,21 @@
     { "yer": "kawa", "uzak": [-14, 9, 12], "bak": "kawa", "bakUzak": [0, 1, 0], "sure": 3 },
     { "yer": "kawa", "uzak": [-5, 2.5, 3], "bak": "kawa", "bakUzak": [0, 1, 0], "sure": 0 }
   ],
+  "simirAciklama": "Sîmir'in uçuşu. rota: şehrin ortasından metre olarak x (doğu), y (yukarı), z (güney). cekimler: bas: kuşun rotada başladığı metre, hiz: m/sn, cirpma: kanat vuruşunun gücü (baştan sona), kamera ve bak: baştan sona kuştan uzaklık; ileri, yukarı, sağ. sabit: kamera kuşla gitmez, verdiği yer şehrin ortasından x, y, z.",
+  "simir": {
+    "rota": [
+      [-330, 95, 95], [-200, 66, 70], [-80, 46, 38], [40, 44, 22], [150, 42, 14], [230, 22, 24], [310, 4, 12], [352, -3, -60], [350, -4, -160],
+      [340, -3, -330], [326, 6, -560], [306, 30, -860], [280, 90, -1300], [250, 190, -2000], [215, 380, -3200], [160, 640, -4700], [100, 880, -6200], [40, 1080, -7800]
+    ],
+    "cekimler": [
+      { "bas": 236, "hiz": 25, "sure": 7, "cirpma": [1, 0.9], "sabit": true, "kamera": [[78, 31, 58], [80, 32, 58]], "bak": [[0, 0, 0], [0, 0, 0]] },
+      { "bas": 370, "hiz": 27, "sure": 7, "cirpma": [0.8, 0.5], "kamera": [[15, 3.5, 11], [9, 2.4, 8]], "bak": [[-1, 0.5, 0], [0.5, 0.8, 0]] },
+      { "bas": 540, "hiz": 30, "sure": 7, "cirpma": [0.15, 0.6], "kamera": [[-25, 9, -9], [-20, 7, 9]], "bak": [[16, -2, 0], [16, -1, 0]] },
+      { "bas": 800, "hiz": 32, "sure": 7.5, "cirpma": [0.7, 1], "kamera": [[2, 2, 19], [13, 1.5, 13]], "bak": [[0, 0, 0], [0, 0.3, 0]] },
+      { "bas": 2800, "hiz": 46, "sure": 7, "cirpma": [1, 0.8], "kamera": [[-26, 11, 9], [-21, 7, -9]], "bak": [[22, 2, 0], [22, 2, 0]] },
+      { "bas": 5700, "hiz": 60, "sure": 8.5, "cirpma": [0.9, 0.1], "kamera": [[-15, 4, 7], [-46, 9, 3]], "bak": [[8, 0, 0], [30, 2, 0]] }
+    ]
+  },
   "acilisSozu": {
     "yazi": "Ziman awêneya mirov e, dema awêne şikestî be mirov xwe nas nake.",
     "anlam": "Dil insanın aynasıdır; ayna kırılınca insan kendini tanıyamaz.",
@@ -25,9 +40,10 @@
     { "baslik": "BİR HAPPY HACKING SPACE OYUNU", "satirlar": ["github.com/HappyHackingSpace/newroz"] },
     { "baslik": "KATKIDA BULUNANLAR", "isimler": true },
     { "baslik": "KARAKTER MODELLERİ", "satirlar": ["Quaternius (CC0)"] },
-    { "baslik": "HAYVAN MODELLERİ", "satirlar": ["Kedi: guillaume bolis (CC BY 4.0)", "Eşek: vinish.dev (CC BY 4.0)"] },
+    { "baslik": "HAYVAN MODELLERİ", "satirlar": ["Kedi: “3d modelling my cat: Fripouille”, guillaume bolis", "Eşek: “Donkey”, vinish.dev", "İkisi de CC BY 4.0, oyun için değiştirildi", "creativecommons.org/licenses/by/4.0"] },
     { "baslik": "DOKULAR", "satirlar": ["Poly Haven (CC0)", "Rob Tuytel", "Amal Kumar"] },
-    { "baslik": "MOTOR", "satirlar": ["Unreal Engine"] },
+    { "baslik": "MOTOR", "satirlar": ["Newroz uses the Unreal® Engine.", "Unreal® is a trademark or registered trademark of Epic Games, Inc.", "in the United States of America and elsewhere.", "Unreal® Engine, Copyright 1998 - 2027, Epic Games, Inc. All rights reserved."] },
+    { "baslik": "YAZI TİPİ VE LİSANSLAR", "satirlar": ["Noto Sans (SIL Open Font License 1.1)", "Lisansların tamamı: Veri/LISANSLAR.txt"] },
     { "baslik": "TEŞEKKÜRLER", "satirlar": ["Bu efsaneyi bugüne taşıyan dengbêjlere", "ve Diyarbakır’a"] }
   ]
 }

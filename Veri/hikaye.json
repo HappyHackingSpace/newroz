@@ -468,6 +468,21 @@
    "desc": "Surlarla Dicle arasındaki bereketli bahçeler; kavak ve dut koruları."
   },
   {
+   "id": "fiskaya",
+   "name": "Fiskaya ve Su Değirmeni",
+   "pos": {
+    "x": 284,
+    "y": -13,
+    "z": -128.5
+   },
+   "labelY": 14,
+   "r": 48,
+   "kind": "yer",
+   "desc": "Evliya Çelebi’ye göre İçkale’deki kayadan çıkan su değirmenleri döndürür, kaleden demir kafesli bir pencereyle çıkar, Fiskaya’dan aşağı dökülüp Dicle’ye karışır.",
+   "kurgu": "Kayalığın biçimi, su kemeri ve değirmenin içi oyun için tasarlandı.",
+   "kaynak": "https://dergipark.org.tr/en/download/article-file/532634"
+  },
+  {
    "id": "gaziKosku",
    "name": "Gazi Köşkü",
    "pos": {
@@ -728,7 +743,19 @@
    "metin": [
     "Saray aşçıları gençlere acıdı. Her gün birini gizlice kurtarıp yılanlara koyun beyni verdiler.",
     "Kurtulan gençler Yeni Kapı’dan çıkıp Hevsel’in karanlığından geçerek dağlara kaçtı. Anlatılara göre Kürtler, o dağlarda büyüyen gençlerin torunlarıdır."
-   ]
+   ],
+   "simir": {
+    "baslik": "Sîmir’in Sırtında",
+    "uyarlama": true,
+    "metin": [
+     "Hevsel’de saklanan gençler, giden arkadaşlarını anlattı: Dağ yolunu Dêw’ler tutmuş, kimse şehirden çıkamaz olmuştu.",
+     "O gün masalların dev kuşu Sîmir surların üstünde göründü. Yola çıkamayan iki genci sırtına aldı.",
+     "Hevsel’in bahçeleri altlarından aktı. Dêw’ler yalnız gölgelerini görebildi.",
+     "Dicle’ye indiler, suyun yolunu izleyip kuzeye döndüler.",
+     "Amed çok arkada kaldı. Önlerinde ova, ovanın ucunda dağlar uzanıyordu.",
+     "Sîmir onları karlı Toroslar’a bıraktı. Dehak’ın eli oraya hiç uzanmadı."
+    ]
+   }
   },
   {
    "sira": 5,

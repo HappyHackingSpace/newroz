@@ -3,6 +3,7 @@
 #include "Algo/MaxElement.h"
 #include "Algo/MinElement.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "DicleKiyisi.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -195,6 +196,12 @@ USpringMeadow::FCell USpringMeadow::Plant(const FIntPoint& Cell, const AActor* P
 		return {};
 	}
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(Meadow), false, Player);
+	// The river bank's paths and buildings are left out plant by plant: a 4 m grid is too coarse for them
+	const UDicleKiyisi* Bank = GetWorld()->GetSubsystem<UDicleKiyisi>();
+	if (Bank)
+	{
+		Query.AddIgnoredActor(Bank->Aktor());
+	}
 	for (int32 X = 0; X < Meadow::Samples; ++X)
 	{
 		for (int32 Y = 0; Y < Meadow::Samples; ++Y)
@@ -243,7 +250,7 @@ USpringMeadow::FCell USpringMeadow::Plant(const FIntPoint& Cell, const AActor* P
 		const double Luck = Grass.FRand();
 		double Growth, Height;
 		At(In, Growth, Height);
-		if (Luck < Growth)
+		if (Luck < Growth && !(Bank && Bank->Kapali(Origin + In)))
 		{
 			(bNear ? Near : Far).Add(Stand(Grass, In, Height, 0.9, 1.7));
 		}
@@ -259,7 +266,7 @@ USpringMeadow::FCell USpringMeadow::Plant(const FIntPoint& Cell, const AActor* P
 		const double Kind = FRandomStream(DriftSeed).FRand();
 		double Growth, Height;
 		At(In, Growth, Height);
-		if (Kind < 0.4 || Luck >= Growth)
+		if (Kind < 0.4 || Luck >= Growth || (Bank && Bank->Kapali(World)))
 		{
 			continue;
 		}

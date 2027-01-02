@@ -37,6 +37,7 @@ docs: README'ye kurulum adımları eklendi
 - İsimlendirme: `SM_` statik model, `SK_` iskeletli model, `M_` malzeme, `MI_` malzeme örneği, `T_` doku, `BP_` Blueprint, `ABP_` animasyon Blueprint'i, `S_` ses.
 - Klasörler: `Content/Haritalar`, `Content/Modeller`, `Content/Malzemeler`, `Content/Karakterler`, `Content/Blueprintler`, `Content/Sesler`.
 - **Lisans:** Yalnızca açık kaynağa uygun (CC0, CC-BY vb.) varlıkları ekle ve kaynağını PR açıklamasına yaz. Fab / Megascans / Marketplace varlıklarının çoğu bu repoda yeniden dağıtılamaz.
+- **Kullanılamayanlar:** GPL ve CC BY-SA (Unreal Engine sözleşmesiyle bağdaşmaz), NC ve ND lisanslı varlıklar, lisansı belli olmayan müzik ve görseller. CC BY ya da atıf isteyen bir varlık eklersen `Veri/LISANSLAR.txt` ile jeneriğe de yaz.
 - Ham kaynak dosyaları (Blender, yüksek çözünürlüklü doku) `Kaynaklar/` altına, lisans notuyla koy.
 
 ## Hikâye ve mekân

@@ -94,6 +94,8 @@ void UGunDongusu::IsiklariBul(UWorld& Dunya)
 	{
 		GokIsigi = *It;
 		GokIsigiSiddeti = It->GetLightComponent()->Intensity;
+		// Telefonun çiziminde yansıyan ışık (Lumen) yok; gölgede kalan bazalt simsiyah çıkmasın (#171)
+		if (Dunya.GetFeatureLevel() <= ERHIFeatureLevel::ES3_1) GokIsigiSiddeti *= 3.f;
 	}
 #if PLATFORM_ANDROID || PLATFORM_IOS
 	// Telefonda gökyüzü sürekli yakalanmasın; Tick'te birkaç saniyede bir yenilenir
@@ -290,8 +292,12 @@ void UGunDongusu::Uygula()
 	}
 	if (ASkyLight* Gok = GokIsigi.Get())
 	{
+		// Gündüz göğün ışığı gölgeye inene kadar toprağa, taşa çarpar; yalnız göğün mavisiyle dolmaz. Gece ay ışığı soğuk kalır
+		Gok->GetLightComponent()->SetLightColor(FMath::Lerp(FLinearColor(1.f, 0.86f, 0.7f), FLinearColor::White, GeceDegeri));
+		// Güneş alçaldıkça gölge uzar; sokak akşam ve sabah da seçilsin
+		const float Alcak = 1.f - FMath::SmoothStep(4.f, 30.f, Yukseklik);
 		// Koyu bazalt ay ışığını yutuyor; gölgedeki duvar ve merdiven gece de seçilsin
-		Gok->GetLightComponent()->SetIntensity(GokIsigiSiddeti * FMath::Lerp(1.f, 2.5f, GeceDegeri));
+		Gok->GetLightComponent()->SetIntensity(GokIsigiSiddeti * FMath::Lerp(1.15f + 0.6f * Alcak, 2.5f, GeceDegeri));
 	}
 
 	if (APostProcessVolume* Hacim = GecePozlamasi.Get())

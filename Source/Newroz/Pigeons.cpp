@@ -1,17 +1,14 @@
 #include "Pigeons.h"
 
-#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SceneComponent.h"
 #include "Dom/JsonObject.h"
-#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
-#include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
-#include "UObject/ConstructorHelpers.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogPigeons, Log, All);
 
@@ -32,9 +29,14 @@ namespace
 	/** Flocks this far from the player stand still: nobody can tell at that distance. */
 	constexpr double SleepDistance = 15000.0;
 
-	/** Plumage, linear: blue-grey for most, then white, dark and brown. */
-	const FLinearColor Plumage[] = {
-		{0.16f, 0.18f, 0.21f}, {0.16f, 0.18f, 0.21f}, {0.13f, 0.15f, 0.19f}, {0.55f, 0.55f, 0.53f}, {0.05f, 0.05f, 0.06f}, {0.2f, 0.13f, 0.09f},
+	/** Ground covered by one step of each leg. */
+	constexpr double StrideLength = 15.0;
+	/** From the feet of a standing bird to the middle of its body, where a flying one is measured from. */
+	constexpr double BodyHeight = 12.5;
+
+	/** Plumage, linear, and how much of it covers the blue-grey of the texture: most keep that, then dark, white and brown. */
+	const struct { FLinearColor Color; float Share; } Plumage[] = {
+		{{1, 1, 1}, 0}, {{1, 1, 1}, 0}, {{1, 1, 1}, 0}, {{0.075f, 0.08f, 0.095f}, 0.8f}, {{0.62f, 0.61f, 0.58f}, 0.9f}, {{0.25f, 0.13f, 0.085f}, 0.8f},
 	};
 
 	FVector PlanToWorld(const FVector2D& Metres)
@@ -54,14 +56,6 @@ namespace
 	}
 }
 
-UPigeons::UPigeons()
-{
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> ConeMesh(TEXT("/Engine/BasicShapes/Cone.Cone"));
-	Sphere = SphereMesh.Object;
-	Cone = ConeMesh.Object;
-}
-
 bool UPigeons::DoesSupportWorldType(const EWorldType::Type WorldType) const
 {
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
@@ -76,14 +70,6 @@ void UPigeons::OnWorldBeginPlay(UWorld& World)
 		|| !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Plan) || !Plan.IsValid())
 	{
 		UE_LOG(LogPigeons, Warning, TEXT("Veri/harita.json could not be read; no pigeons"));
-		return;
-	}
-	// Loaded here and not in the constructor: what a class default holds cannot be rebuilt by
-	// Araclar/build_feather.py in the same editor session. Config/DefaultGame.ini has the folder cooked.
-	Feather = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Hayvanlar/M_Feather.M_Feather"));
-	if (!Sphere || !Cone || !Feather)
-	{
-		UE_LOG(LogPigeons, Warning, TEXT("A pigeon mesh or the feather material is missing; no pigeons"));
 		return;
 	}
 
@@ -124,50 +110,23 @@ void UPigeons::OnWorldBeginPlay(UWorld& World)
 	USceneComponent* Root = NewObject<USceneComponent>(Holder);
 	Holder->SetRootComponent(Root);
 	Root->RegisterComponent();
-	const auto Shapes = [&](UStaticMesh* Mesh, bool bShadow)
-	{
-		auto* Component = NewObject<UInstancedStaticMeshComponent>(Holder);
-		Component->SetStaticMesh(Mesh);
-		Component->SetMaterial(0, Feather);
-		Component->SetMobility(EComponentMobility::Movable);
-		Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Component->SetCastShadow(bShadow);
-		Component->SetNumCustomDataFloats(3);
-		Component->SetupAttachment(Root);
-		Component->RegisterComponent();
-		return Component;
-	};
-	Rounds = Shapes(Sphere, true);
-	// Wings and tail are too thin for a shadow anyone would miss
-	Flats = Shapes(Cone, false);
-
 	const int32 Birds = Flocks.Num() * BirdsPerFlock;
-	RoundFrames.Init(FTransform::Identity, Birds * 2);
-	FlatFrames.Init(FTransform::Identity, Birds * 3);
-	Rounds->AddInstances(RoundFrames, false, true);
-	Flats->AddInstances(FlatFrames, false, true);
-	const auto Paint = [](UInstancedStaticMeshComponent& Component, int32 Instance, const FLinearColor& Color)
+	if (!Drawer.Setup(*Holder, TEXT("Guvercin"), Birds))
 	{
-		Component.SetCustomDataValue(Instance, 0, Color.R);
-		Component.SetCustomDataValue(Instance, 1, Color.G);
-		Component.SetCustomDataValue(Instance, 2, Color.B);
-	};
+		Flocks.Empty();
+		return;
+	}
 	int32 Index = 0;
 	for (const FFlock& Flock : Flocks)
 	{
 		for (const FBird& Bird : Flock.Birds)
 		{
-			const FLinearColor Color = Plumage[Random.RandRange(0, UE_ARRAY_COUNT(Plumage) - 1)];
-			Paint(*Rounds, Index * 2, Color);
-			Paint(*Rounds, Index * 2 + 1, Color * 0.7f);
-			Paint(*Flats, Index * 3, Color * 0.8f);
-			Paint(*Flats, Index * 3 + 1, Color * 0.8f);
-			Paint(*Flats, Index * 3 + 2, Color * 0.55f);
+			const auto& Coat = Plumage[Random.RandRange(0, UE_ARRAY_COUNT(Plumage) - 1)];
+			Drawer.Paint(Index, Bird.Phase / UE_DOUBLE_TWO_PI, Coat.Color, Coat.Share);
 			Pose(Flock, Bird, Index++);
 		}
 	}
-	Rounds->BatchUpdateInstancesTransforms(0, RoundFrames, true, false, true);
-	Flats->BatchUpdateInstancesTransforms(0, FlatFrames, true, false, true);
+	Drawer.Flush();
 	UE_LOG(LogPigeons, Log, TEXT("%d pigeons in %d flocks"), Birds, Flocks.Num());
 }
 
@@ -215,7 +174,7 @@ FVector UPigeons::Seat(const FFlock& Flock, const FBird& Bird) const
 void UPigeons::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (Flocks.IsEmpty() || !Rounds || !Flats)
+	if (Flocks.IsEmpty())
 	{
 		return;
 	}
@@ -227,7 +186,6 @@ void UPigeons::Tick(float DeltaSeconds)
 	}
 	const FVector2D Walker(Pawn->GetActorLocation());
 	int32 Index = 0;
-	bool bMoved = false;
 	for (FFlock& Flock : Flocks)
 	{
 		const int32 FlockIndex = &Flock - Flocks.GetData();
@@ -284,20 +242,13 @@ void UPigeons::Tick(float DeltaSeconds)
 		{
 			Flock.Turn += OrbitSpeed * DeltaSeconds;
 		}
-		bMoved = true;
 		for (FBird& Bird : Flock.Birds)
 		{
 			Move(Flock, Bird, DeltaSeconds);
 			Pose(Flock, Bird, Index++);
 		}
 	}
-	if (bMoved)
-	{
-		// Not marking the render state dirty: the instance data goes to the renderer on its own,
-		// and the mark would rebuild both components' scene proxies every frame
-		Rounds->BatchUpdateInstancesTransforms(0, RoundFrames, true, false, true);
-		Flats->BatchUpdateInstancesTransforms(0, FlatFrames, true, false, true);
-	}
+	Drawer.Flush();
 }
 
 void UPigeons::Move(FFlock& Flock, FBird& Bird, double DeltaSeconds)
@@ -310,6 +261,8 @@ void UPigeons::Move(FFlock& Flock, FBird& Bird, double DeltaSeconds)
 		if (Bird.Wait > 0)
 		{
 			Bird.Wait -= DeltaSeconds;
+			// The raised foot comes down
+			Bird.Stride = FMath::FInterpConstantTo(Bird.Stride, FMath::RoundToDouble(Bird.Stride / UE_DOUBLE_PI) * UE_DOUBLE_PI, DeltaSeconds, 9.0);
 			return;
 		}
 		{
@@ -339,32 +292,50 @@ void UPigeons::Move(FFlock& Flock, FBird& Bird, double DeltaSeconds)
 	{
 		Bird.Heading = FMath::Atan2(Step.Y, Step.X);
 	}
+	if (Flock.Mood == EMood::Ground)
+	{
+		Bird.Stride += Step.Size() / StrideLength * UE_DOUBLE_PI;
+	}
+	else
+	{
+		Lean(Flock, Bird, Bird.Place - Before, DeltaSeconds);
+	}
+}
+
+void UPigeons::Lean(const FFlock& Flock, FBird& Bird, const FVector& Step, double DeltaSeconds) const
+{
+	// Climbing it points up its path; coming down it holds its body up and brakes with its wings
+	double Climb = FMath::RadiansToDegrees(FMath::Atan2(Step.Z, FMath::Max(Step.Size2D(), 0.1))) * 0.6;
+	if (Flock.Mood == EMood::Landing)
+	{
+		Climb = 30.0 * Ease((Flock.Clock - Bird.Delay) / LandTime * 2.0 - 1.0);
+	}
+	// The bank that holds a bird on the orbit: its pull over gravity
+	const double Circle = Flock.Mood == EMood::Circling ? FMath::RadiansToDegrees(FMath::Atan(FMath::Square(OrbitSpeed) * OrbitRadius / 981.0)) : 0.0;
+	Bird.Climb = FMath::FInterpTo(Bird.Climb, FMath::Clamp(Climb, -35.0, 50.0), DeltaSeconds, 4.0);
+	Bird.Bank = FMath::FInterpTo(Bird.Bank, Circle, DeltaSeconds, 2.0);
 }
 
 void UPigeons::Pose(const FFlock& Flock, const FBird& Bird, int32 Index)
 {
-	const FTransform Frame(FRotator(0, FMath::RadiansToDegrees(Bird.Heading), 0), Bird.Place);
-	const bool bAloft = Bird.Place.Z > Flock.Centre.Z + 3.0;
-	// A standing bird dips its head to the ground a few times, then looks around
-	const bool bPecking = !bAloft && Bird.Wait > 0 && FMath::Fmod(Bird.Phase, 3.2) < 1.6;
-	const double Dip = bPecking ? FMath::Abs(FMath::Sin(Bird.Phase * 7.0)) : 0.0;
-	const FVector Head = bAloft ? FVector(18, 0, 13) : FMath::Lerp(FVector(12, 0, 21), FVector(17, 0, 5), Dip);
-
-	RoundFrames[Index * 2] = FTransform(FQuat::Identity, FVector(0, 0, 11), FVector(0.3, 0.15, 0.16)) * Frame;
-	RoundFrames[Index * 2 + 1] = FTransform(FQuat::Identity, Head, FVector(0.085)) * Frame;
-	// Wings and tail are flattened cones: the cone's axis (its Z) runs from the wide root to the tip.
-	// The tail fans out backward, a folded wing points backward along the body.
-	FlatFrames[Index * 3 + 2] = FTransform(FRotator(-90, 0, 0), FVector(-21, 0, 11), FVector(0.015, 0.1, 0.14)) * Frame;
-	for (const int32 Side : {-1, 1})
+	FBirdPose Pose;
+	Pose.bAloft = Bird.Place.Z > Flock.Centre.Z + 3.0;
+	const double Yaw = FMath::RadiansToDegrees(Bird.Heading);
+	if (Pose.bAloft)
 	{
-		FTransform Wing(FRotator(90, 0, 0), FVector(-4, Side * 7.5, 12), FVector(0.09, 0.03, 0.24));
-		if (bAloft)
-		{
-			// Turned about the shoulder: the same turn places the wing and tilts it, so it cannot tear off
-			const FQuat Beat(FVector::XAxisVector, Side * FMath::DegreesToRadians(55.0) * FMath::Sin(Bird.Phase * 30.0));
-			const FQuat Outward = FQuat::FindBetweenNormals(FVector::ZAxisVector, FVector(0, Side, 0));
-			Wing = FTransform(Beat * Outward, FVector(2, Side * 6, 14) + Beat.RotateVector(FVector(0, Side * 15, 0)), FVector(0.17, 0.012, 0.3));
-		}
-		FlatFrames[Index * 3 + (Side < 0 ? 0 : 1)] = Wing * Frame;
+		Pose.Where = FTransform(FRotator(Bird.Climb, Yaw, Bird.Bank), Bird.Place + FVector(0, 0, BodyHeight));
+		// Hard beats on the way up and to brake; round the circle it rests its wings now and then
+		Pose.Effort = Flock.Mood == EMood::Circling ? Ease(0.5 + 1.6 * (FMath::Sin(Bird.Phase * 0.9 + Bird.Along * 6.0) + 0.55)) : 1.3;
 	}
+	else
+	{
+		Pose.Where = FTransform(FRotator(0, Yaw, 0), Bird.Place);
+		// A standing bird dips its head to the ground a few times, then looks around
+		const bool bPecking = Bird.Wait > 0 && FMath::Fmod(Bird.Phase, 3.2) < 1.6;
+		Pose.Effort = bPecking ? FMath::Abs(FMath::Sin(Bird.Phase * 7.0)) : 0.0;
+		Pose.Stride = Bird.Stride;
+		// The nod of a walking pigeon: the head goes ahead and waits for the body, once a step
+		Pose.Reach = Bird.Wait > 0 ? 0.0 : 1.3 * FMath::Sin(Bird.Stride * 2.0);
+	}
+	Drawer.Set(Index, Pose);
 }

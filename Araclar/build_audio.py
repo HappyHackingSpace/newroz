@@ -214,6 +214,24 @@ def drum(low):
     return normalised(out, 0.85 if low else 0.6)
 
 
+def wing():
+    """One slow beat of a very large wing: a breath of air that swells, drops in pitch and trails off."""
+    rng = random.Random(16)
+    seconds = 1.15
+    low = band = 0.0
+    out = []
+    for i in range(int(seconds * RATE)):
+        t = i / RATE
+        f = 2 * math.sin(math.pi * ramp(t, 0, 520, seconds, 130) / RATE)
+        high = rng.uniform(-1, 1) - low - 0.9 * band
+        band += f * high
+        low += f * band
+        # The feathers flutter a little as the air leaves them
+        flutter = 1 + 0.16 * math.sin(2 * math.pi * 19 * t) * math.exp(-((t - 0.45) / 0.2) ** 2)
+        out.append((band + 0.7 * low) * min(1.0, t / 0.28) ** 2 * flutter * math.exp(-max(0.0, t - 0.3) / 0.2) * min(1.0, (seconds - t) / 0.1))
+    return normalised(out, 0.7)
+
+
 def write_wav(path, samples):
     with wave.open(path, "wb") as f:
         f.setnchannels(1)
@@ -238,6 +256,7 @@ def synthesise(folder):
     sounds["S_Rain"] = rain()
     sounds["S_Dum"] = drum(True)
     sounds["S_Tek"] = drum(False)
+    sounds["S_Wing"] = wing()
     paths = {}
     for name, samples in sounds.items():
         paths[name] = os.path.join(folder, name + ".wav")

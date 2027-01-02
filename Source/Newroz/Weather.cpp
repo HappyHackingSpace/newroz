@@ -28,6 +28,8 @@ namespace Sky
 	constexpr float DustFog = 0.08f;
 	// The colours below are lit by day; at full night this much of them is left, or the air would glow in the dark
 	constexpr float NightFog = 0.04f;
+	// On a clear day haze veils what is far off, not the wall across the street; bad weather brings it up to the eye. In cm
+	constexpr float ClearStart = 4000.f;
 	const FLinearColor RainColour(0.40f, 0.44f, 0.50f);
 	const FLinearColor MistColour(0.72f, 0.77f, 0.82f);
 	const FLinearColor DustColour(0.80f, 0.56f, 0.28f);
@@ -159,6 +161,7 @@ void UWeather::Air()
 		const UGunDongusu* Day = GetWorld()->GetSubsystem<UGunDongusu>();
 		const float Lit = Day ? FMath::Lerp(1.f, Sky::NightFog, Day->Gece()) : 1.f;
 		Haze->SetFogInscatteringColor(ClearFog * Clear + (Sky::RainColour * Rain + Sky::MistColour * Mist + Sky::DustColour * Dust) * Lit);
+		Haze->SetStartDistance(Sky::ClearStart * Clear);
 	}
 	if (APostProcessVolume* Volume = Grade.Get())
 	{

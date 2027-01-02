@@ -70,6 +70,8 @@ private:
 
 	/** Seconds until the places are looked at again, and until the next hammer blow. */
 	float PlacesIn = 0.f;
+	/** How much of the world outside is heard: less inside a room. */
+	float Outside = 1.f;
 	float HammerIn = 0.f;
 	int32 Blow = 0;
 	bool bSmithHushed = false;

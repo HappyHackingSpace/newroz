@@ -40,6 +40,7 @@ Bunlar ilk bölümün, yani Kawa ile Dehak'ın parçaları.
 | 3 | Demirci Kawa ve Deri Ustası | Bakırcılar Çarşısı | Kawa örse çekiç vurur; Deri Ustası sancak olacak deri önlüğü hazırlar. |
 | 3 (geri dönüş) | Kawa'nın Oğulları | Bakırcılar Çarşısı, yıllar önce | Dêw'ler Kawa'nın elinde kalan oğlunu götürür, Kawa durduramaz. Soluk renklerle anlatılır. *(uyarlama)* |
 | 4 | Dağlara Kaçanlar | İçkale → Yeni Kapı → Hevsel | Aşçıların kurtardığı gençler gece Hevsel'den dağlara kaçar. |
+| 4 (Sîmir) | Sîmir’in Sırtında | Sur İçi → Hevsel → Dicle → Toroslar | Hevsel’deki gençler bulununca iki arkadaşlarının dev kuşun sırtında dağlara gidişini anlatır. *(uyarlama)* |
 | 5 | Şahmaran | Şahmaran Kuyusu (Urfa Kapı yakını) | Şahmaran kuyudan yükselir ve Kawa'ya yılanların sırrını söyler. *(uyarlama)* |
 | 6 | Ayaklanma | Dört Yol → İçkale önü | Kawa deri önlüğü sancak yapar; meşaleli halk Dêw'lerle savaşır. *(savaş simülasyonu)* |
 | 7 | Dehak'ın Sonu | İçkale Sarayı | Kawa sarayın önünde Dehak'ı çekiciyle yere serer; mangallar söner. |
@@ -91,7 +92,7 @@ Binalar ve insanlar gerçek boydadır.
 
 ### Müttefikler
 - **Şahmaran**: Belden yukarısı insan, aşağısı yılan olan bilge kraliçe. Mardin, Cizre ve Tarsus çevresinin anlatılarında geçer.
-- **Sîmir** *(ileride)*: Kahramanları sırtında taşıyan dev kuş.
+- **Sîmir**: Kürt masallarının dev kuşu; masallarda yol gösterir, iyileştirir, kahramana yardım eder. Oyunda iki genci sırtında Toroslar’a götürür *(uyarlama)*.
 
 ### Canavarlar
 - **Dehak** (Zihak, Ejdehak): Omuzlarından iki yılan çıkan zalim hükümdar.
@@ -123,28 +124,56 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 
 | Öğe | Durum | Kaynak / not |
 | --- | --- | --- |
-| Bazalt surlar, burçlar, kapılar | ✅ | UNESCO [1] |
+| Bazalt surlar, burçlar, kapılar | ✅ 🎭 | UNESCO [1], KÜRE [7]; oyun için tasarlanan kısımlar: [Surlar, burçlar ve kapılar](#surlar-burçlar-ve-kapılar) |
 | İçkale (Amida Höyük) | ✅ | UNESCO [1] |
 | Hevsel Bahçeleri | ✅ | UNESCO [1] |
 | Şehir ölçeği ve yapıların konumları | 🎭 | Gerçek surlar ~5,5 km, oyunda ~1,2 km; konumlar yaklaşık |
 | Dağ Kapı, Urfa Kapı, Mardin Kapı, Yeni Kapı | ❓ | Kapıların varlığı UNESCO kaydında geçiyor [1]; adlar ve yönler için kaynak bekleniyor |
 | Artuklu Kemeri, Artuklu Sarayı | ❓ | |
 | Dehak'ın sarayının Artuklu Sarayı'nın yerinde olması | 🎭 | Oyun uyarlaması |
-| Hz. Süleyman (Nasuhiye) Camii, Aziz Giorgis Kilisesi, eski Adliye | ❓ | |
+| Hz. Süleyman (Nasuhiye) Camii | ✅ 🎭 | Kare minare, bazalt duvar, uzun harim [27]; pencere, revak ve türbe ayrıntıları oyun için, bkz. [Camiler](#camiler) |
+| Aziz Giorgis Kilisesi, eski Adliye | ❓ | |
 | Gazi Caddesi, Melik Ahmet / Yenikapı Caddesi, İnönü Caddesi, Dört Yol | ❓ | Sokak planı için OpenStreetMap kullanılacak (#100) |
-| Ulu Cami, Mesudiye ve Zinciriye medreseleri | ❓ | |
-| Hasan Paşa Hanı, Deliller Hanı, Bakırcılar Çarşısı | ❓ | |
-| Dört Ayaklı Minare ve diğer camiler | ❓ | |
-| Surp Giragos, Meryem Ana kiliseleri | ❓ | |
-| Dengbêj Evi, Cahit Sıtkı Tarancı Evi, Ziya Gökalp Evi | ❓ | |
+| Ulu Cami, Mesudiye Medresesi | ❓ | |
+| Zinciriye Medresesi | ✅ 🎭 | Tek katlı, açık avlulu, iki eyvanlı, revaklı [31]; bkz. [Han, medrese, kilise ve konaklar](#han-medrese-kilise-ve-konaklar) |
+| Hasan Paşa Hanı | ✅ 🎭 | 1573-1575, iki katlı revaklı avlu, kubbeli şadırvan, siyah beyaz taş [29] |
+| Deliller Hanı, Bakırcılar Çarşısı | ❓ | |
+| Behram Paşa Camii | ✅ 🎭 | Tek kubbe, on altı kenarlı kasnak, beş kubbeli son cemaat yeri, siyah beyaz taş [28]; bkz. [Camiler](#camiler) |
+| Dört Ayaklı Minare ve diğer camiler | ❓ | Biçimleri için kaynak bekleniyor |
+| Surp Giragos Ermeni Kilisesi | ✅ 🎭 | Düz dam, kemerli revak ve çan kulesi [30]; kulenin biçimi oyun için |
+| Meryem Ana Kilisesi | ❓ | |
+| Cahit Sıtkı Tarancı Evi | ✅ 🎭 | 1733, iki katlı, kare avlulu bazalt ev [32]; oyunda avlunun iki yanında kanat var |
+| Dengbêj Evi, Ziya Gökalp Evi | ❓ | |
 | Keçi Burcu, Evli Beden, Yedi Kardeş | ❓ | |
 | Burçlardaki kartal ve aslan kabartmaları | ❓ 🎭 | Kabartmalar gerçek; oyundakiler stilize çizim |
 | Burçlardaki kitabe kuşakları | 🎭 | Kûfî tarzı süsleme; gerçek yazıtların metni değil |
-| Avlulu, eyvanlı bazalt evler | ❓ | |
+| Avlulu, eyvanlı bazalt evler | ✅ 🎭 | Avlu, eyvan, bazaltla almaşık kireçtaşı, cumba ve toprak dam [25, 26]; süsleme ayrıntıları oyun için, bkz. [Evler ve sokaklar](#evler-ve-sokaklar) |
+| Kabaltılar | ✅ | Karşılıklı evlerin sokağın üstünde birleşen odaları [25, 26] |
 | On Gözlü Köprü (1065), Gazi Köşkü, Kırklar Dağı | ❓ | Köprünün tarihi için kaynak bekleniyor |
 | Şahmaran Kuyusu | 🎭 | Kurgusal |
 | Zerzevan'daki yer altı tapınağı | ✅ 🎭 | Tapınak gerçek, Roma döneminden [5]; oyundaki oda, taş kapıyla gidilmesi ve çekicin orada kutsanması uyarlama |
 | El-Cezerî'nin Fil Saati | ✅ 🎭 | Saat kitapta anlatılır [4]; İçkale'de durması ve modelin ayrıntıları uyarlama |
+| Fiskaya: İçkale'den çıkan suyun kayalıktan dökülmesi | ✅ 🎭 | Suyun yolu Evliya Çelebi'den aktarılıyor [10]; kayalığın biçimi, yüksekliği ve yeri uyarlama |
+| Fiskaya'daki su değirmeni ve yatay çarkı | ❓ 🎭 | L biçimli, avlulu, yatay çarklı değirmen bir haberde geçiyor [11], akademik kaynak bekleniyor; ölçüleri, odanın içi ve suyu getiren kemer uyarlama |
+| Dicle'de kelek | ✅ | Osmanlı döneminde Diyarbakır ile Musul arasında nehir taşımacılığı kelekle yapılırdı [12] |
+| Sandallar ve ahşap iskele | 🎭 | Kaynaklar yalnız keleği anlatıyor [12]; oyun için eklendi |
+| Yamacın dibindeki taş yalaklı pınar | 🎭 | Belirli bir pınarın modeli değil |
+
+### Kuşlar
+
+Yerleri `Veri/kuslar.json`'da. Kaynağı bulunamayan tür eklenmedi.
+
+| Öğe | Durum | Kaynak / not |
+| --- | --- | --- |
+| Kaya güvercini (*Columba livia*) | ✅ | Bölgenin yerleşik kuşu: bmag, "Mezopotamya kuşları", https://bmag.com.tr/haber/mezopotamya-kuslari |
+| Ak leylek (*Ciconia ciconia*) | ✅ | Dicle Vadisi'nde kuluçkaya yatar, yuvası bazen 1,5 metreyi geçer: Habertürk / AA, "Dicle Vadisi leyleklere yuva oldu", https://www.haberturk.com/dicle-vadisi-leyleklere-yuva-oldu-3447024 |
+| Leylek yuvalarının minarede ve burçta olması | 🎭 | Haberdeki yuvalar elektrik direklerinde; oyunun çağında direk yok, Sur İçi'nde yuva için kaynak bulunamadı |
+| Küçük akbalıkçıl (*Egretta garzetta*) | ✅ | Diyarbakır'daki Kabaklı Göleti'nde yıl boyu görülür: DHA, https://www.dha.com.tr/foto-galeri/diyarbakirdaki-kabakli-goletinde-binlerce-kus-bir-arada-beslenirken-goruntulendi-2819829 |
+| Çamurcun (*Anas crecca*) | ✅ | Kabaklı Göleti'nde, özellikle kışın gruplar hâlinde: DHA, https://www.dha.com.tr/foto-galeri/diyarbakirda-kabakli-goletinde-binlerce-kusun-bir-arada-ucusu-kamerada-2538215 |
+| Akbalıkçılın ve çamurcunun Dicle'nin Sur'un altındaki kıyısında olması | 🎭 | Kaynaklar yakındaki göleti anlatıyor; Dicle'de balıkçıl ve ördek yaşadığını tür adı vermeden Halk TV yazıyor, https://halktv.com.tr/turkiye/piknikci-atiklari-tarihi-nehrin-cevresini-copluge-cevirdi-su-kuslari-kirliligin-etkisinde-kaldi-824582h |
+| Ebabil (*Apus apus*) | ✅ | Diyarbakır'da bulunan bir ebabil: İLKHA, 30.03.2020, https://ilkha.com/gundem/diyarbakir-da-ebabil-kusu-bulundu-117854 |
+| Ebabillerin surların çevresinde sürü hâlinde uçması | 🎭 | Surlar için ayrı bir kaynak bulunamadı |
+| Türlerin aynı anda görülmesi | 🎭 | Leylek ve ebabil yazın, çamurcun daha çok kışın görülür; oyunda mevsim yok |
 
 ### Karakterler
 
@@ -160,7 +189,9 @@ Her yer ve karakter üç durumdan biriyle işaretlenir. Kurallar ve neyin kaynak
 | Rostemê Zal | ❓ | *(ileride)* |
 | Şahmaran | ❓ | Hangi yörelerin anlatısında geçtiği için kaynak bekleniyor |
 | Şahmaran'ın Kawa ile karşılaşması | 🎭 | Özgün anlatılarda yok; oyun için yazıldı |
-| Sîmir | ❓ | *(ileride)* |
+| Sîmir | ✅ | Kürt folklorundaki yeri: K. Subaşı ve A. Roder, "Teyrê Sîmir û Rengvedanên Wê di Folklora Kurdî da", *The Journal of Mesopotamian Studies* 8(2), 2023, https://doi.org/10.35859/jms.2023.1330548; *Şehname*’de Zal’ı büyüten Simurg [2] |
+| Sîmir’in gençleri dağlara taşıması | 🎭 | C. V. Trever’in aktardığı iki Kürt masalında Sîmir kahramanı uzak diyarlara taşır (https://en.wikipedia.org/wiki/Simurgh); Kawa ile Dehak anlatısında yoktur, bu sahne oyun için yazıldı |
+| Sîmir’in görünüşü | 🎭 | Anlatılarda dev, bakır tüylü ve otuz renkli bir kuştur, İran sanatında tavus gibi çizilir (https://en.wikipedia.org/wiki/Simurgh); bakır kanatlar ve tavus kuyruğu buradan. Kartal başı ve kızıl sorguç oyun için tasarlandı |
 | Dêw | ❓ 🎭 | Dêw'ler halk anlatılarında geçer; Dehak'ın muhafızı olmaları uyarlama |
 | Amed Halkı | 🎭 | Oyun için genel bir topluluk |
 | Altı arkadaş, sözleri ve kıvılcımlar | 🎭 | Oyun için yazıldı |
@@ -192,10 +223,69 @@ The relief panels are blank slabs: no animal is modelled yet. The door leaves ar
 
 ### Ulu Cami
 
-What the game builds and what it rests on: the prayer hall on the south side of the court, much wider than it is deep, with a raised central hall; columns with Corinthian capitals on the east and west court fronts; the square minaret against the hall's south wall; dated inscription bands on the fronts; a fountain in the court (8, 9). The capitals are plain blocks and the inscriptions plain bands: nothing is carved. The hall can be entered: three aisles on stone piers in each wing, the raised central hall with its timber beams (8), and the mihrab and minbar on the qibla wall, whose forms are ours.
+What the game builds and what it rests on: the prayer hall on the south side of the court, much wider than it is deep, with a raised central hall; columns with Corinthian capitals on the east and west court fronts; the square minaret against the hall's south wall; dated inscription bands on the fronts; a fountain in the court (8, 9). The capitals carry two rows of leaves; their exact carving is ours. The inscriptions are plain bands: no writing is invented. The hall can be entered: three aisles on stone piers in each wing, the raised central hall with its timber beams (8), and the mihrab and minbar on the qibla wall, whose forms are ours. The upper windows are open through the wall behind pierced screens, and the wings have a board ceiling: both are ours.
 
 8. Wikipedia, "Great Mosque of Diyarbakır", https://en.wikipedia.org/wiki/Great_Mosque_of_Diyarbak%C4%B1r
 9. Archnet, "Diyarbakır Ulu Camii", https://archnet.org/sites/1927
+
+### Camiler
+
+- **Hz. Süleyman (Nasuhiye) Camii.** Minaredeki kitabelere göre 1155-1160'ta yapıldı. Yapı bazalttır, planı uzun dikdörtgendir; kare minarenin gövdesini silmeler beş bölüme ayırır, silmelerde kitabeler vardır (27). Oyunda da minare karedir ve dört silmeyle beş bölüme ayrılır. Kitabe kuşaklarını **boş bıraktık**, uydurma yazı koymadık.
+- **Behram Paşa Camii.** 1564/65'te başlanıp 1572/73'te bitti. Kare harimi tek kubbe örter; kubbe, her kenarında bir pencere olan on altı kenarlı kasnağa oturur. Ön yüzünde bir sıra siyah bir sıra beyaz taş vardır, son cemaat yeri beş kubbelidir (28). Oyunda bunlar aynen var. Gerçekte son cemaat yeri iki sıralıdır ve ortadaki iki sütun örgülüdür (28); oyunda tek sıradır ve sütunlar düzdür.
+
+Gerçekten ayrıldığımız yerler: minarelerin camiye göre yeri şehir planından gelir, gerçektekiyle aynı değildir. Hz. Süleyman'ın revakı, pencereleri, türbenin kurşun çatısı ve demir parmaklıkları, minarelerin şerefesi ve köşkü, şadırvanların biçimi, taç kapılar ve ahşap minber **oyun için tasarlandı**. Fatih Paşa, Melek Ahmet Paşa, İskender Paşa ve Nebi camileri ile Şeyh Mutahhar Camii'nin ayrıntıları için kaynak bulamadık; aynı parçalarla, genel biçimleriyle yapıldılar.
+
+27. M. T. Özbey, "Hz. Süleyman Camii", KÜRE Ansiklopedi, https://kureansiklopedi.com/tr/detay/hz-suleyman-camii-6f9b8
+28. Wikipedia, "Behram Pasha Mosque", https://en.wikipedia.org/wiki/Behram_Pasha_Mosque
+
+### Han, medrese, kilise ve konaklar
+
+- **Hasan Paşa Hanı.** 1573-1575'te yapıldı. Büyük bir avlunun çevresinde iki katlı galeri, arkasında odalar vardır; duvarlar bir sıra açık renkli kireçtaşı, bir sıra koyu bazalttır. Cadde cephesinde kapının iki yanında altışar pencere açılır, avludaki şadırvanın kubbesi sekiz sütuna oturur (29). Oyunda bunlar aynen var. Gerçekte odaların üstü kubbe ya da tonozdur (29), oyunda toprak damdır. Galeriye çıkan merdivenin yeri, girilebilen üç odanın (misafir odası, kahve odası, tüccar odası) planı ve eşyası **oyun için tasarlandı**.
+- **Zinciriye Medresesi.** 1198-1236 arasına tarihlenir. Tek katlı, açık avlulu ve iki eyvanlıdır; avluyu dikdörtgen payelere oturan kemerli revaklar çevirir, ana eyvanın yanındaki oda kubbelidir (31). Oyunda revak avlunun yalnız iki yanındadır. Mesudiye Medresesi'nin planı için kaynak bulamadık, aynı tarifle yapıldı.
+- **Surp Giragos Ermeni Kilisesi.** 1515-1518'den beri bilinir, bugünkü yapı 1883'ten. Düz damını sıra sıra kemerler taşır, önünde kemerli bir revak ve çan kulesi vardır (30). Oyunda dam bu yüzden düzdür.
+- **Cahit Sıtkı Tarancı Evi.** 1733'te bazalttan yapılmış, kare bir avlunun dört yanına dizilen iki katlı bir evdir (32). Oyundaki üç müze evi aynı tariftedir ve avlunun yalnız iki yanında oda vardır.
+
+Çan kulelerinin biçimi, Artuklu Sarayı'nın terası, kulesi ve mazgalları, adliyenin kiremit çatısı, Meryem Ana ve Aziz Giorgis kiliselerinin ayrıntıları ve konakların cumbası **oyun için tasarlandı**, kaynağı yok. Kiliselerde hilalli alem, camilerde haç yoktur.
+
+29. Wikipedia, "Hasan Pasha Han, Diyarbakır", https://en.wikipedia.org/wiki/Hasan_Pasha_Han,_Diyarbak%C4%B1r
+30. Wikipedia, "St. Giragos Armenian Church", https://en.wikipedia.org/wiki/St._Giragos_Armenian_Church
+31. İ. Yıldız, "Diyarbakır Zinciriye Medresesi Üzerine Bazı Düşünceler", *XIX. Uluslararası Ortaçağ ve Türk Dönemi Kazıları ve Sanat Tarihi Araştırmaları Sempozyumu* II, TTK, Ankara 2019, s. 531 vd., https://isamveri.org/pdfdrg/D277725/2019/2019_YILDIZI.pdf
+32. Wikipedia, "Cahit Sıtkı Tarancı Museum", https://en.wikipedia.org/wiki/Cahit_S%C4%B1tk%C4%B1_Taranc%C4%B1_Museum
+
+### Surlar, burçlar ve kapılar
+
+- **Taş.** Dış yüz düzgün sıralı kesme bazalttır; kuşaklar, kabartmalar ve silmeler Ergani'den gelen beyaz ve sarı kireçtaşıdır (7). Duvarlar 8-12 m yüksek, 3-5 m kalındır (7); oyunda 12 m ve 3,2 m.
+- **Burçlar.** İki ile dört katlıdır, zemin katları penceresiz ve karanlıktır, üst katlarda ışık delikleri, tepede mazgallar vardır (7). Oyunda delikler bu yüzden yukarıda, iki sıra hâlindedir.
+- **Kitabe kuşakları.** Gerçek burçların gövdesini yatay kuşaklar sarar, toplam 63 kitabe vardır (7). Oyunda kuşaklar ve kapı üstündeki levhalar **boştur**: uydurma yazı koymadık.
+
+Gerçek burçların bir bölümü dörtgen ya da çokgendir (7), oyunda hepsi yuvarlaktır. Duvar ve burç dibindeki eğimli etek, deliklerin sayısı ve biçimi, mazgal dişlerinin kapağı ve kırıkları, taşlardaki ot, liken ve yağmur izleri, kapı kemerlerinin iki renkli taşları **oyun için tasarlandı**, kaynağı yok.
+
+### Dicle kıyısı
+
+Oyundaki kıyı (`Veri/dicleKiyisi.json`) ve dayandığı bilgiler:
+
+- **Fiskaya.** Evliya Çelebi, İçkale'deki kayadan çıkan suyun değirmenleri döndürdüğünü, Bıyıklı Mehmet Paşa Sarayı'ndan geçip demir kafesli bir pencereden kale dışına çıktığını, Fiskaya'dan aşağı dökülüp Dicle'ye karıştığını anlatır (10). Oyunda su bu yüzden demir kafesli, kemerli bir ağızdan çıkıp bazalt sütunların üstünden bir havuza düşer. Kayalığın sütunlu biçimi, yaklaşık 7 metrelik düşüş ve havuz **oyun için tasarlandı**; oyundaki şehir küçültülmüş olduğundan yeri de yaklaşıktır.
+- **Değirmen.** Bir habere göre Fiskaya'da dikdörtgen, "L" biçimli, avlulu ve yatay çarklı bir su değirmeni var (11). Haberin yalnız özetini görebildik, bu yüzden bilgi doğrulanmayı bekliyor. Oyundaki de L biçimlidir, avlusu vardır ve çarkı yataydır: dişli yoktur, çarkın düşey mili üst değirmen taşını doğrudan döndürür. Havuzdan değirmene giden kemerli su yolu, odanın içi ve bütün ölçüler **oyun için tasarlandı**. Değirmenin yapım tarihi için kaynak bulamadığımızdan oyunda tarih yazmıyoruz.
+- **Kelek.** Osmanlı döneminde Diyarbakır ile Musul arasında Dicle'de kelekle taşımacılık yapılırdı: şişirilmiş tulumların üstüne ağaçtan bir döşeme kurulur (12). Ahşap sandallar ve iskele için kaynağımız yok; **oyun için eklendi**.
+- Bu kaynaklar Kawa efsanesinden çok sonrasını anlatır. Oyun, şehrin geri kalanında olduğu gibi ayrı dönemlerin yapılarını bir araya getirir.
+
+10. İ. Koca ve D. T. Kejanlı, "Geçmişten günümüze Diyarbakır'da su yapılarının gelişimi", *DÜMF Mühendislik Dergisi* 9:2 (2018), s. 983-998, https://dergipark.org.tr/en/download/article-file/532634
+11. Daily Sabah, "Historical mill in Turkey's Diyarbakır to grind wheat after decades", https://www.dailysabah.com/life/historical-mill-in-turkeys-diyarbakir-to-grind-wheat-after-decades/news
+12. "Osmanlı Diyarbakır'ında Kelekçilerin Örgütlenme Yapısı ve İlişki Ağları", *Belleten* 85/302 (Nisan 2021), https://belleten.gov.tr/ozet/3648/tur
+
+### Evler ve sokaklar
+
+Oyundaki evler ve dayandığı bilgiler:
+
+- **Duvar.** Evlerin ana malzemesi siyah bazalttır, yanında almaşık olarak kireçtaşı kullanılır (25). Oyunda duvarlar bazalt; söveler, kemer taşları ve saçak silmeleri iki taşı sırayla kullanır.
+- **Avlu ve eyvan.** Odalar avlunun çevresine dizilir. Eyvan üç yanı kapalı, avluya kemerle açılan, yazın en çok oturulan yerdir (25, 26).
+- **Dam.** Ahşap kirişlerin üstüne tahta, yonga ya da hasır serilir, üstüne gelen toprak sulanıp loğlanır; bütün damlar düzdür (25, 26). Damlardaki taş silindirler bu loğlardır.
+- **Cumba ve kabaltı.** Üst kat odaları sokağa cumbayla taşar. Karşılıklı odalar birleşince altında gölgeli bir geçit, kabaltı oluşur (25, 26).
+
+Gerçekten ayrıldığımız yerler: sokağa bakan avlu duvarı gerçekte moloz taştır (25), oyunda düzgün kesme taş. Cumbaların sokağa bakan yüzünde genellikle pencere olmaz, pencereler yanlardadır (26); oyunda önde de pencere var. Dam tahtları, tandır, avlu kuyusu, çeşmelerin biçimi, sokak fenerleri ve tezgâhlar **oyun için tasarlandı**, kaynağı yok. Çeşmedeki rozet yalnızca süstür.
+
+25. M. Yıldırım, "Diyarbakır Suriçi Geleneksel Evlerinde Koruma Sorunları ve Çözüm Önerileri", *Tasarım Kuram* 5 (Aralık 2006), s. 87 vd., https://dergipark.org.tr/en/download/article-file/209209
+26. Ş. Ergin Oruç, "Diyarbakır Suriçi bölgesindeki geleneksel konut mimarisinde iklimsel faktörlerin rolü", *DÜMF Mühendislik Dergisi* 8:2 (2017), s. 383-394, https://dergipark.org.tr/en/download/article-file/432209
 
 Notlar:
 

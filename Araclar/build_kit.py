@@ -6,6 +6,9 @@ The assets it writes are committed, so run it only when the kit itself changes:
 
 Textures are the CC0 Poly Haven sets credited in Kaynaklar/Dokular/KAYNAK.md. They are downloaded
 into Saved/Downloads once; existing assets are updated in place so references to them stay valid.
+
+The game module holds MI_Wood from the moment it loads, and the editor stops ("!IsRooted") when a held
+material is rebuilt. Run it with a copy of Newroz.uproject that has no "Modules" entry.
 """
 import json
 import math
@@ -22,7 +25,7 @@ MESHES = "/Game/Modeller/Kit"
 CACHE = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()), "Downloads")
 
 # Poly Haven map names and the suffix each gets here. nor_dx is the DirectX normal map Unreal expects.
-MAPS = {"Diffuse": "diff", "nor_dx": "nor", "arm": "arm"}
+MAPS = {"Diffuse": "diff", "nor_dx": "nor", "arm": "arm", "Displacement": "height"}
 
 # The terrain blends these two sets: open ground, and the paving inside the walls
 TERRAIN = {"Ground": "sparse_grass", "Paving": "cobblestone_floor_08"}
@@ -41,6 +44,9 @@ SURFACES = {
     # Squares and thresholds: the same setts, size and shade as the avenues painted on the terrain
     "Street": (TERRAIN["Paving"], (0.15, 0.145, 0.14), 1.0, 4.0, 1.0, 0.0),
 }
+
+# How far the joints sink below the face of the stone, in centimetres. The rest stay flat.
+DEPTHS = {"Basalt": 5.0, "DarkBasalt": 5.0, "Limestone": 3.0, "Ablak": 4.0, "Street": 3.5, "Wood": 1.5}
 
 # Ablak is the local masonry of alternating black basalt and white limestone courses.
 # Surface: (tint of every second course, course height in metres)
@@ -65,17 +71,66 @@ LEAF = ((0.075, 0.125, 0.025), (0.018, 0.048, 0.012))
 # Blend weights from the surface normal, sharpened so the three projections don't smear into each other
 WEIGHTS = "float3 w = pow(abs(N), 4); w /= dot(w, 1); float3 p = WP * Scale;"
 
-TRIPLANAR_SAMPLE = WEIGHTS + """
-return Tex.Sample(TexSampler, p.yz) * w.x + Tex.Sample(TexSampler, p.xz) * w.y + Tex.Sample(TexSampler, p.xy) * w.z;
+# The depth below moves WP from stone to stone. The gradients come from the flat position, so the mip
+# level does not jump along the edge of a stone.
+FLAT = WEIGHTS + " float3 px = ddx(Flat * Scale); float3 py = ddy(Flat * Scale);"
+
+TRIPLANAR_SAMPLE = FLAT + """
+return Tex.SampleGrad(TexSampler, p.yz, px.yz, py.yz) * w.x + Tex.SampleGrad(TexSampler, p.xz, px.xz, py.xz) * w.y
+    + Tex.SampleGrad(TexSampler, p.xy, px.xy, py.xy) * w.z;
 """
+
+# Parallax occlusion: walks from the flat face into the stone along the view ray until it meets the
+# height map, and returns the point it meets. Height 1 is the face of the stone; nothing rises above it.
+# It fades out with distance, where a joint is thinner than a pixel. SETUP and HEIGHT differ per material.
+DEPTH_FADE = (2500, 4000)
+STONE_DEPTH = """
+float range = distance(WP, Eye);
+float deep = Depth * saturate((FAR - range) / (FAR - NEAR));
+float facing = dot(V, N);
+SETUP
+[branch] if (deep < 0.05 || facing < 0.05) return WP;
+float2 size; Tex.GetDimensions(size.x, size.y);
+float mip = max(0, log2(range * PixelAngle * Scale * size.x));
+// Along a grazing ray the walk is held back, or the stone smears into streaks
+float3 ray = -V / max(facing, 0.3) * deep;
+int steps = (int)lerp(18, 8, saturate(facing));
+float before = 0, gap = 1;
+float3 hit = WP;
+[loop] for (int i = 1; i <= steps; ++i)
+{
+    float t = (float)i / steps;
+    float3 p = (WP + ray * t) * Scale;
+    float h = 0;
+    HEIGHT
+    float over = (1 - h) - t;
+    if (over <= 0)
+    {
+        // Between the last step above the stone and the first below it
+        hit = WP + ray * lerp(before, t, gap / max(gap - over, 1e-4));
+        break;
+    }
+    before = t; gap = over; hit = WP + ray * t;
+}
+return hit;
+""".replace("NEAR", str(DEPTH_FADE[0])).replace("FAR", str(DEPTH_FADE[1]))
+
+# The height is blended over the three projections like the colour is, so no seam shows round a corner or a tower
+WALL_DEPTH = STONE_DEPTH.replace("SETUP", """
+float3 w = pow(abs(N), 4); w /= dot(w, 1); w *= step(0.02, w); w /= dot(w, 1);
+""").replace("HEIGHT", """
+    [branch] if (w.x > 0) h += Tex.SampleLevel(TexSampler, p.yz, mip).r * w.x;
+    [branch] if (w.y > 0) h += Tex.SampleLevel(TexSampler, p.xz, mip).r * w.y;
+    [branch] if (w.z > 0) h += Tex.SampleLevel(TexSampler, p.xy, mip).r * w.z;
+""")
 
 # Whiteout blend (Ben Golus, "Normal Mapping for a Triplanar Shader"): each projection's tangent
 # normal is turned into world space before blending, so lighting stays right on every face of the
 # stretched kit parts.
-TRIPLANAR_NORMAL = WEIGHTS + """
-float3 tx = Tex.Sample(TexSampler, p.yz).xyz * 2 - 1;
-float3 ty = Tex.Sample(TexSampler, p.xz).xyz * 2 - 1;
-float3 tz = Tex.Sample(TexSampler, p.xy).xyz * 2 - 1;
+TRIPLANAR_NORMAL = FLAT + """
+float3 tx = Tex.SampleGrad(TexSampler, p.yz, px.yz, py.yz).xyz * 2 - 1;
+float3 ty = Tex.SampleGrad(TexSampler, p.xz, px.xz, py.xz).xyz * 2 - 1;
+float3 tz = Tex.SampleGrad(TexSampler, p.xy, px.xy, py.xy).xyz * 2 - 1;
 tx.xy *= Strength; ty.xy *= Strength; tz.xy *= Strength;
 float3 nx = float3(tx.xy + N.zy, abs(tx.z) * N.x);
 float3 ny = float3(ty.xy + N.xz, abs(ty.z) * N.y);
@@ -113,36 +168,71 @@ return normalize(float3(t.xy + N.xz, abs(t.z) * N.y).xzy);
 MASK_SIZE = 2048
 
 # Mask: r = inside the walls, g = citadel, b = Hevsel gardens. Slopes turn to bare rock.
-TERRAIN_BLEND = """
-float2 uv = WP.xy / (Tile * 100);
-float3 mask = Mask.Sample(MaskSampler, WP.xy / Extent + 0.5).rgb;
+TERRAIN_MASKS = """
+float3 mask = Mask.Sample(MaskSampler, Flat.xy / Extent + 0.5).rgb;
 // Red is half inside the walls and full on the avenues
 float paving = saturate(mask.r * 2) * (1 - mask.g);
 float avenue = smoothstep(0.7, 0.8, mask.r);
+"""
+
+# Flat is the ground itself; WP is where the view meets the sunken paving. The gradients come from the first.
+TERRAIN_BLEND = TERRAIN_MASKS + """
+float2 uv = WP.xy / (Tile * 100);
+float2 gx = ddx(Flat.xy / (Tile * 100));
+float2 gy = ddy(Flat.xy / (Tile * 100));
 float grass = max(mask.g, mask.b);
 float rock = saturate((0.85 - N.z) * 4);
 """
 
-TERRAIN_COLOR = TERRAIN_BLEND + """
-float3 ground = Ground.Sample(GroundSampler, uv).rgb * GAIN;
+# The avenues are laid in larger setts than the lanes
+TERRAIN_PAVED = "lerp(Paving.SampleGrad(PavingSampler, uv * 2, gx * 2, gy * 2).rgb, Paving.SampleGrad(PavingSampler, uv, gx, gy).rgb AVENUE_GAIN, avenue)"
+
+# Smooth noise from the position alone
+TERRAIN_NOISE = """
+struct Noise
+{
+    float at(float2 p) { float3 q = frac(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
+    float smooth(float2 p)
+    {
+        float2 i = floor(p), f = frac(p);
+        f = f * f * (3 - 2 * f);
+        return lerp(lerp(at(i), at(i + float2(1, 0)), f.x), lerp(at(i + float2(0, 1)), at(i + float2(1, 1)), f.x), f.y);
+    }
+} noise;
+float2 metres = Flat.xy / 100;
+float tufts = noise.smooth(metres * 0.21);
+float cover = noise.smooth(metres * 0.045) * 0.5 + tufts * 0.32 + noise.smooth(metres * 1.1) * 0.18;
+"""
+
+TERRAIN_COLOR = TERRAIN_BLEND + TERRAIN_NOISE + """
+float3 ground = Ground.SampleGrad(GroundSampler, uv, gx, gy).rgb * GAIN;
 // A much larger, blurred sample of the same texture breaks up the repeat over open country.
 // A small mip keeps it to soft patches: at full sharpness its clumps show as boulders from the air.
 float macro = dot(Ground.SampleLevel(GroundSampler, uv / 23, 5).rgb, 1.0 / 3) * GAIN * 2;
-float3 tint = lerp(lerp(Earth, Grass, grass), Rock, rock);
+// Spring grass comes up in patches over open country, and bare earth shows through where it is thick
+grass = lerp(0.6 * smoothstep(0.47, 0.62, cover), lerp(0.45, 1, smoothstep(0.34, 0.52, cover)), grass);
+float3 green = lerp(Grass, float3(0.22, 0.19, 0.09), 0.45 + 0.4 * smoothstep(0.35, 0.75, tufts));
+float3 tint = lerp(lerp(Earth, green, grass), Rock, rock);
 float3 open = dot(ground, 1.0 / 3) * tint * lerp(1, macro, 0.6) * 2;
-// The avenues are laid in larger, darker basalt setts than the lanes
-float3 stone = lerp(Paving.Sample(PavingSampler, uv * 2).rgb, Paving.Sample(PavingSampler, uv).rgb * 0.5, avenue) * Stone;
+// The avenues' basalt is darker as well
+float3 stone = PAVED * Stone;
+// Trodden earth lies on the paving here and there
+stone = lerp(stone, Earth * 0.55, 0.4 * smoothstep(0.48, 0.66, cover));
 return lerp(open, stone, paving);
-""".replace("GAIN", str(GROUND_GAIN))
-
-# The normal maps are stored as plain data (see texture()), so they are unpacked here
-TERRAIN_NORMAL = TERRAIN_BLEND + """
-return normalize(lerp(Ground.Sample(GroundSampler, uv), Paving.Sample(PavingSampler, uv * 2), paving).rgb * 2 - 1);
-"""
+""".replace("PAVED", TERRAIN_PAVED.replace("AVENUE_GAIN", "* 0.5")).replace("GAIN", str(GROUND_GAIN))
 
 TERRAIN_DATA = TERRAIN_BLEND + """
-return lerp(Ground.Sample(GroundSampler, uv), Paving.Sample(PavingSampler, uv * 2), paving).rgb;
-"""
+return lerp(Ground.SampleGrad(GroundSampler, uv, gx, gy).rgb, PAVED, paving);
+""".replace("PAVED", TERRAIN_PAVED.replace(" AVENUE_GAIN", ""))
+
+# The normal maps are stored as plain data (see texture()), so they are unpacked here
+TERRAIN_NORMAL = TERRAIN_DATA.replace("return lerp(", "return normalize(lerp(").replace(", paving);", ", paving) * 2 - 1);")
+
+# Only the paving is sunken; open ground stays as the terrain has it
+TERRAIN_DEPTH = STONE_DEPTH.replace("SETUP", TERRAIN_MASKS + """
+deep *= paving;
+Scale *= avenue < 0.5 ? 2 : 1;
+""").replace("HEIGHT", "h = Tex.SampleLevel(TexSampler, p.xy, mip).r;")
 
 assets = unreal.AssetToolsHelpers.get_asset_tools()
 eal = unreal.EditorAssetLibrary
@@ -313,6 +403,29 @@ def custom(mat, x, y, code, output, inputs):
     return expr(mat, unreal.MaterialExpressionCustom, x, y, code=code, output_type=output, inputs=pins)
 
 
+def stone_depth(mat, code, wp, n, scale, height, depth, extra=None):
+    """World position moved into the stone along the view; the flat position itself on low material quality."""
+    extra = extra or {}
+    node = custom(mat, -2100, 0, code, unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+                  ["Tex", "WP", "N", "Scale", "V", "Eye", "Depth", "PixelAngle"] + list(extra))
+    # Angle one pixel covers, for the mip level: the width of the view over its pixels
+    fov = expr(mat, unreal.MaterialExpressionViewProperty, -2500, 500, property=unreal.MaterialExposedViewProperty.MEVP_TAN_HALF_FIELD_OF_VIEW)
+    pixels = expr(mat, unreal.MaterialExpressionViewProperty, -2500, 600, property=unreal.MaterialExposedViewProperty.MEVP_VIEW_SIZE)
+    angle = custom(mat, -2300, 550, "return 2 * Tan.x / Size.x;", unreal.CustomMaterialOutputType.CMOT_FLOAT1, ["Tan", "Size"])
+    link(fov, angle, "Tan")
+    link(pixels, angle, "Size")
+    for source, pin in ((height, "Tex"), (wp, "WP"), (n, "N"), (scale, "Scale"), (depth, "Depth"), (angle, "PixelAngle"),
+                        (expr(mat, unreal.MaterialExpressionCameraVectorWS, -2500, 300), "V"),
+                        (expr(mat, unreal.MaterialExpressionCameraPositionWS, -2500, 400), "Eye")):
+        link(source, node, pin)
+    for pin, source in extra.items():
+        link(source, node, pin)
+    switch = expr(mat, unreal.MaterialExpressionQualitySwitch, -1900, 0)
+    link(node, switch, "Default")
+    link(wp, switch, "Low")
+    return switch
+
+
 def surface_material():
     """World-aligned stone: the kit stretches a few meshes to any size, so UVs cannot carry the texture."""
     mat = load_or_create(MATERIALS, "M_Surface", unreal.Material, unreal.MaterialFactoryNew())
@@ -337,10 +450,19 @@ def surface_material():
 
     scale = per_metre("TileMeters", 3.0, 300)
 
-    def sample(tex, code, output, y, tile=scale, normal=False):
-        node = custom(mat, -1100, y, code, output, ["Tex", "WP", "N", "Scale"] + (["Strength"] if normal else []))
+    deep = stone_depth(mat, WALL_DEPTH, wp, n, scale,
+                       expr(mat, unreal.MaterialExpressionTextureObjectParameter, -2500, 0, parameter_name="Height",
+                            texture=texture(SURFACES["Basalt"][0], "height"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS),
+                       expr(mat, unreal.MaterialExpressionScalarParameter, -2500, 200, parameter_name="DepthCm", default_value=0.0))
+
+    def sample(tex, code, output, y, tile=scale, normal=False, at=wp):
+        flat_too = "Flat *" in code
+        node = custom(mat, -1100, y, code, output, ["Tex", "WP", "N", "Scale"] + (["Flat"] if flat_too else [])
+                      + (["Strength"] if normal else []))
         link(tex, node, "Tex")
-        link(wp, node, "WP")
+        link(at, node, "WP")
+        if flat_too:
+            link(wp, node, "Flat")
         link(n, node, "N")
         link(tile, node, "Scale")
         if normal:
@@ -350,7 +472,7 @@ def surface_material():
     def projected(name, y, desktop, phone, output, normal=False):
         tex = expr(mat, unreal.MaterialExpressionTextureObjectParameter, -1500, y, parameter_name=name)
         switch = expr(mat, unreal.MaterialExpressionFeatureLevelSwitch, -800, y)
-        link(sample(tex, desktop, output, y, normal=normal), switch, "Default")
+        link(sample(tex, desktop, output, y, normal=normal, at=deep), switch, "Default")
         link(sample(tex, phone, output, y + 150, normal=normal), switch, "ES3_1")
         return tex, switch
 
@@ -414,13 +536,14 @@ def surface_material():
 def surface(master, name, source, tint, saturation, tile, strength, macro):
     mi = load_or_create(MATERIALS, f"MI_{name}", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
     mel.set_material_instance_parent(mi, master)
-    for param, short in (("BaseColor", "diff"), ("Normal", "nor"), ("ARM", "arm")):
+    for param, short in (("BaseColor", "diff"), ("Normal", "nor"), ("ARM", "arm"), ("Height", "height")):
         mel.set_material_instance_texture_parameter_value(mi, param, texture(source, short))
     mel.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(*tint, 1.0))
     mel.set_material_instance_scalar_parameter_value(mi, "Saturation", saturation)
     mel.set_material_instance_scalar_parameter_value(mi, "TileMeters", tile)
     mel.set_material_instance_scalar_parameter_value(mi, "NormalStrength", strength)
     mel.set_material_instance_scalar_parameter_value(mi, "MacroAmount", macro)
+    mel.set_material_instance_scalar_parameter_value(mi, "DepthCm", DEPTHS[name])
     if name in BANDS:
         band_tint, metres = BANDS[name]
         mel.set_material_instance_scalar_parameter_value(mi, "Banding", 1.0)
@@ -438,7 +561,7 @@ def terrain_material():
     wp = expr(mat, unreal.MaterialExpressionWorldPosition, -1500, 0)
     n = expr(mat, unreal.MaterialExpressionVertexNormalWS, -1500, 100)
     shared = {
-        "WP": wp,
+        "Flat": wp,
         "N": n,
         "Mask": expr(mat, unreal.MaterialExpressionTextureObjectParameter, -1500, 200, parameter_name="Mask", texture=mask,
                      sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS),
@@ -452,6 +575,21 @@ def terrain_material():
         for i, (name, value) in enumerate((("Earth", (0.3, 0.24, 0.16)), ("Grass", (0.1, 0.17, 0.05)),
                                            ("Rock", (0.12, 0.11, 0.1)), ("Stone", (0.3, 0.29, 0.28))))
     }
+
+    tile = expr(mat, unreal.MaterialExpressionMultiply, -2900, 100, const_b=100.0)
+    link(shared["Tile"], tile, "A")
+    scale = expr(mat, unreal.MaterialExpressionDivide, -2700, 100, const_a=1.0)
+    link(tile, scale, "B")
+    sunken = stone_depth(mat, TERRAIN_DEPTH, wp, n, scale,
+                         expr(mat, unreal.MaterialExpressionTextureObjectParameter, -2500, 0, parameter_name="Paving_height",
+                              texture=texture(TERRAIN["Paving"], "height"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS),
+                         expr(mat, unreal.MaterialExpressionScalarParameter, -2500, 200, parameter_name="DepthCm",
+                              default_value=DEPTHS["Street"]),
+                         {pin: shared[pin] for pin in ("Flat", "Mask", "Extent")})
+    at = expr(mat, unreal.MaterialExpressionFeatureLevelSwitch, -1700, 0)
+    link(sunken, at, "Default")
+    link(wp, at, "ES3_1")
+    shared["WP"] = at
 
     def blend(short, code, y, extra=None):
         inputs = dict(shared, **(extra or {}))

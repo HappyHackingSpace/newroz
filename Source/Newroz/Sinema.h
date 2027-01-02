@@ -36,6 +36,8 @@ struct FSinemaAyari
 	bool bYerdenYuksek = false;
 	/** Eski fotoğraf rengi. */
 	bool bSepya = false;
+	/** Verilirse kamerayı duraklar değil bu sürer: geçen süreye göre gözün ve baktığı yerin konumu. */
+	TFunction<void(float /*Zaman*/, FVector& /*Goz*/, FVector& /*Bak*/)> Kamera;
 	/** Her karede, baştan beri geçen süreyle çağrılır. */
 	TFunction<void(float)> HerKare;
 	/** Kamera oyuncuya dönerken (ekran karanlıkken) çağrılır. */

@@ -265,7 +265,8 @@ void USinema::Yerlestir(float DeltaTime)
 		return FMath::CubicInterp(P1, (P2 - D[Once].*Alan) * 0.5, P2, (D[Sonra].*Alan - P1) * 0.5, double(Oran));
 	};
 	FVector Goz = B == A ? D[A].Goz : Egri(&FSinemaDuragi::Goz);
-	const FVector Bak = B == A ? D[A].Bak : Egri(&FSinemaDuragi::Bak);
+	FVector Bak = B == A ? D[A].Bak : Egri(&FSinemaDuragi::Bak);
+	if (Ayar.Kamera) Ayar.Kamera(Zaman, Goz, Bak);
 
 	if (Ayar.bYerdenYuksek)
 	{
@@ -299,6 +300,7 @@ void USinema::Birak()
 	Kamera.Reset();
 	UE_LOG(LogSinema, Log, TEXT("Sinematik bitti (%.0f/%.0f sn%s)"), Zaman, Toplam, bGecildi ? TEXT(", geçildi") : TEXT(""));
 
+	Ayar.Kamera = nullptr;
 	Ayar.HerKare = nullptr;
 	const TFunction<void(bool)> Bitince = MoveTemp(Ayar.Bitince);
 	Ayar.Bitince = nullptr;

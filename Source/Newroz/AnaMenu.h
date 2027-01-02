@@ -89,6 +89,8 @@ private:
 	void Degisti();
 	void CanliUygula();
 	void YazilariYenile();
+	void DiliYenile();
+	void SonrakiDil();
 	void TusuDinle(ETusEylemi Eylem);
 	void DinlemeyiBitir();
 	void TusGeldi(const FKey& Tus);
@@ -108,6 +110,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> SarsintiYazisi;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> RenkYazisi;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> KaliteYazisi;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> DilYazisi;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> DilNotu;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> TusMesaji;
 	UPROPERTY(Transient) TArray<TObjectPtr<UTextBlock>> TusYazilari;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMenuDugmesi>> TusDugmeleri;

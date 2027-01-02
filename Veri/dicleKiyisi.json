@@ -1,0 +1,48 @@
+{
+  "modeller": [
+    { "id": "fiskaya", "model": "SM_Fiskaya", "x": 246.5, "z": -122, "y": -13.2 },
+    { "id": "suKemeri", "model": "SM_SuKemeri", "x": 246.5, "z": -122, "y": -13.2 },
+    { "id": "degirmen", "model": "SM_Degirmen", "x": 246.5, "z": -122, "y": -13.2 },
+    { "id": "fiskayaSuyu", "model": "SM_FiskayaSuyu", "x": 246.5, "z": -122, "y": -13.2, "carpisma": false },
+    { "id": "iskele", "model": "SM_Iskele", "x": 339, "z": -60, "y": -13.35 },
+    { "id": "pinar", "model": "SM_Pinar", "x": 264, "z": 60 },
+    { "id": "pinarSuyu", "model": "SM_PinarSuyu", "x": 264, "z": 60, "carpisma": false },
+    { "id": "karadakiSandal", "model": "SM_Sandal", "x": 334.5, "z": -74, "yukari": 0.24, "yon": 68, "yatis": 13 }
+  ],
+  "carklar": [
+    { "id": "degirmenCarki", "model": "SM_DegirmenCarki", "x": 299.1, "z": -122, "y": -12.25, "hiz": 95, "engelYaricap": 1.0, "engelAlt": -0.9, "engelUst": 3.3 }
+  ],
+  "rampalar": [
+    { "id": "iskeleBasamagi", "x0": 349.6, "z0": -60, "y0": -13.35, "x1": 352.0, "z1": -60, "y1": -14.83, "genislik": 1.4 }
+  ],
+  "yuzenler": [
+    { "id": "iskeledekiSandal", "model": "SM_Sandal", "x": 355.6, "z": -60.3, "y": -15.43, "yon": 88, "salinim": 0.035, "yatis": 2.2 },
+    { "id": "iskeledekiKelek", "model": "SM_Kelek", "x": 352.2, "z": -66.2, "y": -15.5, "yon": 91, "salinim": 0.02, "yatis": 0.7 },
+    { "id": "nehirdekiSandal", "model": "SM_Sandal", "x": 371, "z": -22, "y": -15.43, "yon": 74, "salinim": 0.05, "yatis": 3.2 },
+    { "id": "nehirdekiKelek", "model": "SM_Kelek", "x": 381, "z": 74, "y": -15.5, "yon": 99, "salinim": 0.025, "yatis": 0.9 }
+  ],
+  "patikalar": [
+    { "id": "kiyi", "genislik": 2.4, "noktalar": [[320, -200], [323, -165], [327.5, -122], [332.5, -82], [335.5, -58], [338, -36], [341.5, 0], [344, 40], [344.5, 80], [342, 120], [337, 160], [331, 200], [321, 255], [311, 315], [307, 372]] },
+    { "id": "hevsel", "genislik": 2.2, "noktalar": [[268, 38], [283, 30], [302, 26], [322, 14], [341, 2]] },
+    { "id": "degirmenYolu", "genislik": 2.0, "noktalar": [[327.4, -124], [319, -127.3], [311, -127.2], [303, -127]] },
+    { "id": "pinarYolu", "genislik": 1.6, "noktalar": [[270, 38], [268.5, 48], [266.6, 57.6]] }
+  ],
+  "dereler": [
+    { "id": "degirmenAyagi", "genislik": 2.0, "noktalar": [[302.4, -122], [310, -121.2], [318, -119.4], [327, -120.6], [335, -118], [345, -118.6]] },
+    { "id": "pinarAyagi", "genislik": 0.8, "noktalar": [[264.9, 59.8], [274, 63], [291, 58.5], [309, 64], [328, 61.5], [353, 66]] }
+  ],
+  "sesler": [
+    { "id": "selale", "ses": "S_Water", "x": 239.5, "z": -122, "y": -9.5, "guc": 1.0, "perde": 1.15, "ic": 5, "dis": 38 },
+    { "id": "cark", "ses": "S_Water", "x": 299, "z": -122.5, "y": -12.2, "guc": 0.6, "perde": 1.3, "ic": 2, "dis": 14 },
+    { "id": "pinar", "ses": "S_Water", "x": 264.3, "z": 60, "guc": 0.35, "perde": 1.45, "ic": 1, "dis": 9 }
+  ],
+  "isiklar": [
+    { "id": "kandil", "x": 298.4, "z": -120.1, "y": -8.6, "siddet": 4.5, "erim": 8 }
+  ],
+  "otsuz": [
+    { "id": "fiskaya", "x0": 214, "z0": -148, "x1": 249, "z1": -96 },
+    { "id": "suKemeri", "x0": 245, "z0": -122.8, "x1": 294, "z1": -121.2 },
+    { "id": "degirmen", "x0": 292.1, "z0": -130, "x1": 306.2, "z1": -118.2 },
+    { "id": "pinar", "x0": 262, "z0": 58, "x1": 265.2, "z1": 62 }
+  ]
+}

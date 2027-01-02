@@ -19,7 +19,7 @@ Fabric, ablak stone, wood, kilim and the other textures are generated in code.
 
 ## Unreal textures
 
-`Araclar/build_kit.py` imports the 1K JPG sets below into `Content/Malzemeler/Dokular` (DirectX normal maps, so no green-channel flip is needed). All are CC0 from Poly Haven.
+`Araclar/build_kit.py` imports the 1K JPG sets below into `Content/Malzemeler/Dokular` (DirectX normal maps, so no green-channel flip is needed). The `_height` maps of the stone and wood sets sink the joints between the stones. All are CC0 from Poly Haven.
 
 | Assets | Poly Haven asset | Author | Used for |
 | --- | --- | --- | --- |
@@ -28,4 +28,27 @@ Fabric, ablak stone, wood, kilim and the other textures are generated in code.
 | `T_sparse_grass_*` | [sparse_grass](https://polyhaven.com/a/sparse_grass) | Amal Kumar | Open ground of the terrain: earth, grass and rock under a tint |
 | `T_cobblestone_floor_08_*` | [cobblestone_floor_08](https://polyhaven.com/a/cobblestone_floor_08) | Rob Tuytel | Paving inside the walls, avenues and squares |
 
+`Araclar/dicle_kiyisi_kur.py` imports these for the river bank in the same way:
+
+| Assets | Poly Haven asset | Author | Used for |
+| --- | --- | --- | --- |
+| `T_rock_face_03_*` | [rock_face_03](https://polyhaven.com/a/rock_face_03) | Dario Barresi, Rico Cilliers | Fiskaya's basalt, boulders, millstones |
+| `T_rough_wood_*` | [rough_wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel | Jetty, boats, rafts, mill wheel and timber |
+| `T_rocky_trail_*` | [rocky_trail](https://polyhaven.com/a/rocky_trail) | Amal Kumar | Path, stream banks, earth roof |
+| `T_brown_leather_*` | [brown_leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel | Skins under the rafts |
+| `T_hessian_230_*` | [hessian_230](https://polyhaven.com/a/hessian_230) | colormass, Rico Cilliers | Sacks and rope |
+
+`Araclar/yapi_kur.py` imports these for the houses, streets and monuments in the same way; it also uses `T_rough_wood_*` and `T_hessian_230_*` from above:
+
+| Assets | Poly Haven asset | Author | Used for |
+| --- | --- | --- | --- |
+| `T_stone_wall_05_*` | [stone_wall_05](https://polyhaven.com/a/stone_wall_05) | Charlotte Baglioni | Cut basalt, and the black and white courses of the mosques |
+| `T_sandstone_blocks_08_*` | [sandstone_blocks_08](https://polyhaven.com/a/sandstone_blocks_08) | Rob Tuytel | Cut limestone |
+| `T_clay_plaster_*` | [clay_plaster](https://polyhaven.com/a/clay_plaster) | Amal Kumar | Lime plaster, clay oven |
+| `T_brown_mud_dry_*` | [brown_mud_dry](https://polyhaven.com/a/brown_mud_dry) | Rob Tuytel | Earth roofs, grain |
+| `T_clay_roof_tiles_02_*` | [clay_roof_tiles_02](https://polyhaven.com/a/clay_roof_tiles_02) | Amal Kumar | Roof of the courthouse |
+| `T_rock_surface_*` | [rock_surface](https://polyhaven.com/a/rock_surface) | Amal Kumar | Carved stone: quoins, window and door frames, mouldings; tinted grey for lead roofs |
+
 `T_TerrainMask` is drawn by the script from `Veri/harita.json`: red inside the walls and brighter on the avenues, green in the citadel, blue for the Hevsel gardens.
+
+`T_Ufuk` is drawn by `Araclar/ufuk_verisi.py` from real elevation data: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, which here is [SRTM](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-digital-elevation-shuttle-radar-topography-mission-srtm-1), courtesy of the U.S. Geological Survey. It holds the slope, the true height and the valleys of the land within 95 km of Diyarbakır.

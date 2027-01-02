@@ -6,6 +6,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HalkKarakteri.h"
+#include "IcMekan.h"
 #include "Kismet/GameplayStatics.h"
 #include "KitKarakter.h"
 #include "NewrozAtesi.h"
@@ -145,6 +146,21 @@ void UAmbientAudio::LoadPlaces()
 void UAmbientAudio::UpdatePlaces(const FVector& Listener, float DeltaSeconds)
 {
 	UWorld* World = GetWorld();
+	// Inside a room the walls keep most of the outside out
+	const UIcMekan* Room = World->GetSubsystem<UIcMekan>();
+	const float Heard = Room ? Room->DisSes() : 1.f;
+	if (Heard != Outside)
+	{
+		Outside = Heard;
+		if (Wind)
+		{
+			Wind->SetVolumeMultiplier(WindVolume * Outside);
+		}
+		if (Water)
+		{
+			Water->SetVolumeMultiplier(WaterVolume * Outside);
+		}
+	}
 	HammerIn -= DeltaSeconds;
 	if (Smithy && HammerSound && !bSmithHushed && HammerIn <= 0.f)
 	{
@@ -153,7 +169,7 @@ void UAmbientAudio::UpdatePlaces(const FVector& Listener, float DeltaSeconds)
 		// A one-shot out of earshot would only take a voice
 		if (FVector::DistSquared(Listener, *Smithy) < FMath::Square(FarInner + FarReach))
 		{
-			UGameplayStatics::PlaySoundAtLocation(World, HammerSound, *Smithy, HammerVolume, FMath::FRandRange(0.94f, 1.06f), 0.f, Far);
+			UGameplayStatics::PlaySoundAtLocation(World, HammerSound, *Smithy, HammerVolume * Outside, FMath::FRandRange(0.94f, 1.06f), 0.f, Far);
 		}
 	}
 

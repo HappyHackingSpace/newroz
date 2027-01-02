@@ -1,0 +1,25 @@
+{
+  "aciklama": "Yörenin kuşları (#45); güvercinler ayrı, yerlerini harita.json yollarından alır. Bütün x, z ve ölçüler plan metresi. yuvalar: leylek yuvası; gomme, yuvanın değdiği yüzeyden ne kadar aşağı oturduğu, tepe (varsa) o yüzeyin yüksekliği, leylek, içindeki kuş sayısı, yon, derece (0 = doğu, 90 = güney). suzulenler: ısınan havada dönerek süzülen leylekler. ebabiller: surların çevresinde dolanan sürüler; yaricap doğu-batı ve kuzey-güney, yukseklik surun dibinden. akbalikcillar: her biri ürkünce sıradaki durağa uçar; duraklar kıyıya yakın yazılır, oyunda su kenarına oturtulur. camurcunlar: suda yüzen öbekler. Türlerin kaynakları docs/HIKAYE.md'de.",
+  "yuvalar": [
+    { "yer": "Nebi Camii'nin minaresi", "x": 10, "z": -117, "tepe": 30.5, "gomme": 0.3, "leylek": 2, "yon": 60 },
+    { "yer": "Mardin Kapı'nın doğusundaki köşe burcu", "x": 48, "z": 163, "gomme": 0.05, "leylek": 1, "yon": 20 }
+  ],
+  "suzulenler": [
+    { "x": 270, "z": 60, "yaricap": 55, "yukseklik": 95, "sayi": 3 }
+  ],
+  "ebabiller": [
+    { "yer": "Dağ Kapı", "x": 8, "z": -140, "yaricap": [70, 34], "yukseklik": 27, "sayi": 12 },
+    { "yer": "Urfa Kapı", "x": -195, "z": 20, "yaricap": [32, 62], "yukseklik": 28, "sayi": 9 },
+    { "yer": "Yeni Kapı", "x": 165, "z": 15, "yaricap": [36, 66], "yukseklik": 24, "sayi": 12 }
+  ],
+  "akbalikcillar": [
+    { "duraklar": [[347, 10], [349, 62], [347, 118]] },
+    { "duraklar": [[349, 82], [343, -36], [348, 34]] },
+    { "duraklar": [[312, 372], [317, 318], [327, 262]] }
+  ],
+  "camurcunlar": [
+    { "x": 360, "z": 28, "yaricap": 7, "erkek": 4, "disi": 3 },
+    { "x": 362, "z": 98, "yaricap": 6, "erkek": 2, "disi": 3 },
+    { "x": 330, "z": 340, "yaricap": 7, "erkek": 3, "disi": 3 }
+  ]
+}
