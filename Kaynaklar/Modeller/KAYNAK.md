@@ -83,3 +83,24 @@ python Araclar/kuslar/doku.py Kaynaklar/Modeller/kuslar
 blender -b --factory-startup -P Araclar/kuslar/model.py -- Kaynaklar/Modeller/kuslar Kaynaklar/Modeller/kuslar
 UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script="Araclar/kuslar/aktar.py" -unattended -nosplash -AllowCommandletRendering
 ```
+
+## Zemin örtüsü
+
+`doga/` altındaki ot, çiçek, çalı, çakıl ve kayalar [Poly Haven](https://polyhaven.com)'ın [CC0](https://creativecommons.org/publicdomain/zero/1.0/) modellerinden `Araclar/yer_ortusu.py` ile hazırlandı: öbek hâline getirildi, üç uzaklık düzeyine indirildi.
+
+| Dosya | Kaynak |
+| --- | --- |
+| `Ot1`, `Ot2`, `Tutam` | [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01) |
+| `OtUzun` | [Grass Medium 02](https://polyhaven.com/a/grass_medium_02) |
+| `Hindiba1`, `Hindiba2` | [Dandelion 01](https://polyhaven.com/a/dandelion_01) |
+| `Yabani` | [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) |
+| `Cakil1`, `Cakil2` | [Namaqualand Stones 01](https://polyhaven.com/a/namaqualand_stones_01) |
+| `Kaya1`, `Kaya2` | [Namaqualand Rocks 01](https://polyhaven.com/a/namaqualand_rocks_01) |
+| `Cali1`, `Cali2` | [Shrub 02](https://polyhaven.com/a/shrub_02) |
+
+`Tutam` oyundaki `SM_GrassTuft`tur: surların çatlaklarında ve toprak damlarda biter. Taşların rengi oyunda bazalta yaklaştırılır. Yeniden üretmek için:
+
+```bash
+blender -b --factory-startup --python Araclar/yer_ortusu.py   # Blender 4.5
+UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script=Araclar/yer_ortusu_aktar.py -AllowCommandletRendering
+```

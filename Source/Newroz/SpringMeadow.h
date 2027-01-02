@@ -9,7 +9,8 @@ class UMaterialInterface;
 class UStaticMesh;
 
 /**
- * Newroz is in March: grass, nergis and gelincik grow on the banks of the Dicle and on the mound.
+ * Newroz is in March: grass, nergis and gelincik grow on the banks of the Dicle and on the mound,
+ * and the country around the walls has grass in patches, with stones and scrub between them.
  * The meadow only exists around the player, a 24 m cell at a time, because the river bank is far too
  * large to plant whole. Where things grow comes from the plan in Veri/harita.json, so nothing is
  * placed by hand and the map file is not touched.
@@ -30,23 +31,24 @@ protected:
 private:
 	struct FCell
 	{
-		/** Most of the grass, drawn only close by. */
-		TWeakObjectPtr<UInstancedStaticMeshComponent> Near;
-		/** The rest of the grass, which stays to the edge of the meadow. */
-		TWeakObjectPtr<UInstancedStaticMeshComponent> Far;
-		TWeakObjectPtr<UInstancedStaticMeshComponent> Flowers;
+		/** One for each kind of plant or stone that the cell has. */
+		TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Patches;
 	};
 
 	/** How green the plan says a spot is, 0 to 1, before looking at what actually stands there. */
 	double Green(const FVector2D& Metres) const;
+	/** 1 in the open country outside the walls, 0 in the city and in the river. */
+	double Open(const FVector2D& Metres) const;
 	FCell Plant(const FIntPoint& Cell, const AActor* Player);
-	UInstancedStaticMeshComponent* Patch(UStaticMesh* Mesh, double DrawnWithin, int32 CustomFloats);
+	UInstancedStaticMeshComponent* Patch(UStaticMesh* Mesh, double DrawnWithin, int32 CustomFloats, bool bShadow);
 	void Clear(FCell& Cell);
 
 	UPROPERTY()
-	TObjectPtr<UStaticMesh> Tuft;
+	TArray<TObjectPtr<UStaticMesh>> Species;
 	UPROPERTY()
-	TObjectPtr<UStaticMesh> Flower;
+	TObjectPtr<UStaticMesh> Gelincik;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> Nergis;
 
 	/** Owns every patch, so they are cleaned up with the world. */
 	UPROPERTY()

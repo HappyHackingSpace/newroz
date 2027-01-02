@@ -2,6 +2,7 @@
 
 #include "Algo/MaxElement.h"
 #include "Algo/MinElement.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "DicleKiyisi.h"
 #include "Dom/JsonObject.h"
@@ -25,24 +26,75 @@ namespace Meadow
 	constexpr double Reach = 66.0;
 	/** A cell is dropped a little further out than it is planted, so pacing on a border does not rebuild it. */
 	constexpr double Keep = Reach + CellSize;
-	constexpr double NearGrass = 34.0;
+	constexpr double NearGrass = 30.0;
 	/** Height and greenness are sampled on a grid across the cell and blended in between. */
 	constexpr int32 Samples = 7;
 
 	/** Plants on a full cell at the highest foliage level. */
-	constexpr int32 TuftsPerCell = 760;
 	constexpr int32 FlowersPerCell = 120;
 	/** Share of plants kept at foliage levels 0 to 3: a weak phone draws a quarter of them. */
 	constexpr double Share[] = {0.25, 0.5, 0.75, 1.0};
-	/** Seven in ten tufts are only drawn close by. */
-	constexpr double NearShare = 0.7;
+
+	/**
+	 * What covers the ground. The meadow by the river and on the mound is lush; the country around the walls
+	 * has grass in patches, the same ones M_Terrain paints green, and stones on the bare earth between them.
+	 */
+	struct FSpecies
+	{
+		const TCHAR* Mesh;
+		/** Spots tried on a full cell at the highest foliage level. */
+		int32 PerCell;
+		/** Chance that a spot grows one: in the lush meadow, in a green patch of open country, on bare earth. */
+		float Lush, Patch, Bare;
+		float Small, Large;
+		/** Metres. */
+		double DrawnWithin;
+		/** Only what is tall enough to be missed without one. */
+		bool bShadow;
+	};
+	const FSpecies Ground[] = {
+		{TEXT("Ot1"), 680, 0.95f, 0.8f, 0.03f, 0.8f, 1.5f, NearGrass, false},
+		{TEXT("Ot2"), 430, 0.9f, 0.75f, 0.04f, 1.0f, 1.9f, Keep, false},
+		{TEXT("OtUzun"), 380, 0.7f, 0.65f, 0.05f, 0.9f, 1.7f, NearGrass, false},
+		{TEXT("Hindiba1"), 60, 0.4f, 0.35f, 0.02f, 0.8f, 1.2f, NearGrass, false},
+		{TEXT("Hindiba2"), 90, 0.4f, 0.4f, 0.06f, 0.8f, 1.3f, NearGrass, false},
+		{TEXT("Yabani"), 90, 0.3f, 0.35f, 0.15f, 0.8f, 1.5f, NearGrass, false},
+		{TEXT("Cakil1"), 110, 0.05f, 0.12f, 0.6f, 0.6f, 1.4f, NearGrass, false},
+		{TEXT("Cakil2"), 110, 0.05f, 0.15f, 0.5f, 0.7f, 1.8f, Keep, false},
+		{TEXT("Kaya1"), 26, 0.08f, 0.2f, 0.5f, 0.7f, 2.6f, Keep, true},
+		{TEXT("Kaya2"), 26, 0.08f, 0.2f, 0.5f, 0.7f, 2.8f, Keep, true},
+		{TEXT("Cali1"), 7, 0.1f, 0.3f, 0.1f, 0.5f, 1.1f, Keep, true},
+		{TEXT("Cali2"), 9, 0.1f, 0.3f, 0.15f, 0.5f, 1.0f, Keep, true},
+	};
+
+	/** The noise M_Terrain paints its patches of grass with (TERRAIN_NOISE in Araclar/build_kit.py). */
+	double Hash(double X, double Y)
+	{
+		FVector Q(FMath::Frac(X * 0.1031), FMath::Frac(Y * 0.1031), FMath::Frac(X * 0.1031));
+		Q += FVector(Q | FVector(Q.Y + 33.33, Q.Z + 33.33, Q.X + 33.33));
+		return FMath::Frac((Q.X + Q.Y) * Q.Z);
+	}
+
+	double Noise(const FVector2D& P)
+	{
+		const double X = FMath::FloorToDouble(P.X), Y = FMath::FloorToDouble(P.Y);
+		const double U = FMath::SmoothStep(0.0, 1.0, P.X - X), V = FMath::SmoothStep(0.0, 1.0, P.Y - Y);
+		return FMath::BiLerp(Hash(X, Y), Hash(X + 1, Y), Hash(X, Y + 1), Hash(X + 1, Y + 1), U, V);
+	}
+
+	/** 1 in the middle of a green patch, 0 on bare earth. */
+	double Cover(const FVector2D& Metres)
+	{
+		const double Value = Noise(Metres * 0.045) * 0.5 + Noise(Metres * 0.21) * 0.32 + Noise(Metres * 1.1) * 0.18;
+		return FMath::SmoothStep(0.47, 0.62, Value);
+	}
 
 	/** Flowers come in drifts this wide, one species to a drift. */
 	constexpr double Drift = 13.0;
 
 	/** Petal, then centre, linear. Nergis: cream petals around a yellow cup. Gelincik: red around black. */
-	const float Nergis[] = {0.86f, 0.84f, 0.72f, 0.9f, 0.52f, 0.03f};
-	const float Gelincik[] = {0.45f, 0.012f, 0.01f, 0.012f, 0.012f, 0.015f};
+	const float NergisColours[] = {0.86f, 0.84f, 0.72f, 0.9f, 0.52f, 0.03f};
+	const float GelincikColours[] = {0.45f, 0.012f, 0.01f, 0.012f, 0.012f, 0.015f};
 
 	FVector2D PlanPoint(const FJsonObject& Object)
 	{
@@ -128,9 +180,13 @@ void USpringMeadow::OnWorldBeginPlay(UWorld& World)
 	}
 	// Loaded here and not in the constructor: what a class default holds can never be rebuilt by
 	// Araclar/build_meadow.py in the same editor session. Config/DefaultGame.ini has the folder cooked.
-	Tuft = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Modeller/Doga/SM_GrassTuft.SM_GrassTuft"));
-	Flower = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Modeller/Doga/SM_Flower.SM_Flower"));
-	if (!Tuft || !Flower || River.Num() < 2)
+	for (const Meadow::FSpecies& Kind : Meadow::Ground)
+	{
+		Species.Add(LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Modeller/Doga/Yer/SM_Yer%s.SM_Yer%s"), Kind.Mesh, Kind.Mesh)));
+	}
+	Gelincik = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Modeller/Doga/SM_Flower.SM_Flower"));
+	Nergis = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Modeller/Doga/SM_Nergis.SM_Nergis"));
+	if (Species.Contains(nullptr) || !Gelincik || !Nergis || River.Num() < 2)
 	{
 		UE_LOG(LogMeadow, Warning, TEXT("Meadow meshes or the river are missing, no meadow"));
 		return;
@@ -158,7 +214,21 @@ double USpringMeadow::Green(const FVector2D& Metres) const
 	return Meadow::Step(150, 60, ToRiver) * Meadow::Step(24, 34, ToRiver);
 }
 
-UInstancedStaticMeshComponent* USpringMeadow::Patch(UStaticMesh* Mesh, double DrawnWithin, int32 CustomFloats)
+double USpringMeadow::Open(const FVector2D& Metres) const
+{
+	if (Meadow::InPolygon(Metres, Wall))
+	{
+		return 0.0;
+	}
+	double ToRiver = TNumericLimits<double>::Max();
+	for (int32 I = 0; I + 1 < River.Num(); ++I)
+	{
+		ToRiver = FMath::Min(ToRiver, FVector2D::Distance(Metres, FMath::ClosestPointOnSegment2D(Metres, River[I], River[I + 1])));
+	}
+	return Meadow::Step(24, 34, ToRiver);
+}
+
+UInstancedStaticMeshComponent* USpringMeadow::Patch(UStaticMesh* Mesh, double DrawnWithin, int32 CustomFloats, bool bShadow)
 {
 	UInstancedStaticMeshComponent* Component = NewObject<UInstancedStaticMeshComponent>(Holder);
 	Component->SetStaticMesh(Mesh);
@@ -167,7 +237,14 @@ UInstancedStaticMeshComponent* USpringMeadow::Patch(UStaticMesh* Mesh, double Dr
 	Component->SetGenerateOverlapEvents(false);
 	Component->SetCanEverAffectNavigation(false);
 	// A shadow under every blade costs more than the whole meadow
-	Component->SetCastShadow(false);
+	Component->SetCastShadow(bShadow);
+	// The sway is too small to see in the shadow, and following it would redraw the shadow map every frame
+	Component->ShadowCacheInvalidationBehavior = EShadowCacheInvalidationBehavior::Static;
+	// Nor may blades and pebbles darken the ground around them: in the shade that reads as black stains
+	Component->bAffectDistanceFieldLighting = bShadow;
+	Component->bAffectDynamicIndirectLighting = bShadow;
+	// Past this nobody sees the wind move a blade
+	Component->SetWorldPositionOffsetDisableDistance(2200);
 	Component->SetCullDistances(0, FMath::RoundToInt32(DrawnWithin * 100));
 	Component->SetNumCustomDataFloats(CustomFloats);
 	Component->SetupAttachment(Holder->GetRootComponent());
@@ -180,17 +257,20 @@ USpringMeadow::FCell USpringMeadow::Plant(const FIntPoint& Cell, const AActor* P
 	const FVector2D Origin(Cell.X * Meadow::CellSize, Cell.Y * Meadow::CellSize);
 	const double Spacing = Meadow::CellSize / (Meadow::Samples - 1);
 	double Greens[Meadow::Samples][Meadow::Samples];
+	double Opens[Meadow::Samples][Meadow::Samples];
 	double Heights[Meadow::Samples][Meadow::Samples] = {};
+	bool Grounds[Meadow::Samples][Meadow::Samples] = {};
 	double Greenest = 0.0;
 	for (int32 X = 0; X < Meadow::Samples; ++X)
 	{
 		for (int32 Y = 0; Y < Meadow::Samples; ++Y)
 		{
 			Greens[X][Y] = Green(Origin + FVector2D(X, Y) * Spacing);
-			Greenest = FMath::Max(Greenest, Greens[X][Y]);
+			Opens[X][Y] = Open(Origin + FVector2D(X, Y) * Spacing);
+			Greenest = FMath::Max3(Greenest, Greens[X][Y], Opens[X][Y]);
 		}
 	}
-	// Most cells around the city are bare: no need to look at the ground for those
+	// The city itself is paved: no need to look at the ground for those
 	if (Greenest <= 0.0)
 	{
 		return {};
@@ -202,37 +282,56 @@ USpringMeadow::FCell USpringMeadow::Plant(const FIntPoint& Cell, const AActor* P
 	{
 		Query.AddIgnoredActor(Bank->Aktor());
 	}
+	// Only open, fairly level ground grows anything: not a roof, a wall, a street slab or a cliff
+	const auto Look = [&](const FVector2D& In, double& OutHeight)
+	{
+		const FVector Above((Origin.X + In.X) * 100, (Origin.Y + In.Y) * 100, 6000);
+		FHitResult Hit;
+		const bool bGround = GetWorld()->LineTraceSingleByChannel(Hit, Above, Above - FVector(0, 0, 10000), ECC_WorldStatic, Query)
+			&& Hit.ImpactNormal.Z > 0.75 && !Cast<UInstancedStaticMeshComponent>(Hit.GetComponent());
+		OutHeight = Hit.ImpactPoint.Z;
+		return bGround;
+	};
 	for (int32 X = 0; X < Meadow::Samples; ++X)
 	{
 		for (int32 Y = 0; Y < Meadow::Samples; ++Y)
 		{
-			if (Greens[X][Y] <= 0.0)
+			if (Greens[X][Y] > 0.0 || Opens[X][Y] > 0.0)
 			{
-				continue;
+				Grounds[X][Y] = Look(FVector2D(X, Y) * Spacing, Heights[X][Y]);
 			}
-			const FVector Above = FVector((Origin.X + X * Spacing) * 100, (Origin.Y + Y * Spacing) * 100, 6000);
-			FHitResult Hit;
-			// Only open, fairly level ground grows anything: not a roof, a wall, a street slab or a cliff
-			const bool bGround = GetWorld()->LineTraceSingleByChannel(Hit, Above, Above - FVector(0, 0, 10000), ECC_WorldStatic, Query)
-				&& Hit.ImpactNormal.Z > 0.75 && !Cast<UInstancedStaticMeshComponent>(Hit.GetComponent());
-			Greens[X][Y] = bGround ? Greens[X][Y] : 0.0;
-			Heights[X][Y] = Hit.ImpactPoint.Z;
 		}
 	}
 	const double Kept = Meadow::Share[Quality];
 
-	// Blends the four samples around a spot; a plant next to a sample with no ground is left out
-	const auto At = [&](const FVector2D& In, double& OutGreen, double& OutHeight)
+	struct FSpot
 	{
+		double Green = 0.0, Open = 0.0, Height = 0.0;
+		/** All four samples around it are ground. Where only some are, at the foot of a wall, the plant has to look for itself. */
+		bool bSure = false;
+	};
+	const auto At = [&](const FVector2D& In)
+	{
+		FSpot Spot;
 		const int32 X = FMath::Min(int32(In.X / Spacing), Meadow::Samples - 2);
 		const int32 Y = FMath::Min(int32(In.Y / Spacing), Meadow::Samples - 2);
 		const double U = In.X / Spacing - X, V = In.Y / Spacing - Y;
-		const double Lowest = FMath::Min(FMath::Min(Greens[X][Y], Greens[X + 1][Y]), FMath::Min(Greens[X][Y + 1], Greens[X + 1][Y + 1]));
+		const int32 Found = Grounds[X][Y] + Grounds[X + 1][Y] + Grounds[X][Y + 1] + Grounds[X + 1][Y + 1];
+		if (Found == 0)
+		{
+			return Spot;
+		}
 		const double Corners[] = {Heights[X][Y], Heights[X + 1][Y], Heights[X][Y + 1], Heights[X + 1][Y + 1]};
 		// A drop between samples (the edge of the mound) has no height in between worth blending: plants there would float or be buried
-		const bool bStep = *Algo::MaxElement(Corners) - *Algo::MinElement(Corners) > Spacing * 100;
-		OutGreen = Lowest <= 0.0 || bStep ? 0.0 : FMath::BiLerp(Greens[X][Y], Greens[X + 1][Y], Greens[X][Y + 1], Greens[X + 1][Y + 1], U, V);
-		OutHeight = FMath::BiLerp(Heights[X][Y], Heights[X + 1][Y], Heights[X][Y + 1], Heights[X + 1][Y + 1], U, V);
+		Spot.bSure = Found == 4 && *Algo::MaxElement(Corners) - *Algo::MinElement(Corners) <= Spacing * 100;
+		Spot.Green = FMath::BiLerp(Greens[X][Y], Greens[X + 1][Y], Greens[X][Y + 1], Greens[X + 1][Y + 1], U, V);
+		Spot.Open = FMath::BiLerp(Opens[X][Y], Opens[X + 1][Y], Opens[X][Y + 1], Opens[X + 1][Y + 1], U, V);
+		Spot.Height = FMath::BiLerp(Heights[X][Y], Heights[X + 1][Y], Heights[X][Y + 1], Heights[X + 1][Y + 1], U, V);
+		return Spot;
+	};
+	const auto Free = [&](const FVector2D& In, FSpot& Spot)
+	{
+		return !(Bank && Bank->Kapali(Origin + In)) && (Spot.bSure || Look(In, Spot.Height));
 	};
 	const auto Stand = [&](FRandomStream& Random, const FVector2D& In, double Height, double Small, double Large)
 	{
@@ -240,21 +339,35 @@ USpringMeadow::FCell USpringMeadow::Plant(const FIntPoint& Cell, const AActor* P
 		return FTransform(FRotator(0, Random.FRandRange(0.f, 360.f), 0), Where, FVector(Random.FRandRange(Small, Large)));
 	};
 
-	TArray<FTransform> Near, Far, Blooms;
-	TArray<const float*> Colours;
-	FRandomStream Grass(Meadow::Seed(Cell, 1));
-	for (int32 I = 0; I < FMath::RoundToInt32(Meadow::TuftsPerCell * Kept); ++I)
+	FCell Planted;
+	for (int32 K = 0; K < Species.Num(); ++K)
 	{
-		const FVector2D In(Grass.FRand() * Meadow::CellSize, Grass.FRand() * Meadow::CellSize);
-		const bool bNear = Grass.FRand() < Meadow::NearShare;
-		const double Luck = Grass.FRand();
-		double Growth, Height;
-		At(In, Growth, Height);
-		if (Luck < Growth && !(Bank && Bank->Kapali(Origin + In)))
+		const Meadow::FSpecies& Kind = Meadow::Ground[K];
+		TArray<FTransform> Places;
+		FRandomStream Random(Meadow::Seed(Cell, 10 + K));
+		for (int32 I = 0; I < FMath::RoundToInt32(Kind.PerCell * Kept); ++I)
 		{
-			(bNear ? Near : Far).Add(Stand(Grass, In, Height, 0.9, 1.7));
+			const FVector2D In(Random.FRand() * Meadow::CellSize, Random.FRand() * Meadow::CellSize);
+			const double Luck = Random.FRand();
+			FSpot Spot = At(In);
+			if (Luck >= FMath::Max3(Kind.Lush, Kind.Patch, Kind.Bare))
+			{
+				continue;
+			}
+			const double Wild = FMath::Lerp(double(Kind.Bare), double(Kind.Patch), Spot.Open > 0.0 ? Meadow::Cover(Origin + In) : 0.0) * Spot.Open;
+			if (Luck < FMath::Lerp(Wild, double(Kind.Lush), Spot.Green) && Free(In, Spot))
+			{
+				Places.Add(Stand(Random, In, Spot.Height, Kind.Small, Kind.Large));
+			}
+		}
+		if (Places.Num() > 0)
+		{
+			UInstancedStaticMeshComponent* Plants = Patch(Species[K], Kind.DrawnWithin, 0, Kind.bShadow);
+			Plants->AddInstances(Places, false, true);
+			Planted.Patches.Add(Plants);
 		}
 	}
+	TArray<FTransform> Blooms[2];
 	FRandomStream Bloom(Meadow::Seed(Cell, 2));
 	for (int32 I = 0; I < FMath::RoundToInt32(Meadow::FlowersPerCell * Kept); ++I)
 	{
@@ -264,44 +377,38 @@ USpringMeadow::FCell USpringMeadow::Plant(const FIntPoint& Cell, const AActor* P
 		const FVector2D World = Origin + In;
 		const int32 DriftSeed = Meadow::Seed(FIntPoint(FMath::FloorToInt32(World.X / Meadow::Drift), FMath::FloorToInt32(World.Y / Meadow::Drift)), 3);
 		const double Kind = FRandomStream(DriftSeed).FRand();
-		double Growth, Height;
-		At(In, Growth, Height);
-		if (Kind < 0.4 || Luck >= Growth || (Bank && Bank->Kapali(World)))
+		FSpot Spot = At(In);
+		// Outside the meadow they keep to the green patches, and there are fewer of them
+		const double Growth = FMath::Max(Spot.Green, Spot.Open > 0.0 && Luck < 0.3 ? Spot.Open * Meadow::Cover(World) : 0.0);
+		if (Kind < 0.4 || Luck >= Growth || !Free(In, Spot))
 		{
 			continue;
 		}
 		const bool bNergis = Kind < 0.72;
-		Blooms.Add(Stand(Bloom, In, Height, bNergis ? 0.8 : 0.95, bNergis ? 1.15 : 1.4));
-		Colours.Add(bNergis ? Meadow::Nergis : Meadow::Gelincik);
+		Blooms[bNergis].Add(Stand(Bloom, In, Spot.Height, bNergis ? 0.8 : 0.95, bNergis ? 1.15 : 1.4));
 	}
 
-	FCell Planted;
-	if (Near.Num() > 0)
+	for (const bool bNergis : {false, true})
 	{
-		Planted.Near = Patch(Tuft, Meadow::NearGrass, 0);
-		Planted.Near->AddInstances(Near, false, true);
-	}
-	if (Far.Num() > 0)
-	{
-		Planted.Far = Patch(Tuft, Meadow::Keep, 0);
-		Planted.Far->AddInstances(Far, false, true);
-	}
-	if (Blooms.Num() > 0)
-	{
-		UInstancedStaticMeshComponent* Flowers = Patch(Flower, Meadow::Keep, 6);
-		Flowers->AddInstances(Blooms, false, true);
-		for (int32 I = 0; I < Colours.Num(); ++I)
+		const TArray<FTransform>& Places = Blooms[bNergis];
+		if (Places.Num() == 0)
 		{
-			Flowers->SetCustomData(I, MakeArrayView(Colours[I], 6), I == Colours.Num() - 1);
+			continue;
 		}
-		Planted.Flowers = Flowers;
+		UInstancedStaticMeshComponent* Flowers = Patch(bNergis ? Nergis : Gelincik, Meadow::Keep, 6, false);
+		Flowers->AddInstances(Places, false, true);
+		for (int32 I = 0; I < Places.Num(); ++I)
+		{
+			Flowers->SetCustomData(I, MakeArrayView(bNergis ? Meadow::NergisColours : Meadow::GelincikColours, 6), I == Places.Num() - 1);
+		}
+		Planted.Patches.Add(Flowers);
 	}
 	return Planted;
 }
 
 void USpringMeadow::Clear(FCell& Cell)
 {
-	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Patch : {Cell.Near, Cell.Far, Cell.Flowers})
+	for (const TWeakObjectPtr<UInstancedStaticMeshComponent>& Patch : Cell.Patches)
 	{
 		if (Patch.IsValid())
 		{
@@ -333,7 +440,9 @@ void USpringMeadow::Tick(float DeltaSeconds)
 		Cells.Reset();
 		Quality = Wanted;
 	}
-	const FVector2D Here(Player->GetActorLocation().X / 100, Player->GetActorLocation().Y / 100);
+	// Around the camera, not the player: a cutscene may look at a place the player is far from
+	const FVector Eye = Controller->PlayerCameraManager ? Controller->PlayerCameraManager->GetCameraLocation() : Player->GetActorLocation();
+	const FVector2D Here(Eye.X / 100, Eye.Y / 100);
 	const auto Away = [&Here](const FIntPoint& Cell)
 	{
 		return FVector2D::Distance(Here, FVector2D(Cell.X + 0.5, Cell.Y + 0.5) * Meadow::CellSize);
@@ -366,7 +475,7 @@ void USpringMeadow::Tick(float DeltaSeconds)
 	for (const FIntPoint& Cell : Missing)
 	{
 		const FCell& Planted = Cells.Add(Cell, Plant(Cell, Player));
-		if (Planted.Near.IsValid() || Planted.Far.IsValid() || Planted.Flowers.IsValid())
+		if (Planted.Patches.Num() > 0)
 		{
 			break;
 		}
