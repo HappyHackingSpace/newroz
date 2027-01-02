@@ -993,7 +993,7 @@ void USonSavas::DewCagir(int32 Kac)
 
 void USonSavas::SavasTick(float DeltaTime)
 {
-	const UDewPatrols* Devriye = GetWorld()->GetSubsystem<UDewPatrols>();
+	UDewPatrols* Devriye = GetWorld()->GetSubsystem<UDewPatrols>();
 	if (Devriye && Devriye->Catches() != Dusus)
 	{
 		// Kawa düştü, karanlık bitince dövüş baştan
@@ -1017,6 +1017,8 @@ void USonSavas::SavasTick(float DeltaTime)
 	}
 	bSavas = Dehak->Mind() == EDewMind::Chase || (bSavas && Dehak->Mind() != EDewMind::Patrol);
 	if (!bSavas) return;
+	// Düşerse son görevin yerinde değil taş kapının önünde uyansın, her seferinde uzun yol yürümesin
+	if (Devriye) Devriye->WakeAt(KapiYeri + FVector(300, 0, 95), FRotator(0, (SavasYeri - KapiYeri).Rotation().Yaw, 0));
 	if (Dalga == 0 && Dehak->Health() < 360.f)
 	{
 		Dalga = 1;

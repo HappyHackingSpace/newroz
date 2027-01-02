@@ -600,6 +600,12 @@ void UDewPatrols::Remember()
 	}
 }
 
+void UDewPatrols::WakeAt(const FVector& Place, const FRotator& Facing)
+{
+	SafePlace = Place;
+	SafeFacing = Facing;
+}
+
 void UDewPatrols::QuestDone(const FGorevSatiri& Quest)
 {
 	Remember();

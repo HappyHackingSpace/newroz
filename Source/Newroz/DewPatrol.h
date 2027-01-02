@@ -115,6 +115,8 @@ public:
 	/** Where to walk to get from From to To without crossing a refuge: To itself, or a point beside the refuge in the way. */
 	FVector Around(const FVector& From, const FVector& To) const;
 	FVector Checkpoint() const { return SafePlace; }
+	/** From now on he wakes here after a fall, until the next quest is done. */
+	void WakeAt(const FVector& Place, const FRotator& Facing);
 
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override;
