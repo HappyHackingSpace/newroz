@@ -74,8 +74,7 @@ ASurYolu::ASurYolu()
 	RootComponent->SetMobility(EComponentMobility::Static);
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Kup(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> KoyuBazalt(TEXT("/Game/Malzemeler/MI_DarkBasalt.MI_DarkBasalt"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Bazalt(TEXT("/Game/Malzemeler/MI_Basalt.MI_Basalt"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> Bazalt(TEXT("/Game/Malzemeler/Yapi/MI_CutBasalt.MI_CutBasalt"));
 
 	Basamaklar = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Basamaklar"));
 	Korkuluklar = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Korkuluklar"));
@@ -87,7 +86,7 @@ ASurYolu::ASurYolu()
 		Parca->SetStaticMesh(Kup.Object);
 		Parca->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
 	}
-	Basamaklar->SetMaterial(0, KoyuBazalt.Object);
+	Basamaklar->SetMaterial(0, Bazalt.Object);
 	Korkuluklar->SetMaterial(0, Bazalt.Object);
 	// Korkuluğun üstüne basılıp aşılmasın
 	Korkuluklar->CanCharacterStepUpOn = ECB_No;

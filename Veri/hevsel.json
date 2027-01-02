@@ -1,0 +1,24 @@
+{
+  "aciklama": "Hevsel bahçeleri ve sur dışındaki kır (#287). Bütün ölçüler plan metresi; x doğu, z güney. Parsellerin yeri burada tek tek yazmaz: HevselBahceleri.cpp onları nehre göre, hep aynı tohumla kurar. kiyi: parsellerin Dicle'nin ortasından uzaklığı (en yakın, en uzak). z: bostanların kuzey ve güney ucu. bos: ağaç dikilmeyen daireler. alcakUcus: Sîmir'in alçaktan geçtiği hat; yanında yalnız kısa ağaç olur. yollar: toprak yollar.",
+  "tohum": 287,
+  "kiyi": [47, 112],
+  "z": [-430, 442],
+  "alcakUcus": { "yariGenislik": 24, "enYuksekAgac": 5.5, "noktalar": [[205, 21], [230, 24], [310, 12], [352, -60], [352, -200]] },
+  "bos": [
+    { "ne": "Hevsel yazısının durduğu açıklık", "x": 270, "z": 40, "r": 11 },
+    { "ne": "Tabakhane, derinin alındığı yer", "x": 262, "z": 34, "r": 9 },
+    { "ne": "Gazi Köşkü", "x": 300, "z": 330, "r": 26 },
+    { "ne": "Köprünün batı ayağı", "x": 304, "z": 420, "r": 16 },
+    { "ne": "Kırklar Dağı'nın başı", "x": 262, "z": 478, "r": 12 },
+    { "ne": "Urfa Kapı önü", "x": -226, "z": 27, "r": 24 },
+    { "ne": "Mardin Kapı önü", "x": 0, "z": 186, "r": 22 },
+    { "ne": "Dağ Kapı önü", "x": 0, "z": -168, "r": 24 },
+    { "ne": "Yeni Kapı önü", "x": 186, "z": 20, "r": 20 }
+  ],
+  "yollar": [
+    { "ne": "Yeni Kapı'dan yamaçla Hevsel'e, bahçelerin eteğinden köprüye", "genislik": 3.4, "noktalar": [[173, 18], [192, 20], [214, 27], [236, 37], [257, 40], [266, 52], [269, 82], [271, 130], [269, 190], [268, 250], [272, 300], [271, 352], [280, 392], [298, 416]] },
+    { "ne": "Dağ Kapı'dan kuzeye", "genislik": 5, "noktalar": [[0, -152], [2, -190], [-14, -260], [-30, -350], [-12, -470], [6, -600], [-10, -760], [-24, -990]] },
+    { "ne": "Urfa Kapı'dan batıya", "genislik": 5, "noktalar": [[-212, 25], [-250, 28], [-330, 50], [-440, 58], [-560, 96], [-700, 104], [-850, 140], [-990, 150]] },
+    { "ne": "Mardin Kapı'dan güneye", "genislik": 5, "noktalar": [[0, 172], [-3, 210], [14, 290], [6, 400], [-22, 520], [-10, 680], [16, 840], [10, 990]] }
+  ]
+}

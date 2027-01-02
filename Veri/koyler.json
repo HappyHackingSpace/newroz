@@ -1,0 +1,258 @@
+{
+ "aciklama": "Sur dışındaki köyler, çoban obaları ve sürüleri (#105). Ölçüler plan metresi; x doğu, z güney. yon: kapının baktığı yan, radyan (0 = güney, pi/2 = doğu). evler ve esyalar Content/Modeller/Koy içindeki modeller (SM_Tandir şehrin parçası); duvarlar kuru taş duvarın geçtiği noktalar; agaclar dut, meyve ya da kavak; halk: Kawa yaklaşınca köye gelen kişi sayısı. yol ana yoldan ayrılır. Sürüler duraklar arasında otlayarak dolaşır, yaricap sürünün yayıldığı yerdir.",
+ "koyler": [
+  {
+   "ad": "Kuzey köyü", "merkez": [46, -440], "yaricap": 50, "halk": 5,
+   "yol": [[-16, -444], [8, -438], [40, -446], [74, -436], [104, -446]],
+   "evler": [
+    {"model": "KoyEvBazalt", "x": 67.5, "z": -421.6, "yon": 0.2},
+    {"model": "KoyEvIki", "x": 43.4, "z": -426.8, "yon": 0.07},
+    {"model": "KoyEvBazalt", "x": 59.3, "z": -464.4, "yon": -0.26},
+    {"model": "KoyEvTek", "x": 37.7, "z": -459.8, "yon": 0.03},
+    {"model": "KoyEvTek", "x": 69.9, "z": -447.6, "yon": -0.02},
+    {"model": "KoyEvIki", "x": 11.7, "z": -448.3, "yon": 0.35},
+    {"model": "KoyAhir", "x": 84.1, "z": -427.5, "yon": 0.01},
+    {"model": "KoyEvBazalt", "x": 12.7, "z": -419.0, "yon": -0.34},
+    {"model": "KoyEvTek", "x": 86.8, "z": -447.8, "yon": 0.22},
+    {"model": "KoyAhir", "x": 18.8, "z": -465.9, "yon": 0.14}
+   ],
+   "duvarlar": [
+    [[60.9, -423.8], [63.5, -408.0], [69.0, -408.8]],
+    [[37.1, -428.4], [37.3, -417.1], [44.7, -417.6]],
+    [[66.0, -466.2], [62.4, -450.3], [56.4, -452.5]],
+    [[8.2, -424.3], [2.3, -409.3], [9.3, -406.8]]
+   ],
+   "esyalar": [
+    {"model": "KoyTezek", "x": 72.7, "z": -428.4, "yon": 2.33},
+    {"model": "KoyOdun", "x": 68.0, "z": -413.2, "yon": -2.25},
+    {"model": "KoySaman", "x": 58.1, "z": -426.2, "yon": -0.25},
+    {"model": "KoyOdun", "x": 50.2, "z": -421.3, "yon": -0.4},
+    {"model": "KoySaman", "x": 51.2, "z": -432.2, "yon": -2.11},
+    {"model": "KoyTezek", "x": 35.6, "z": -431.5, "yon": -1.74},
+    {"model": "SM_Tandir", "x": 56.3, "z": -456.1, "yon": 2.57},
+    {"model": "KoySaman", "x": 51.2, "z": -456.3, "yon": -0.07},
+    {"model": "KoyTezek", "x": 55.0, "z": -472.8, "yon": -0.67},
+    {"model": "KoyTezek", "x": 30.1, "z": -458.3, "yon": 1.35},
+    {"model": "SM_Tandir", "x": 38.4, "z": -452.3, "yon": -0.52},
+    {"model": "KoyOdun", "x": 42.2, "z": -465.8, "yon": -2.93},
+    {"model": "KoySaman", "x": 76.1, "z": -441.9, "yon": 2.75},
+    {"model": "SM_Tandir", "x": 74.9, "z": -439.2, "yon": -2.31},
+    {"model": "KoyOdun", "x": 65.7, "z": -442.4, "yon": 1.14},
+    {"model": "KoyTezek", "x": 18.5, "z": -453.7, "yon": -1.2},
+    {"model": "KoySaman", "x": 1.7, "z": -451.0, "yon": -2.75},
+    {"model": "KoyOdun", "x": 3.7, "z": -447.1, "yon": 2.98},
+    {"model": "SM_Tandir", "x": 91.3, "z": -426.7, "yon": -2.11},
+    {"model": "KoySaman", "x": 77.3, "z": -423.4, "yon": 2.61},
+    {"model": "KoyTezek", "x": 11.9, "z": -410.5, "yon": 1.31},
+    {"model": "SM_Tandir", "x": 11.1, "z": -408.4, "yon": -2.55},
+    {"model": "KoySaman", "x": 18.2, "z": -411.5, "yon": -1.18},
+    {"model": "KoySaman", "x": 92.9, "z": -452.9, "yon": -1.38},
+    {"model": "KoyOdun", "x": 83.0, "z": -441.3, "yon": 3.03},
+    {"model": "KoyTezek", "x": 78.2, "z": -451.8, "yon": -1.46},
+    {"model": "SM_Tandir", "x": 25.9, "z": -462.9, "yon": 1.45},
+    {"model": "KoySaman", "x": 13.1, "z": -459.1, "yon": -1.85},
+    {"model": "KoyYalak", "x": 56.0, "z": -436.8, "yon": -0.4},
+    {"model": "KoyKuyu", "x": 59.0, "z": -435.2, "yon": 0.6}
+   ],
+   "agaclar": [
+    {"tur": "dut", "x": 41.3, "z": -439.1, "boy": 0.92},
+    {"tur": "meyve", "x": 31.2, "z": -435.2, "boy": 0.8},
+    {"tur": "kavak", "x": 34.1, "z": -412.4, "boy": 0.98},
+    {"tur": "dut", "x": 65.2, "z": -411.1, "boy": 0.94},
+    {"tur": "dut", "x": 52.7, "z": -405.9, "boy": 0.96},
+    {"tur": "meyve", "x": 30.4, "z": -424.5, "boy": 0.74},
+    {"tur": "kavak", "x": -7.7, "z": -434.5, "boy": 0.99},
+    {"tur": "dut", "x": 28.8, "z": -474.7, "boy": 0.91},
+    {"tur": "dut", "x": 60.7, "z": -404.6, "boy": 0.93},
+    {"tur": "meyve", "x": 2.9, "z": -462.7, "boy": 0.98},
+    {"tur": "kavak", "x": 76.2, "z": -411.2, "boy": 0.82}
+   ]
+  },
+  {
+   "ad": "Batı köyü", "merkez": [-452, -4], "yaricap": 50, "halk": 5,
+   "yol": [[-440, 58], [-446, 34], [-438, 6], [-456, -22], [-450, -52]],
+   "evler": [
+    {"model": "KoyEvIki", "x": -471.0, "z": -37.4, "yon": 0.61},
+    {"model": "KoyEvBazalt", "x": -457.3, "z": 5.0, "yon": 0.24},
+    {"model": "KoyEvTek", "x": -459.1, "z": 22.0, "yon": 0.31},
+    {"model": "KoyEvTek", "x": -431.3, "z": -38.3, "yon": 0.01},
+    {"model": "KoyEvBazalt", "x": -427.6, "z": -9.4, "yon": -0.19},
+    {"model": "KoyEvIki", "x": -474.8, "z": -19.0, "yon": 0.09},
+    {"model": "KoyEvTek", "x": -431.3, "z": 23.4, "yon": 0.19},
+    {"model": "KoyAhir", "x": -456.9, "z": 36.3, "yon": -0.14},
+    {"model": "KoyEvTek", "x": -416.8, "z": 3.3, "yon": -0.81}
+   ],
+   "duvarlar": [
+    [[-477.2, -35.5], [-470.0, -24.1], [-464.0, -27.9]],
+    [[-454.4, 18.4], [-450.3, 29.0], [-455.4, 30.4]],
+    [[-425.7, -40.4], [-425.0, -26.6], [-431.2, -26.2]],
+    [[-421.0, -11.7], [-423.5, 4.3], [-428.0, 3.4]],
+    [[-481.2, -20.4], [-480.5, -6.7], [-474.2, -7.3]],
+    [[-426.2, 20.4], [-422.9, 34.0], [-428.9, 35.2]],
+    [[-451.6, 34.8], [-452.7, 46.4], [-459.2, 46.0]],
+    [[-411.5, 6.0], [-419.6, 14.5], [-424.6, 9.1]]
+   ],
+   "esyalar": [
+    {"model": "KoyOdun", "x": -467.9, "z": -27.9, "yon": -0.69},
+    {"model": "KoySaman", "x": -460.0, "z": -34.9, "yon": -2.49},
+    {"model": "SM_Tandir", "x": -464.7, "z": -32.9, "yon": 1.53},
+    {"model": "KoySaman", "x": -454.2, "z": 13.8, "yon": -1.99},
+    {"model": "KoyTezek", "x": -448.1, "z": 7.2, "yon": -1.73},
+    {"model": "SM_Tandir", "x": -462.5, "z": 12.0, "yon": -0.65},
+    {"model": "KoySaman", "x": -464.4, "z": 29.5, "yon": 1.74},
+    {"model": "SM_Tandir", "x": -465.2, "z": 25.6, "yon": -1.54},
+    {"model": "KoyTezek", "x": -453.0, "z": 27.9, "yon": 1.19},
+    {"model": "KoyOdun", "x": -430.3, "z": -29.2, "yon": 1.52},
+    {"model": "KoySaman", "x": -437.1, "z": -43.3, "yon": -2.97},
+    {"model": "SM_Tandir", "x": -436.5, "z": -29.4, "yon": -1.36},
+    {"model": "KoyTezek", "x": -418.4, "z": -14.3, "yon": -1.53},
+    {"model": "KoyOdun", "x": -430.6, "z": -1.7, "yon": 1.2},
+    {"model": "SM_Tandir", "x": -428.3, "z": 0.3, "yon": 2.05},
+    {"model": "SM_Tandir", "x": -474.3, "z": -10.0, "yon": 1.57},
+    {"model": "KoySaman", "x": -466.3, "z": -12.9, "yon": -1.64},
+    {"model": "KoyOdun", "x": -466.4, "z": -17.3, "yon": 2.43},
+    {"model": "KoySaman", "x": -433.6, "z": 30.8, "yon": -1.68},
+    {"model": "KoyOdun", "x": -437.6, "z": 32.6, "yon": -1.6},
+    {"model": "SM_Tandir", "x": -437.2, "z": 26.4, "yon": -0.73},
+    {"model": "KoySaman", "x": -464.1, "z": 42.9, "yon": 1.27},
+    {"model": "KoyTezek", "x": -463.8, "z": 34.2, "yon": -2.91},
+    {"model": "KoyOdun", "x": -409.0, "z": 4.0, "yon": -2.6},
+    {"model": "SM_Tandir", "x": -419.3, "z": 10.4, "yon": 1.87},
+    {"model": "KoySaman", "x": -418.1, "z": -4.2, "yon": 0.86},
+    {"model": "KoyYalak", "x": -446.9, "z": -14.3, "yon": 2.26},
+    {"model": "KoyKuyu", "x": -448.8, "z": -17.2, "yon": 0.6}
+   ],
+   "agaclar": [
+    {"tur": "dut", "x": -447.7, "z": -30.3, "boy": 0.71},
+    {"tur": "meyve", "x": -424.1, "z": -45.8, "boy": 0.86},
+    {"tur": "kavak", "x": -432.8, "z": 37.1, "boy": 0.92},
+    {"tur": "dut", "x": -465.7, "z": -5.9, "boy": 0.75},
+    {"tur": "dut", "x": -468.4, "z": 24.4, "boy": 1.04},
+    {"tur": "meyve", "x": -419.7, "z": 30.7, "boy": 0.76},
+    {"tur": "kavak", "x": -494.8, "z": -26.8, "boy": 0.74},
+    {"tur": "dut", "x": -459.5, "z": -43.9, "boy": 0.73},
+    {"tur": "dut", "x": -422.4, "z": 21.1, "boy": 0.79},
+    {"tur": "meyve", "x": -489.2, "z": 21.5, "boy": 0.83},
+    {"tur": "kavak", "x": -428.6, "z": 9.5, "boy": 0.83}
+   ]
+  },
+  {
+   "ad": "Güney köyü", "merkez": [72, 414], "yaricap": 50, "halk": 5,
+   "yol": [[6, 400], [34, 410], [66, 404], [98, 416], [120, 410]],
+   "evler": [
+    {"model": "KoyEvTek", "x": 61.8, "z": 385.9, "yon": -0.19},
+    {"model": "KoyEvIki", "x": 30.6, "z": 425.0, "yon": -0.25},
+    {"model": "KoyEvBazalt", "x": 77.9, "z": 424.8, "yon": -0.24},
+    {"model": "KoyEvTek", "x": 97.5, "z": 436.0, "yon": -0.1},
+    {"model": "KoyEvIki", "x": 88.2, "z": 395.1, "yon": -0.17},
+    {"model": "KoyEvTek", "x": 42.3, "z": 399.6, "yon": 0.11},
+    {"model": "KoyAhir", "x": 61.9, "z": 424.6, "yon": -0.16},
+    {"model": "KoyEvTek", "x": 104.9, "z": 391.3, "yon": 0.14},
+    {"model": "KoyEvBazalt", "x": 45.8, "z": 433.5, "yon": -0.21}
+   ],
+   "duvarlar": [
+    [[67.7, 385.0], [66.0, 396.9], [59.3, 395.7]],
+    [[37.1, 424.6], [34.6, 436.8], [28.1, 435.2]],
+    [[84.6, 422.8], [81.4, 438.3], [75.9, 436.8]],
+    [[92.1, 433.5], [90.3, 445.8], [95.1, 445.9]],
+    [[94.6, 394.2], [93.1, 407.0], [87.8, 406.2]],
+    [[99.1, 390.1], [100.1, 401.7], [105.8, 401.2]],
+    [[52.4, 431.3], [49.7, 446.9], [42.9, 445.4]]
+   ],
+   "esyalar": [
+    {"model": "KoyTezek", "x": 55.2, "z": 384.4, "yon": -1.48},
+    {"model": "KoySaman", "x": 52.3, "z": 393.4, "yon": 0.65},
+    {"model": "KoyOdun", "x": 58.9, "z": 391.9, "yon": 2.36},
+    {"model": "KoyOdun", "x": 26.8, "z": 418.0, "yon": -0.33},
+    {"model": "KoyTezek", "x": 38.1, "z": 421.0, "yon": 3.03},
+    {"model": "SM_Tandir", "x": 27.2, "z": 433.9, "yon": -0.59},
+    {"model": "KoyTezek", "x": 69.6, "z": 432.7, "yon": -2.75},
+    {"model": "KoySaman", "x": 71.7, "z": 416.5, "yon": -2.62},
+    {"model": "SM_Tandir", "x": 71.1, "z": 427.8, "yon": -2.3},
+    {"model": "KoySaman", "x": 104.8, "z": 438.3, "yon": -2.72},
+    {"model": "KoyTezek", "x": 98.3, "z": 443.3, "yon": -0.55},
+    {"model": "KoyOdun", "x": 101.6, "z": 441.8, "yon": -1.49},
+    {"model": "KoySaman", "x": 80.3, "z": 389.9, "yon": -1.06},
+    {"model": "KoyTezek", "x": 91.7, "z": 404.7, "yon": 2.66},
+    {"model": "SM_Tandir", "x": 96.4, "z": 390.6, "yon": -0.46},
+    {"model": "KoySaman", "x": 34.3, "z": 395.0, "yon": 0.28},
+    {"model": "SM_Tandir", "x": 36.4, "z": 402.0, "yon": 2.14},
+    {"model": "KoyOdun", "x": 35.3, "z": 399.1, "yon": 1.0},
+    {"model": "KoyTezek", "x": 58.7, "z": 418.9, "yon": 2.7},
+    {"model": "KoySaman", "x": 62.0, "z": 433.9, "yon": -0.95},
+    {"model": "SM_Tandir", "x": 106.2, "z": 398.6, "yon": -1.18},
+    {"model": "KoyOdun", "x": 108.1, "z": 400.1, "yon": -2.25},
+    {"model": "KoySaman", "x": 112.2, "z": 388.9, "yon": -1.83},
+    {"model": "KoySaman", "x": 40.6, "z": 425.4, "yon": -2.53},
+    {"model": "KoyOdun", "x": 42.7, "z": 441.8, "yon": -1.86},
+    {"model": "SM_Tandir", "x": 54.6, "z": 430.0, "yon": 1.12},
+    {"model": "KoyYalak", "x": 58.1, "z": 408.9, "yon": 0.22},
+    {"model": "KoyKuyu", "x": 61.5, "z": 408.4, "yon": 0.6}
+   ],
+   "agaclar": [
+    {"tur": "dut", "x": 57.9, "z": 437.1, "boy": 0.92},
+    {"tur": "meyve", "x": 112.0, "z": 424.1, "boy": 1.01},
+    {"tur": "kavak", "x": 21.4, "z": 437.3, "boy": 1.05},
+    {"tur": "dut", "x": 97.7, "z": 448.8, "boy": 0.95},
+    {"tur": "dut", "x": 52.3, "z": 398.5, "boy": 1.01},
+    {"tur": "meyve", "x": 46.2, "z": 452.2, "boy": 1.06},
+    {"tur": "kavak", "x": 84.8, "z": 431.7, "boy": 0.94},
+    {"tur": "dut", "x": 69.4, "z": 390.9, "boy": 0.99},
+    {"tur": "dut", "x": 70.1, "z": 369.4, "boy": 0.76},
+    {"tur": "meyve", "x": 56.6, "z": 448.3, "boy": 0.71},
+    {"tur": "kavak", "x": 75.4, "z": 392.8, "boy": 0.7}
+   ]
+  }
+ ],
+ "obalar": [
+  {
+   "ad": "Karacadağ obası", "merkez": [-742, 20], "yaricap": 34, "halk": 3,
+   "yol": [[-700, 104], [-706, 80], [-716, 56], [-724, 32]],
+   "evler": [
+    {"model": "KilCadir", "x": -757.2, "z": 14.6, "yon": 0.68},
+    {"model": "KilCadir", "x": -747.8, "z": 7.9, "yon": 0.14},
+    {"model": "KilCadir", "x": -736.2, "z": 7.9, "yon": -0.27},
+    {"model": "KilCadir", "x": -726.8, "z": 14.6, "yon": -0.71}
+   ],
+   "duvarlar": [
+    [[-742.0, 40.0], [-745.2, 41.3], [-747.5, 43.5], [-748.5, 46.4], [-748.0, 49.3], [-746.3, 51.9], [-743.4, 53.6], [-740.0, 54.2], [-736.6, 53.6], [-733.7, 51.9], [-732.0, 49.3], [-731.5, 46.4], [-732.5, 43.5], [-734.8, 41.3], [-738.0, 40.0]]
+   ],
+   "esyalar": [
+    {"model": "KoyKuyu", "x": -757, "z": 34, "yon": 0.5},
+    {"model": "KoyYalak", "x": -754, "z": 36.5, "yon": 0.5},
+    {"model": "KoyOcak", "x": -745, "z": 21.5, "yon": 0.4},
+    {"model": "KoyYayik", "x": -736.5, "z": 19, "yon": 1.1},
+    {"model": "KoyOdun", "x": -751, "z": 24, "yon": 0.3},
+    {"model": "KoyTezek", "x": -731, "z": 25, "yon": 0}
+   ],
+   "agaclar": []
+  },
+  {
+   "ad": "Yayla obası", "merkez": [-690, -330], "yaricap": 34, "halk": 3,
+   "yol": [[-30, -350], [-150, -372], [-300, -352], [-460, -372], [-600, -340], [-680, -318]],
+   "evler": [
+    {"model": "KilCadir", "x": -701.0, "z": -339.5, "yon": 0.43},
+    {"model": "KilCadir", "x": -690.0, "z": -343.0, "yon": 0.02},
+    {"model": "KilCadir", "x": -679.0, "z": -339.5, "yon": -0.63}
+   ],
+   "duvarlar": [
+    [[-690.0, -310.0], [-693.2, -308.7], [-695.5, -306.5], [-696.5, -303.6], [-696.0, -300.7], [-694.3, -298.1], [-691.4, -296.4], [-688.0, -295.8], [-684.6, -296.4], [-681.7, -298.1], [-680.0, -300.7], [-679.5, -303.6], [-680.5, -306.5], [-682.8, -308.7], [-686.0, -310.0]]
+   ],
+   "esyalar": [
+    {"model": "KoyKuyu", "x": -705, "z": -316, "yon": 0.5},
+    {"model": "KoyYalak", "x": -702, "z": -313.5, "yon": 0.5},
+    {"model": "KoyOcak", "x": -693, "z": -328.5, "yon": 0.4},
+    {"model": "KoyYayik", "x": -684.5, "z": -331, "yon": 1.1},
+    {"model": "KoyOdun", "x": -699, "z": -326, "yon": 0.3},
+    {"model": "KoyTezek", "x": -679, "z": -325, "yon": 0}
+   ],
+   "agaclar": []
+  }
+ ],
+ "suruler": [
+  {"ne": "Karacadağ obasının sürüsü", "koyun": 30, "koc": 2, "kuzu": 8, "keci": 10, "yaricap": 15, "duraklar": [[-800, -10], [-824, 40], [-800, 84], [-772, -40]]},
+  {"ne": "Yayla obasının sürüsü", "koyun": 24, "koc": 1, "kuzu": 6, "keci": 9, "yaricap": 14, "duraklar": [[-742, -300], [-760, -352], [-728, -392], [-646, -384]]},
+  {"ne": "Kuzey köyünün sürüsü", "koyun": 14, "koc": 1, "kuzu": 4, "keci": 5, "yaricap": 11, "duraklar": [[60, -384], [92, -372], [30, -376]]},
+  {"ne": "Batı köyünün sürüsü", "koyun": 12, "koc": 1, "kuzu": 3, "keci": 5, "yaricap": 11, "duraklar": [[-392, -2], [-384, -36], [-396, 22]]}
+ ]
+}

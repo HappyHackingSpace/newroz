@@ -5,11 +5,13 @@
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "SurCity.h"
 #include "SurKit.h"
 #include "SurPlan.h"
 #include "SurWalls.h"
@@ -44,6 +46,12 @@ namespace
 			{SurPart::Cube, TEXT("/Engine/BasicShapes/Cube.Cube")},
 			{SurPart::Cylinder, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")},
 			{SurPart::ArchHead, TEXT("/Game/Modeller/Kit/SM_ArchHead.SM_ArchHead")},
+			{SurPart::Cone, TEXT("/Engine/BasicShapes/Cone.Cone")},
+			{SurPart::Sphere, TEXT("/Engine/BasicShapes/Sphere.Sphere")},
+			{SurPart::Pyramid, TEXT("/Game/Modeller/Kit/SM_Pyramid.SM_Pyramid")},
+			{SurPart::Dome, TEXT("/Game/Modeller/Kit/SM_Dome.SM_Dome")},
+			{SurPart::Gable, TEXT("/Game/Modeller/Kit/SM_Gable.SM_Gable")},
+			{SurPart::Crown, TEXT("/Game/Modeller/Kit/SM_Crown.SM_Crown")},
 		};
 		for (const TPair<FName, const TCHAR*>& Mesh : Meshes)
 		{
@@ -69,7 +77,12 @@ namespace
 		return FVector2D(Values[0]->AsNumber(), Values[1]->AsNumber());
 	}
 
-	/** The plan the map script gives the walls, read from the same file. */
+	FVector2D PlaceAt(const TSharedPtr<FJsonObject>& Place)
+	{
+		return FVector2D(Place->GetNumberField(TEXT("x")), Place->GetNumberField(TEXT("z")));
+	}
+
+	/** The plan the map script gives the walls and the city, read from the same file. */
 	FSurPlan RealPlan(const FJsonObject& Data)
 	{
 		FSurPlan Plan;
@@ -91,7 +104,24 @@ namespace
 			Plan.CitadelWall.Add(Point(Corner));
 		}
 		const TSharedPtr<FJsonObject>& CitadelGate = Data.GetObjectField(TEXT("ickaleKapisi"));
-		Plan.CitadelGate = FVector2D(CitadelGate->GetNumberField(TEXT("x")), CitadelGate->GetNumberField(TEXT("z")));
+		Plan.CitadelGate = PlaceAt(CitadelGate);
+		for (const TSharedPtr<FJsonValue>& Corner : Data.GetArrayField(TEXT("ickaleAlani")))
+		{
+			Plan.CitadelArea.Add(Point(Corner));
+		}
+		Plan.MoundHeight = Data.GetObjectField(TEXT("hoyuk"))->GetNumberField(TEXT("h"));
+		for (const TSharedPtr<FJsonValue>& Value : Data.GetArrayField(TEXT("yollar")))
+		{
+			const TSharedPtr<FJsonObject>& Road = Value->AsObject();
+			FSurRoad& Added = Plan.Roads.AddDefaulted_GetRef();
+			Added.From = PlaceAt(Road->GetObjectField(TEXT("from")));
+			Added.To = PlaceAt(Road->GetObjectField(TEXT("to")));
+			Added.Width = Road->GetNumberField(TEXT("width"));
+		}
+		for (const auto& Place : Data.GetObjectField(TEXT("yerler"))->Values)
+		{
+			Plan.Places.Add(FName(*FString(Place.Key)), PlaceAt(Place.Value->AsObject()));
+		}
 		return Plan;
 	}
 
@@ -360,6 +390,94 @@ bool FSurWallsTest::RunTest(const FString&)
 		Walk(TEXT("citadel"), Edge, Keep[Edge], Keep[Edge + 1], bGate ? &Gate : nullptr);
 	}
 	TestEqual(TEXT("gates in the citadel wall"), KeepGates, Keep.Num() > 1 ? 1 : 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurPiecesTest, "Newroz.Sur.Pieces", TestFlags)
+bool FSurPiecesTest::RunTest(const FString&)
+{
+	// Nothing in the map refers to these, so a missing one shows up nowhere but on the walls
+	const FName Pieces[] = {SurPart::Quoin, SurPart::Cornice, SurPart::Plinth, SurPart::Corbels, SurPart::Coping, SurPart::Eave, SurPart::ArchRing,
+		SurPart::Window, SurPart::WindowBars, SurPart::WindowSmall, SurPart::WindowTall, SurPart::Door, SurPart::DoorFrame, SurPart::DoorLeaf,
+		SurPart::DoorSmall, SurPart::BayWindow, SurPart::Spout, SurPart::EarthRoof, SurPart::RoofRoller, SurPart::Chimney, SurPart::RoofBed,
+		SurPart::Bench, SurPart::CourtWell, SurPart::Tandir, SurPart::Awning, SurPart::Counter, SurPart::Sack, SurPart::Fountain,
+		SurPart::LampPost, SurPart::CopperShelf,
+		SurPart::DomeShell, SurPart::DomeDrum, SurPart::Finial, SurPart::MinaretFoot, SurPart::MinaretShaft, SurPart::MinaretBalcony,
+		SurPart::MinaretCap, SurPart::ColumnBase, SurPart::ColumnCapital, SurPart::ColumnLeafCapital, SurPart::MosqueWindow,
+		SurPart::MosqueWindowHigh, SurPart::WindowSlit, SurPart::StoneRail, SurPart::Portal, SurPart::Mihrab, SurPart::Minbar,
+		SurPart::Ablution, SurPart::AblutionRoof, SurPart::StoneRing, SurPart::Merlon, SurPart::Bell, SurPart::Batter, SurPart::ArrowSlit};
+	for (const FName Piece : Pieces)
+	{
+		const FString Name = Piece.ToString();
+		const UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Modeller/Yapi/SM_%s.SM_%s"), *Name, *Name));
+		if (!TestNotNull(*FString::Printf(TEXT("the mesh of %s"), *Name), Mesh))
+		{
+			continue;
+		}
+		for (const FStaticMaterial& Slot : Mesh->GetStaticMaterials())
+		{
+			TestTrue(FString::Printf(TEXT("%s has a surface of the game in its slot %s"), *Name, *Slot.MaterialSlotName.ToString()),
+				Slot.MaterialInterface && Slot.MaterialInterface->GetPathName().StartsWith(TEXT("/Game/")));
+		}
+	}
+	for (const TCHAR* Name : {TEXT("CutBasalt"), TEXT("CutLimestone"), TEXT("CutAblak"), TEXT("RoofTile"), TEXT("RoundBasalt13"), TEXT("RoundBasalt18"), TEXT("RoundBasalt24"), TEXT("RoundBasalt32"), TEXT("Render"), TEXT("Earth"), TEXT("YapiSutun"), TEXT("YapiKursun")})
+	{
+		TestNotNull(*FString::Printf(TEXT("the surface %s"), Name),
+			LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Malzemeler/Yapi/MI_%s.MI_%s"), Name, Name)));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurCityTest, "Newroz.Sur.City", TestFlags)
+bool FSurCityTest::RunTest(const FString&)
+{
+	const TSharedPtr<FJsonObject> Data = MapData();
+	if (!TestTrue(TEXT("Veri/harita.json parses"), Data.IsValid()))
+	{
+		return false;
+	}
+	FTestWorld Scene;
+	ASurCity* City = Scene.World->SpawnActor<ASurCity>();
+	City->Plan = RealPlan(*Data);
+	City->Kit = KitSettings();
+	const auto Build = [City]
+	{
+		City->Rebuild();
+		TMap<FString, int32> Count;
+		TInlineComponentArray<UInstancedStaticMeshComponent*> Components(City);
+		for (const UInstancedStaticMeshComponent* Component : Components)
+		{
+			Count.FindOrAdd(GetNameSafe(Component->GetStaticMesh())) += Component->GetInstanceCount();
+		}
+		return Count;
+	};
+	const TMap<FString, int32> First = Build();
+	const TMap<FString, int32> Second = Build();
+	TestTrue(TEXT("the same plan lays out the same city twice"), First.OrderIndependentCompareEqual(Second));
+	for (const TCHAR* Piece : {TEXT("SM_Door"), TEXT("SM_DoorSmall"), TEXT("SM_Window"), TEXT("SM_Quoin"), TEXT("SM_EarthRoof"), TEXT("SM_ArchRing"), TEXT("SM_Fountain"), TEXT("SM_Counter")})
+	{
+		TestTrue(FString::Printf(TEXT("the city uses %s"), Piece), First.FindRef(Piece) > 0);
+	}
+	// The avenues are how every quest gets across the city: at each step someone has to fit past somewhere on their width
+	const FSolids Solids(*City);
+	for (int32 I = 0; I < City->Plan.Roads.Num(); ++I)
+	{
+		const FSurRoad& Road = City->Plan.Roads[I];
+		const FVector2D Along = (Road.To - Road.From).GetSafeNormal();
+		const FVector2D Across(-Along.Y, Along.X);
+		const double Length = FVector2D::Distance(Road.From, Road.To);
+		int32 Closed = 0;
+		for (double Metres = 0; Metres <= Length; Metres += 1.0)
+		{
+			bool bOpen = false;
+			for (double Off = -Road.Width / 2; !bOpen && Off <= Road.Width / 2; Off += 0.5)
+			{
+				bOpen = !Solids.Blocked(Road.From + Along * Metres + Across * Off);
+			}
+			Closed += !bOpen;
+		}
+		TestEqual(FString::Printf(TEXT("places where avenue %d is closed"), I), Closed, 0);
+	}
 	return true;
 }
 
