@@ -1,0 +1,122 @@
+{
+ "aciklama": "Yöresel kıyafet kataloğu (#90, docs/KIYAFETLER.md). parcalar: her parçanın modeli /Game/Karakterler/Kiyafetler altında; renkler üçlü takımlardır (kumaşın zemini, desenin birinci ve ikinci rengi, sRGB). renkOrtagi: aynı kumaştan dikilen parça, o parçanın renk takımını alır. yanIcin: bu ayakkabıyla giyilince yerine geçen parça. sac: başlığın altından hazır saç görünsün. uzak: bu mesafeden (m) sonra çizilmez. takimlar: pay seçilme ağırlığıdır; giyim'de her satır bir yeri anlatır ve parça adlarına ağırlık verir, yok o yerin boş kalma ağırlığıdır; ilk satır iskeleti taşıyan ana parçadır.",
+ "klasor": "/Game/Karakterler/Kiyafetler",
+ "kalan": {
+  "erkek": ["Skin", "Skin_Arms", "Eyes", "Brows"],
+  "kadin": ["Skin", "Eyes", "Brows"]
+ },
+ "sacRenkleri": ["1a120c", "0f0c0a", "2a1a10", "3a2818", "6a625a"],
+ "parcalar": {
+  "sapik": {
+   "renkler": [["6b5a45", "2e2a28", "e0d6c0"], ["2c3a34", "1c2420", "d8c8a0"], ["4a4640", "24221f", "c0b49c"], ["8a7a62", "4a3a2a", "3a2a1c"], ["2a3040", "16181f", "b8a888"], ["54382a", "2c1c16", "d0b48a"], ["b4a68c", "5a4a38", "e0d4bc"]]
+  },
+  "salvar": {
+   "renkOrtagi": "sapik",
+   "renkler": [["2e3038", "1c1e22", "6a5a40"], ["3a342c", "221e1a", "8a7850"], ["4a3a2c", "2a2018", "a08050"], ["26302c", "161c1a", "7a7050"]]
+  },
+  "salvar_cizme": {
+   "renkOrtagi": "sapik",
+   "renkler": [["2e3038", "1c1e22", "6a5a40"], ["3a342c", "221e1a", "8a7850"], ["4a3a2c", "2a2018", "a08050"], ["26302c", "161c1a", "7a7050"]]
+  },
+  "gomlek": {
+   "renkler": [["e0d8c4", "e0d8c4", "e0d8c4"], ["c8bca4", "c8bca4", "c8bca4"], ["a8b0b4", "a8b0b4", "a8b0b4"], ["d0c0b0", "d0c0b0", "d0c0b0"]]
+  },
+  "yelek": {
+   "renkler": [["3a2a4a", "8a2a30", "c8a050"], ["4a2a20", "2a1814", "c09050"], ["2a3a30", "161e1a", "c0a060"], ["30303a", "18181e", "9a3a34"], ["6a5038", "3a2a1c", "d0b080"]]
+  },
+  "kusak_erkek": {
+   "renkler": [["1c1a1a", "c09030", "5a3a22"], ["7a2a22", "20201e", "c79a3e"], ["c0b090", "30241c", "8a2a22"], ["2c3a4a", "8a2a28", "c8b890"], ["5a4a30", "2a2018", "a84a28"]]
+  },
+  "pusi": {
+   "uzak": 90,
+   "renkler": [["e0dcd0", "1c1c1e", "1c1c1e"], ["1e1c22", "b8b0a0", "8a8070"], ["3a2440", "c8b8c0", "8a6a90"], ["d8d0c0", "6a2028", "6a2028"]]
+  },
+  "cemedani": {
+   "uzak": 90,
+   "renkler": [["d8d0c0", "8a1c20", "8a1c20"], ["d8d4c8", "202022", "202022"], ["ccc0a8", "4a3a28", "4a3a28"]]
+  },
+  "klaw": {
+   "uzak": 90,
+   "sac": true,
+   "renkler": [["b8a88c", "8a7a60", "3a3028"], ["7a6448", "5a4834", "3a3028"], ["d0c8b8", "8a7a60", "3a3028"], ["3a322a", "2a2420", "1a1614"]]
+  },
+  "carik_erkek": {
+   "uzak": 60,
+   "renkler": [["7a4e2c", "b0a080", "5a2a20"], ["5a3a22", "c8bca0", "2a3a4a"], ["8a6238", "8a8070", "3a2a1c"]]
+  },
+  "yemeni_erkek": {
+   "uzak": 60,
+   "renkler": [["7a1c18", "3a3a3e", "8a7a60"], ["1e1a18", "8a8070", "4a2a20"], ["8a6a30", "c0b498", "4a3a28"]]
+  },
+  "cizme_erkek": {
+   "yanIcin": {"salvar": "salvar_cizme"},
+   "renkler": [["2a1c14", "2a1c14", "2a1c14"], ["3e2616", "3e2616", "3e2616"], ["1a1614", "1a1614", "1a1614"]]
+  },
+  "fistan": {
+   "renkler": [["5a1628", "8a3448", "c0a050"], ["1c3a4a", "2c5870", "c8a050"], ["1e4030", "346a4c", "d0b060"], ["3c2450", "6a4080", "d0a0b0"], ["7a2c18", "a85030", "d8b868"], ["26264a", "464a80", "c8b070"], ["6a2040", "9a4468", "c8b078"], ["2a2a2c", "6a2c34", "b89848"]]
+  },
+  "kusak_kadin": {
+   "renkler": [["7a1c28", "d0a848", "20403a"], ["20304a", "a83030", "d0a840"], ["c8b080", "7a2030", "2a4a4a"], ["3a4a28", "c89040", "7a2820"], ["4a2050", "c8a060", "a04048"]]
+  },
+  "onluk": {
+   "renkler": [["8a2a34", "e0c8a0", "3c6a4a"], ["2a3a5a", "d8c8b0", "a04040"], ["d0c4a8", "9a3038", "3c6048"], ["3a3a34", "c8a868", "8a3c34"]]
+  },
+  "kofi": {
+   "uzak": 90,
+   "renkler": [["e8e4da", "2a4a8a", "7a1a1e"], ["e4dcc8", "7a2030", "1e1c1e"], ["e8e4da", "3a6a40", "7a1a1e"]]
+  },
+  "lacik": {
+   "uzak": 90,
+   "renkler": [["e8e4da", "2a2a2e", "2a2a2e"], ["ece6d8", "7a2030", "c09040"], ["e4e0d8", "2a3a6a", "8a2a38"]]
+  },
+  "yazma": {
+   "uzak": 90,
+   "renkler": [["e8d8c0", "a02838", "3c6a4a"], ["7a2030", "e0c890", "3c6048"], ["24405a", "e0d0b0", "b04a48"], ["d8b850", "8a2c30", "3a5a40"], ["3a5a44", "e8d8b8", "b84850"]]
+  },
+  "carik_kadin": {
+   "uzak": 60,
+   "renkler": [["7a4e2c", "c8bca0", "7a2030"], ["5a3a22", "b0a080", "2a4a5a"]]
+  },
+  "yemeni_kadin": {
+   "uzak": 60,
+   "renkler": [["7a1c18", "c8c0b0", "2a3a5a"], ["8a6a30", "d0c4b0", "7a2030"], ["1e1a18", "a89880", "7a2030"]]
+  }
+ },
+ "takimlar": {
+  "erkek": [
+   {
+    "pay": 3,
+    "giyim": [
+     {"sapik": 1},
+     {"salvar": 1},
+     {"kusak_erkek": 1},
+     {"pusi": 4, "cemedani": 4, "klaw": 2},
+     {"carik_erkek": 3, "yemeni_erkek": 4, "cizme_erkek": 2}
+    ]
+   },
+   {
+    "pay": 2,
+    "giyim": [
+     {"gomlek": 1},
+     {"yelek": 4, "yok": 1},
+     {"salvar": 1},
+     {"kusak_erkek": 1},
+     {"pusi": 3, "cemedani": 3, "klaw": 4},
+     {"carik_erkek": 3, "yemeni_erkek": 3, "cizme_erkek": 3}
+    ]
+   }
+  ],
+  "kadin": [
+   {
+    "pay": 1,
+    "giyim": [
+     {"fistan": 1},
+     {"kusak_kadin": 1},
+     {"onluk": 35, "yok": 65},
+     {"kofi": 3, "lacik": 3, "yazma": 4},
+     {"yemeni_kadin": 3, "carik_kadin": 2}
+    ]
+   }
+  ]
+ }
+}

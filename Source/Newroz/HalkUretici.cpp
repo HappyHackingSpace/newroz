@@ -26,7 +26,6 @@ void AHalkUretici::BeginPlay()
 	static const FKiyafet Kiyafetler[] = {
 		{ TEXT("/Game/Karakterler/HalkErkek/halk_erkek"), false },
 		{ TEXT("/Game/Karakterler/HalkKadin/halk_kadin"), true },
-		{ TEXT("/Game/Karakterler/HalkRanger/halk_ranger"), false },
 	};
 
 	const FVector Merkez = GetActorLocation();

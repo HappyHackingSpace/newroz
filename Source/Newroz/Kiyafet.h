@@ -1,0 +1,39 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class AActor;
+
+/**
+ * Yöresel kıyafet kataloğu (#90, docs/KIYAFETLER.md): Veri/kiyafetler.json'daki parçalar halkın iskeletini paylaşan
+ * ayrı modellerdir, renkleri malzemeye değil parçanın kendisine yazılır. Karakter oluşturucu ekranı yapılınca (#88)
+ * RastgeleTakim yerine oyuncunun seçtiği FKiyafetSecimi listesi Giydir'e verilir.
+ */
+struct NEWROZ_API FKiyafetSecimi
+{
+	/** kiyafetler.json'daki parça adı (ör. "sapik"). */
+	FString Parca;
+	/** O parçanın renk takımlarından hangisi. */
+	int32 Renk = 0;
+};
+
+namespace Kiyafet
+{
+	/** Birbirine uyan parçalar ve renkler; ilki ana parçadır. Katalog okunamazsa boş döner. */
+	NEWROZ_API TArray<FKiyafetSecimi> RastgeleTakim(bool bKadin, const FRandomStream& Rastgele);
+
+	/** Bir parçanın kaç renk takımı var; böyle bir parça yoksa 0. */
+	NEWROZ_API int32 RenkSayisi(const FString& Parca);
+
+	/** Katalogdaki bütün parça adları. */
+	NEWROZ_API TArray<FString> Parcalar();
+
+	/** Parçanın modelinin yolu; böyle bir parça yoksa boş. */
+	NEWROZ_API FString ModelYolu(const FString& Parca);
+
+	/**
+	 * Hazır halk kitini giymiş birinin (halk_erkek, halk_kadin) kıyafetini çıkarıp seçilenleri giydirir; yüzü, elleri kalır.
+	 * Ana model değiştiği için oynayan hareketi çağıran yeniden başlatır. Giydiremezse dokunmaz, false döner.
+	 */
+	NEWROZ_API bool Giydir(AActor& Kisi, bool bKadin, const TArray<FKiyafetSecimi>& Secim, const FRandomStream& Rastgele);
+}
