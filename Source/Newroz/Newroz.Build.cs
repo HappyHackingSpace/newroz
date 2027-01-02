@@ -10,5 +10,6 @@ public class Newroz : ModuleRules
 		bUseUnity = false;
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "AIModule", "AssetRegistry", "Json", "UMG", "Slate", "SlateCore", "Landscape", "RenderCore" });
 		PrivateDependencyModuleNames.Add("ProceduralMeshComponent");
+		PrivateDependencyModuleNames.Add("AnimationCore");
 	}
 }

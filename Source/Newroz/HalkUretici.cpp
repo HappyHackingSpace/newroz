@@ -26,7 +26,6 @@ void AHalkUretici::BeginPlay()
 	static const FKiyafet Kiyafetler[] = {
 		{ TEXT("/Game/Karakterler/HalkErkek/halk_erkek"), false },
 		{ TEXT("/Game/Karakterler/HalkKadin/halk_kadin"), true },
-		{ TEXT("/Game/Karakterler/HalkRanger/halk_ranger"), false },
 	};
 
 	const FVector Merkez = GetActorLocation();
@@ -56,7 +55,9 @@ void AHalkUretici::BeginPlay()
 		if (!Kisi) continue;
 		Kisi->Kit = Kiyafet.Kit;
 		Kisi->bKadin = Kiyafet.bKadin;
-		Kisi->bSohbetci = FMath::FRand() < SohbetOrani;
+		// Çocuklar hep dolaşır; sohbete büyükler durur
+		if (FMath::FRand() < CocukOrani) Kisi->Yas = EYas::Cocuk;
+		Kisi->bSohbetci = Kisi->Yas != EYas::Cocuk && FMath::FRand() < SohbetOrani;
 		Kisi->DolasmaYaricapi = Yaricap;
 		Kisi->FinishSpawning(Yer);
 		++Konan;

@@ -1,0 +1,41 @@
+{
+ "aciklama": "Halkın yüzleri (#94, docs/KIYAFETLER.md). Modeller klasor altında, Araclar/yuz_parcalari.py kurar. tenler: derinin rengi bunlarla çarpılır (sRGB), hepsi tenGucu kadar aydınlanır. irisler: göz rengi ve ağırlığı. yapi: gövdenin eni, en zayıftan en iriye. yaslar: pay seçilme ağırlığıdır (çocuklar ayrıca konur); boy 1 kitin boyu; kirli tıraş gölgesi, 0-1; sakallar saçtan başka renkteyse sakal renkleri. erkek ve kadin'da yüz adı ve o yüze uyan sakalların ağırlıkları, yok sakalsızdır.",
+ "klasor": "/Game/Karakterler/Yuzler",
+ "tenGucu": 1.35,
+ "tenler": ["fff4ee", "f4e6dc", "e8d6c8", "d6c0ae", "c0a894"],
+ "irisler": {"6a3c1c": 50, "4a2812": 25, "8a5c2c": 15, "7a7040": 7, "6a8088": 3},
+ "yapi": [0.96, 1.07],
+ "yaslar": {
+  "cocuk": {
+   "boy": [0.62, 0.80],
+   "saclar": ["140e0a", "1e140c", "2c1c10", "3c2816"],
+   "erkek": {"yuz_e_cocuk": {"yok": 1}},
+   "kadin": {"yuz_k_cocuk": {"yok": 1}}
+  },
+  "genc": {
+   "pay": 42,
+   "boy": [0.96, 1.05],
+   "kirli": [0.25, 0.9],
+   "saclar": ["120c08", "0e0a08", "1c120a", "2a1a0e"],
+   "erkek": {"yuz_e_genc1": {"yok": 6, "biyik": 4}, "yuz_e_genc2": {"yok": 3, "biyik": 3, "kisa": 4}},
+   "kadin": {"yuz_k_genc1": {"yok": 1}, "yuz_k_genc2": {"yok": 1}}
+  },
+  "olgun": {
+   "pay": 38,
+   "boy": [0.95, 1.04],
+   "kirli": [0.5, 1.0],
+   "saclar": ["120c08", "1a120c", "2a2018", "443a32"],
+   "erkek": {"yuz_e_olgun1": {"biyik": 5, "kisa": 5}, "yuz_e_olgun2": {"pala": 6, "kisa": 4}, "yuz_e_olgun3": {"pala": 5, "biyik": 4, "yok": 1}},
+   "kadin": {"yuz_k_olgun1": {"yok": 1}, "yuz_k_olgun2": {"yok": 1}}
+  },
+  "yasli": {
+   "pay": 20,
+   "boy": [0.92, 0.99],
+   "kirli": [0.5, 1.0],
+   "saclar": ["6a625a", "8a8078", "a8a098"],
+   "sakallar": ["8a827a", "a8a098", "c4beb6"],
+   "erkek": {"yuz_e_yasli1": {"uzun": 6, "pala": 4}, "yuz_e_yasli2": {"biyik": 5, "uzun": 5}},
+   "kadin": {"yuz_k_yasli1": {"yok": 1}, "yuz_k_yasli2": {"yok": 1}}
+  }
+ }
+}

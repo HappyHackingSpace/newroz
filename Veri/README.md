@@ -17,6 +17,8 @@ Bu klasördeki dosyalar Three.js web sürümünün (`web-son-surum` etiketi) kod
 | `isimler.json` | 73 Kurmancî ad (37 kadın, 36 erkek) ve anlamları; karakter oluşturma ve ad önerici (#93) için. Listeyi Bawer hazırladı (#130). |
 | `esyalar.json` | Envanterdeki eşyalar: ad, açıklama, renk (#29) |
 | `yoldaslar.json` | Kawa'nın yanında yürüyen yoldaşlar: ad, kıyafet, işi ve söyledikleri (#168) |
+| `kiyafetler.json` | Yöresel kıyafet parçaları, renk takımları ve halkın hangi parçaları birlikte giydiği (#90, [docs/KIYAFETLER.md](../docs/KIYAFETLER.md)) |
+| `yuzler.json` | Halkın yüzleri, sakalları, ten, saç ve göz renkleri, yaş grupları ve boyları (#94, [docs/KIYAFETLER.md](../docs/KIYAFETLER.md)) |
 | `yanGorevler.json` | Halkın verdiği küçük işlerin şablonları: haber götürme, kayıp emanet, odun getirme (#108) |
 | `kuslar.json` | Yörenin kuşları: leylek yuvaları, süzülen leylekler, ebabil sürüleri, akbalıkçılların durakları, çamurcun öbekleri (#45). Türlerin kaynakları `docs/HIKAYE.md`'de |
 | `diyaloglar.json` | Halkın Kawa'ya söylediği kısa konuşmalar, satır satır (#10) |

@@ -41,6 +41,8 @@ namespace Sentry
 	constexpr float ChaseSight = 2400.f;
 	constexpr float RunHeard = 480.f;
 	constexpr float Taller = 1.25f;
+	// On top of that: the figure alone
+	constexpr float Figure = 1.13f;
 	constexpr float EyeHeight = 70.f;
 	const FColor WaryColour(255, 200, 40);
 	const FColor SureColour(230, 40, 30);
@@ -62,17 +64,19 @@ namespace Sentry
 
 ADewGuard::ADewGuard()
 {
-	Kit = TEXT("/Game/Karakterler/HalkRanger/halk_ranger");
+	Kit = TEXT("/Game/Karakterler/Dew/dew");
 	YurumeHizi = Sentry::WalkSpeed;
 	KosmaHizi = Sentry::ChaseSpeed;
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
 	AIControllerClass = AAIController::StaticClass();
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 300.f, 0.f);
 	SetActorScale3D(FVector(Sentry::Taller));
+	// Only the figure grows: what it bumps into and how far it strikes stay as they were
+	GetMesh()->SetRelativeScale3D(FVector(Sentry::Figure));
 
 	Mark = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Mark"));
 	Mark->SetupAttachment(RootComponent);
-	Mark->SetRelativeLocation(FVector(0.f, 0.f, 125.f));
+	Mark->SetRelativeLocation(FVector(0.f, 0.f, 160.f));
 	Mark->SetHorizontalAlignment(EHTA_Center);
 	Mark->SetWorldSize(90.f);
 	Mark->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -81,7 +85,7 @@ ADewGuard::ADewGuard()
 
 	Pips = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Pips"));
 	Pips->SetupAttachment(RootComponent);
-	Pips->SetRelativeLocation(FVector(0.f, 0.f, 104.f));
+	Pips->SetRelativeLocation(FVector(0.f, 0.f, 140.f));
 	Pips->SetHorizontalAlignment(EHTA_Center);
 	Pips->SetWorldSize(34.f);
 	Pips->SetTextRenderColor(Sentry::SureColour);

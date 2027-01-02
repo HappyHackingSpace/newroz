@@ -208,8 +208,8 @@ void UErrands::Offer(AKawaCharacter& Kawa)
 	double Best = AskWithin;
 	for (TActorIterator<AHalkKarakteri> It(GetWorld()); It; ++It)
 	{
-		// Şenliğe gelenler iş vermez, şenlik bitince gidiyorlar
-		if (It->IsA<ASenlikKisisi>())
+		// Şenliğe gelenler iş vermez, şenlik bitince gidiyorlar; çocuklar da vermez
+		if (It->IsA<ASenlikKisisi>() || It->Yas == EYas::Cocuk)
 		{
 			continue;
 		}

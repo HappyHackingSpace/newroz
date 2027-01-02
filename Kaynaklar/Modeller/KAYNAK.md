@@ -16,6 +16,22 @@ Karakter modelleri ve animasyonlar [Quaternius](https://quaternius.com)'a ait ve
 | `halk_erkek.glb` | Halk: köylü erkek (`man_peasant`), kısa saç |
 | `halk_kadin.glb` | Halk: köylü kadın (`woman_peasant`), uzun saç |
 | `halk_ranger.glb` | Halk: kapüşonlu ve sakallı yolcu (`man_ranger`) |
+| `dehak.glb`, `dehak_yilani.glb` | Dehak ve omzundan çıkan yılan (14 kemikli zincir, ayrı çene kemiği) |
+| `dew.glb` | Dêw: boynuzlu miğfer, yüz maskesi, örme zırh, gürz |
+| `sahmaran.glb`, `sahmaran_kuyrugu.glb` | Şahmaran ve belden aşağısı (48 kemikli zincir) |
+| `deri_ustasi.glb` | Deri Ustası: puşi, işlemeli yelek, kuşak, deri önlük, saraç bıçağı |
+
+## Hikâye karakterleri
+
+Dehak, Dêw, Şahmaran ve Deri Ustası yukarıdaki halk modellerinin gövdesi, başı, iskeleti ve animasyonları üstüne kuruldu. Giysi, zırh, saç, sakal, taç, yılan ve kuyruk bu depo için yapıldı: `Araclar/hikaye_karakterleri.py` hepsini, dokularıyla birlikte, sıfırdan üretiyor. Dışarıdan alınmış başka model ya da resim yok; depo lisansıyla kullanılabilirler.
+
+```bash
+pip install numpy opencv-python-headless
+python Araclar/hikaye_karakterleri.py            # hepsi
+python Araclar/hikaye_karakterleri.py dew        # yalnız biri
+```
+
+Unreal'a aktarmak için: `Araclar/hikaye_aktar.py`.
 
 ## Yeniden üretmek
 
@@ -55,6 +71,24 @@ Unreal'a aktarmak için: `Araclar/simir_aktar.py`.
 ```bash
 blender -b --factory-startup -P Araclar/dicle_modelleri.py            # hepsi; sonuna "-- sandal kelek" gibi adlar da verilebilir
 UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script=Araclar/dicle_kiyisi_kur.py -AllowCommandletRendering
+```
+
+## Yöresel kıyafetler
+
+`kiyafet_erkek.glb`, `kiyafet_kadin.glb` ve `kiyafet/` altındaki desen ile kumaş dokuları bu proje için `Araclar/kiyafet_parcalari.py` ile üretiliyor, projenin lisansıyla dağıtılıyor. Parçaların iskeleti, kadının elleri ve kıyafetin üstünde durduğu beden yukarıdaki halk modellerinden (Quaternius, CC0) geliyor. Neyin neye dayandığı: [docs/KIYAFETLER.md](../../docs/KIYAFETLER.md).
+
+```bash
+python Araclar/kiyafet_parcalari.py
+UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script="Araclar/kiyafet_aktar.py" -unattended -nosplash -AllowCommandletRendering
+```
+
+## Halkın yüzleri
+
+`yuz_erkek.glb`, `yuz_kadin.glb` (yüzler ve sakallar) ve `yuz/` altındaki dokular `Araclar/yuz_parcalari.py` ile yukarıdaki halk modellerinin (Quaternius, CC0) başından türetiliyor: biçim, kırışıklık, ten, göz, kaş ve sakal bu proje için üretildi, projenin lisansıyla dağıtılıyor. Gerçek bir kişinin fotoğrafı ya da taraması kullanılmadı.
+
+```bash
+python Araclar/yuz_parcalari.py
+UnrealEditor-Cmd.exe Newroz.uproject -run=pythonscript -script="Araclar/yuz_aktar.py" -unattended -nosplash -AllowCommandletRendering
 ```
 
 ## Çarşı hayvanları

@@ -28,6 +28,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Halk")
 	float SohbetOrani = 0.3f;
 
+	/** Halkın içinde çocukların oranı (0–1). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Halk")
+	float CocukOrani = 0.14f;
+
 protected:
 	virtual void BeginPlay() override;
 };
