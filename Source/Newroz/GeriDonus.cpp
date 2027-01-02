@@ -235,9 +235,9 @@ bool UGeriDonus::Oynat()
 	}
 	Baba = Koy(TEXT("/Game/Karakterler/Kawa/kawa"), Nokta(0, 0), Nokta(0, -170), 1.f);
 	Ogul = Koy(TEXT("/Game/Karakterler/HalkErkek/halk_erkek"), Nokta(40, 120), Nokta(0, 0), 0.92f);
-	// Dêw modeli gelene kadar devriyedekiler gibi iri bir halk kıyafeti
-	Dew[0] = Koy(TEXT("/Game/Karakterler/HalkRanger/halk_ranger"), Nokta(1150, -90), Nokta(0, 0), 1.25f);
-	Dew[1] = Koy(TEXT("/Game/Karakterler/HalkRanger/halk_ranger"), Nokta(1150, 90), Nokta(0, 0), 1.25f);
+	// Devriyedekilerin boyunda
+	Dew[0] = Koy(TEXT("/Game/Karakterler/Dew/dew"), Nokta(1150, -90), Nokta(0, 0), 1.41f);
+	Dew[1] = Koy(TEXT("/Game/Karakterler/Dew/dew"), Nokta(1150, 90), Nokta(0, 0), 1.41f);
 
 	const FTransform OcakYeri(Nokta(0, -190));
 	if (ANewrozAtesi* A = GetWorld()->SpawnActorDeferred<ANewrozAtesi>(ANewrozAtesi::StaticClass(), OcakYeri, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))

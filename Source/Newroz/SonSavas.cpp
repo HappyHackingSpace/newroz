@@ -34,6 +34,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include "ZincirGovde.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSonSavas, Log, All);
 
@@ -330,12 +331,15 @@ void ATapinak::BeginPlay()
 
 ADehak::ADehak()
 {
-	using namespace SonSavasIci;
-	this->Kure = Bul<UStaticMesh>(SonSavasIci::Kure);
-	this->Koni = Bul<UStaticMesh>(SonSavasIci::Koni);
-	this->Boya = Bul<UMaterialInterface>(SonSavasIci::Boya);
-	this->Kor = Bul<UMaterialInterface>(SonSavasIci::Kor);
-	SetActorScale3D(FVector(1.5));
+	Kit = TEXT("/Game/Karakterler/Dehak/dehak");
+	SetActorScale3D(FVector(Olcek));
+	GetMesh()->SetRelativeScale3D(FVector::OneVector);
+	Mark->SetRelativeLocation(FVector(0.f, 0.f, 128.f));
+	for (int32 Yan = 0; Yan < 2; ++Yan)
+	{
+		Yilan[Yan] = CreateDefaultSubobject<UZincirGovdesi>(Yan ? TEXT("SagYilan") : TEXT("SolYilan"));
+		Yilan[Yan]->SetupAttachment(RootComponent);
+	}
 	MaxLife = TamCan;
 	Life = TamCan;
 }
@@ -343,78 +347,52 @@ ADehak::ADehak()
 void ADehak::BeginPlay()
 {
 	Super::BeginPlay();
-	using namespace SahneParca;
-	TArray<USkeletalMeshComponent*> Giysiler;
-	GetComponents(Giysiler);
-	for (USkeletalMeshComponent* G : Giysiler)
+	const TCHAR* const YilanModeli = TEXT("/Game/Karakterler/DehakYilani/dehak_yilani/SkeletalMeshes/dehak_yilani.dehak_yilani");
+	for (UZincirGovdesi* Y : Yilan)
 	{
-		for (int32 i = 0; i < G->GetNumMaterials(); ++i)
-		{
-			const UMaterialInterface* M = G->GetMaterial(i);
-			if (!M || !M->GetName().Contains(TEXT("Ranger"))) continue;
-			if (UMaterialInstanceDynamic* D = G->CreateDynamicMaterialInstance(i)) D->SetVectorParameterValue(TEXT("BaseColorFactor"), FLinearColor(0.5f, 0.1f, 0.12f));
-		}
-	}
-	UMaterialInstanceDynamic* Pul = Boyali(this, Boya, FLinearColor(0.03f, 0.09f, 0.03f));
-	UMaterialInstanceDynamic* Karin = Boyali(this, Boya, FLinearColor(0.12f, 0.13f, 0.04f));
-	for (int32 Yan = 0; Yan < 2; ++Yan)
-	{
-		for (int32 i = 0; i < Bogum; ++i)
-		{
-			const bool bBas = i == Bogum - 1;
-			const double Kalin = bBas ? 15.0 : 14.0 - i * 0.7;
-			UStaticMeshComponent* B = Parca(*this, RootComponent, Kure, i % 2 ? Karin : Pul, FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector(bBas ? 0.24 : Kalin / 85.0, Kalin / 100.0, Kalin / 100.0)), false);
-			Yilan.Add(B);
-		}
-		for (int32 i = 0; i < 2; ++i)
-		{
-			UStaticMeshComponent* G = Parca(*this, RootComponent, Kure, Kor, FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector(0.032)), false);
-			G->SetCastShadow(false);
-			Goz.Add(G);
-		}
+		// Atılırken modeldeki duruşun çok dışına uzanır
+		Y->SetBoundsScale(2.5f);
+		if (!Y->Kur(YilanModeli)) UE_LOG(LogSonSavas, Warning, TEXT("Dehak'ın yılanı yüklenemedi: %s"), YilanModeli);
 	}
 	Omuzlar[0] = SonSavasIci::Kemik(*GetMesh(), TEXT("upperarm_l"));
 	Omuzlar[1] = SonSavasIci::Kemik(*GetMesh(), TEXT("upperarm_r"));
-	const FName Bas = SonSavasIci::Kemik(*GetMesh(), TEXT("Head"));
-	// Taç: başın çevresinde sivri uçlar
-	UMaterialInstanceDynamic* Altin = Boyali(this, Boya, FLinearColor(0.6f, 0.36f, 0.06f));
-	for (int32 i = 0; i < 9; ++i)
-	{
-		UStaticMeshComponent* T = Parca(*this, GetMesh(), Koni, Altin, FTransform::Identity, false, Bas);
-		const FVector Tepe = GetMesh()->GetSocketLocation(Bas);
-		const FVector Yan = FRotator(0, i * 40, 0).Vector();
-		T->SetWorldLocationAndRotation(Tepe + FVector(0, 0, 33) + Yan * 17.0, FRotator::ZeroRotator);
-		T->SetWorldScale3D(FVector(0.07, 0.07, i % 2 ? 0.16 : 0.24));
-	}
+	// Savaş geceye kalırsa karanlıkta kaybolmasın: önünde, omuz hizasında kor ışığı
+	Kor = SonSavasIci::IsikKoy(*this, FVector(95, 0, 95), 1100.f, 650.f, SonSavasIci::Ates);
+	YilanlariOynat(0.f);
 }
 
 void ADehak::YilanlariOynat(float DeltaSeconds)
 {
-	Saat += DeltaSeconds;
-	const float Boy = GetActorScale3D().X;
-	const FVector On = GetActorForwardVector();
-	const FVector Sag = GetActorRightVector();
-	const float Geri = Gerilme > 0.f ? 1.f : 0.f;
-	const float Ileri = Atilma > 0.f ? FMath::Sin(Atilma / 0.35f * UE_PI) : 0.f;
+	Saat += DeltaSeconds * (bKalkan ? 1.9f : 1.f);
+	Geri = FMath::FInterpTo(Geri, Gerilme > 0.f ? 1.f : 0.f, DeltaSeconds, 7.f);
+	Kalkan = FMath::FInterpTo(Kalkan, bKalkan ? 1.f : 0.f, DeltaSeconds, 3.f);
+	const float Ileri = Atilma > 0.f ? FMath::Sin(Atilma / AtilmaSuresi * UE_PI) : 0.f;
+
+	// Omuzdan uca altı nokta: (öne, dışa, yukarı), Dehak'ın kendi ölçüsünde cm
+	static const FVector Durus[] = { { -4, -7, -3 }, { -13, 3, 15 }, { -11, 15, 35 }, { 3, 17, 50 }, { 17, 11, 48 }, { 32, 9, 41 } };
+	static const FVector Gergin[] = { { -4, -7, -3 }, { -17, 4, 16 }, { -21, 17, 38 }, { -8, 19, 60 }, { 5, 11, 63 }, { 15, 7, 52 } };
+	static const FVector Atilan[] = { { -4, -7, -3 }, { 2, -2, 13 }, { 30, 1, 22 }, { 66, 0, 17 }, { 102, -4, 6 }, { 136, -7, -7 } };
+	// Kalkan: ikisi birden göğsün önüne iner, kapıyı tutar gibi
+	static const FVector Tutan[] = { { -4, -7, -3 }, { -9, 4, 15 }, { 4, 15, 31 }, { 24, 14, 30 }, { 36, 0, 15 }, { 43, -11, 7 } };
+
+	const FTransform Kendi = Yilan[0]->GetComponentTransform();
 	for (int32 Yan = 0; Yan < 2; ++Yan)
 	{
-		const float Isaret = Yan ? 1.f : -1.f;
-		const FVector Omuz = GetMesh()->GetSocketLocation(Omuzlar[Yan]) - Sag * Isaret * 6.f * Boy;
-		FVector Onceki = Omuz;
-		for (int32 i = 0; i < Bogum; ++i)
+		const float Dis = Yan ? 1.f : -1.f;
+		const FVector Omuz = Kendi.InverseTransformPosition(GetMesh()->GetSocketLocation(Omuzlar[Yan]));
+		FVector Nokta[UE_ARRAY_COUNT(Durus)];
+		for (int32 I = 0; I < UE_ARRAY_COUNT(Durus); ++I)
 		{
-			const float U = float(i) / (Bogum - 1);
-			const float Dalga = FMath::Sin(Saat * (bKalkan ? 4.5f : 2.4f) - i * 0.75f + Yan * 1.7f) * 9.f * U;
-			FVector P = Omuz;
-			P += FVector(0, 0, (FMath::Sin(U * 2.1f) * 58.f + Geri * U * 22.f - Ileri * U * 30.f) * Boy);
-			P += Sag * (Isaret * FMath::Sin(U * UE_PI) * 13.f + Dalga) * Boy;
-			P += On * (U * U * 26.f - Geri * U * 20.f + Ileri * U * 150.f) * Boy;
-			UStaticMeshComponent* B = Yilan[Yan * Bogum + i];
-			B->SetWorldLocation(P);
-			if (i > 0) B->SetWorldRotation(i == Bogum - 1 ? On.Rotation() : (P - Onceki).Rotation());
-			Onceki = P;
+			const float U = float(I) / (UE_ARRAY_COUNT(Durus) - 1);
+			FVector P = FMath::Lerp(FMath::Lerp(FMath::Lerp(Durus[I], Tutan[I], Kalkan), Gergin[I], Geri), Atilan[I], Ileri);
+			// Dalga kökten uca yürür; iki yılan aynı anda kıpırdamaz
+			const float Evre = Saat * 2.1f - I * 0.85f + Yan * 1.9f;
+			const float Guc = U * (1.f - 0.7f * Ileri);
+			P += FVector(3.f * FMath::Sin(Evre * 0.63f), 6.5f * FMath::Sin(Evre), 3.5f * FMath::Sin(Evre * 0.8f + 1.f)) * Guc;
+			Nokta[I] = Omuz + FVector(P.X, P.Y * Dis, P.Z);
 		}
-		for (int32 i = 0; i < 2; ++i) Goz[Yan * 2 + i]->SetWorldLocation(Onceki + (On * 9.f + Sag * (i ? 4.f : -4.f) + FVector(0, 0, 4)) * Boy);
+		const float Tislama = FMath::Max(0.f, FMath::Sin(Saat * 0.8f + Yan * 2.4f) - 0.82f) * 70.f;
+		Yilan[Yan]->Diz(UZincirGovdesi::Egri(Nokta), FVector::ZAxisVector, FMath::Max3(Tislama, Geri * 24.f, Ileri * 34.f));
 	}
 }
 
@@ -438,7 +416,7 @@ void ADehak::Tick(float DeltaSeconds)
 		// Gerildikleri görülür, yuvarlanan ya da geri çekilen kurtulur
 		if ((Gerilme -= DeltaSeconds) <= 0.f)
 		{
-			Atilma = 0.35f;
+			Atilma = AtilmaSuresi;
 			UCombat* Dovus = GetWorld()->GetSubsystem<UCombat>();
 			if (Dovus && Fark.Size2D() < YilanErimi && FMath::Abs(Fark.Z) < 170.0 && FVector::DotProduct(GetActorForwardVector(), Fark.GetSafeNormal2D()) > 0.35f)
 			{
@@ -466,8 +444,8 @@ void ADehak::Hurt(float Damage, const AActor& From, bool bHeavy)
 	{
 		// Son darbe Kawa'nın; yoldaşın vuruşu bitirmez
 		if (!From.IsA<AKawaCharacter>()) return;
-		for (UStaticMeshComponent* B : Yilan) B->SetVisibility(false);
-		for (UStaticMeshComponent* G : Goz) G->SetVisibility(false);
+		for (UZincirGovdesi* Y : Yilan) Y->SetVisibility(false);
+		if (Kor) Kor->SetVisibility(false);
 		Super::Hurt(Life, From, true);
 		return;
 	}
@@ -849,8 +827,8 @@ void USonSavas::SavasiKur()
 	SavasYeriniBul();
 	// Dehak geldiğimiz yöne bakar, kafes arkasında
 	const FVector Yon = (KapiYeri - SavasYeri).GetSafeNormal2D(UE_SMALL_NUMBER, FVector::ForwardVector);
-	const FVector DehakYeri = SavasYeri + FVector(0, 0, 145);
-	const FTransform T(FRotator(0, Yon.Rotation().Yaw, 0), DehakYeri, FVector(1.5));
+	const FVector DehakYeri = SavasYeri + FVector(0, 0, 95 * ADehak::Olcek);
+	const FTransform T(FRotator(0, Yon.Rotation().Yaw, 0), DehakYeri, FVector(ADehak::Olcek));
 	ADehak* D = GetWorld()->SpawnActorDeferred<ADehak>(ADehak::StaticClass(), T, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (!D) return;
 	D->FinishSpawning(T);
