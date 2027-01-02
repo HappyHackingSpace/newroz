@@ -82,6 +82,7 @@ namespace SancakIci
 
 ADeriUstasi::ADeriUstasi()
 {
+	Kit = TEXT("/Game/Karakterler/DeriUstasi/deri_ustasi");
 	bSohbetci = true;
 }
 

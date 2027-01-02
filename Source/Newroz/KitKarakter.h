@@ -29,6 +29,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kit")
 	FString Kit;
 
+	/** Hikâyede adı olan kişinin kılığı (Veri/kiyafetler.json, kisiler): halk kitinin üstüne giydirilir. Boşsa kit olduğu gibi kalır. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kit")
+	FString Kilik;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kit")
 	float YurumeHizi = 340.f;
 

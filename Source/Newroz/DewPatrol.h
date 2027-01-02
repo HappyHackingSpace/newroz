@@ -18,7 +18,7 @@ enum class EDewMind : uint8 { Patrol, Wary, Chase, Return, Down };
  * front of it: a cone of 50° either side out to 15 m, and only what no wall hides. Seeing Kawa
  * makes it wary first; kept in sight he is chased, and a dêw that reaches him strikes at him (#26).
  * Behind its back he can pass, as long as he does not run close by. The hammer brings it down.
- * A townsperson's outfit stands in until there is a Dêw model (#3).
+ * Horned, mailed and masked in iron, close on three metres to the tips of its horns (#3).
  */
 UCLASS()
 class NEWROZ_API ADewGuard : public AKitKarakter

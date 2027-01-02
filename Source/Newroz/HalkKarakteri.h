@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Etkilesimli.h"
 #include "KitKarakter.h"
+#include "Yuz.h"
 #include "HalkKarakteri.generated.h"
 
 /**
@@ -23,6 +24,10 @@ public:
 	/** Kadın kıyafeti mi (ad seçimi için). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Halk")
 	bool bKadin = false;
+
+	/** Yaşı: yüzünü, boyunu ve duruşunu belirler. Rastgele kalırsa oyun başlarken bir yetişkin yaşı seçilir. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Halk")
+	EYas Yas = EYas::Rastgele;
 
 	/** Yerinde durup sohbet eden biri mi (dolaşmaz). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Halk")
@@ -63,6 +68,10 @@ private:
 	int32 TalkLine = 0;
 	bool MoreToSay() const;
 
+	/** Hazır kitin yerine kıyafet kataloğundan (#90) rastgele bir takım giyer. */
+	void YoreselGiyin();
+	/** Boyu uzatıp kısaltır, ayakları yerde kalır. */
+	void Boyla(float Boy);
 	void YeniYon();
 	void DurumaGec(EDurum Yeni, float Sure);
 };

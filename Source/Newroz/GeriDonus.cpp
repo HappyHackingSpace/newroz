@@ -185,13 +185,14 @@ bool UGeriDonus::YerBul(FTransform& Cikan) const
 	return false;
 }
 
-ASahneKisisi* UGeriDonus::Koy(const TCHAR* Kit, const FVector& Yer, const FVector& Bak, float Boy)
+ASahneKisisi* UGeriDonus::Koy(const TCHAR* Kit, const FVector& Yer, const FVector& Bak, float Boy, const TCHAR* Kilik)
 {
 	const FTransform T(FRotator(0, (Bak - Yer).Rotation().Yaw, 0), Yer + FVector(0, 0, 92.f * Boy), FVector(Boy));
 	ASahneKisisi* Kisi = GetWorld()->SpawnActorDeferred<ASahneKisisi>(ASahneKisisi::StaticClass(), T, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 	if (Kisi)
 	{
 		Kisi->Kit = Kit;
+		Kisi->Kilik = Kilik;
 		Kisi->FinishSpawning(T);
 	}
 	return Kisi;
@@ -233,11 +234,11 @@ bool UGeriDonus::Oynat()
 			Saklanan.Add(*It);
 		}
 	}
-	Baba = Koy(TEXT("/Game/Karakterler/Kawa/kawa"), Nokta(0, 0), Nokta(0, -170), 1.f);
+	Baba = Koy(TEXT("/Game/Karakterler/HalkErkek/halk_erkek"), Nokta(0, 0), Nokta(0, -170), 1.f, TEXT("kawa"));
 	Ogul = Koy(TEXT("/Game/Karakterler/HalkErkek/halk_erkek"), Nokta(40, 120), Nokta(0, 0), 0.92f);
-	// Dêw modeli gelene kadar devriyedekiler gibi iri bir halk kıyafeti
-	Dew[0] = Koy(TEXT("/Game/Karakterler/HalkRanger/halk_ranger"), Nokta(1150, -90), Nokta(0, 0), 1.25f);
-	Dew[1] = Koy(TEXT("/Game/Karakterler/HalkRanger/halk_ranger"), Nokta(1150, 90), Nokta(0, 0), 1.25f);
+	// Devriyedekilerin boyunda
+	Dew[0] = Koy(TEXT("/Game/Karakterler/Dew/dew"), Nokta(1150, -90), Nokta(0, 0), 1.41f);
+	Dew[1] = Koy(TEXT("/Game/Karakterler/Dew/dew"), Nokta(1150, 90), Nokta(0, 0), 1.41f);
 
 	const FTransform OcakYeri(Nokta(0, -190));
 	if (ANewrozAtesi* A = GetWorld()->SpawnActorDeferred<ANewrozAtesi>(ANewrozAtesi::StaticClass(), OcakYeri, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))

@@ -6,6 +6,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Kiyafet.h"
 
 AKitKarakter::AKitKarakter()
 {
@@ -93,6 +94,10 @@ void AKitKarakter::Giydir()
 		Parca->RegisterComponent();
 		Parca->SetLeaderPoseComponent(GetMesh());
 		Parcalar.Add(Parca);
+	}
+	if (!Kilik.IsEmpty() && !Kiyafet::KilikGiydir(*this, Kilik))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("%s: %s kılığı giydirilemedi, hazır kıyafetiyle kalır"), *GetName(), *Kilik);
 	}
 }
 

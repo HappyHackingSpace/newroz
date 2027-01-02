@@ -21,7 +21,8 @@
 
 AKawaCharacter::AKawaCharacter()
 {
-	Kit = TEXT("/Game/Karakterler/Kawa/kawa");
+	Kit = TEXT("/Game/Karakterler/HalkErkek/halk_erkek");
+	Kilik = TEXT("kawa");
 
 	// Kamera karakterle dönmez; karakter yürüdüğü yöne döner.
 	bUseControllerRotationPitch = false;

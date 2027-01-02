@@ -1,8 +1,12 @@
 #include "HalkKarakteri.h"
 #include "Errands.h"
+#include "Kiyafet.h"
 #include "PlanData.h"
 
 #include "AIController.h"
+#include "Animation/AnimSequence.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "KawaCharacter.h"
 #include "KurmanciAdlar.h"
@@ -62,6 +66,7 @@ AHalkKarakteri::AHalkKarakteri()
 void AHalkKarakteri::BeginPlay()
 {
 	Super::BeginPlay();
+	YoreselGiyin();
 	Merkez = GetActorLocation();
 
 	const FKurmanciAd Secilen = UKurmanciAdKutuphanesi::RastgeleAdOner(bKadin ? EAdCinsiyet::Kadin : EAdCinsiyet::Erkek);
@@ -69,6 +74,32 @@ void AHalkKarakteri::BeginPlay()
 
 	if (bSohbetci) DurumaGec(EDurum::Sohbet, 1e9f);
 	else DurumaGec(FMath::RandBool() ? EDurum::Dolas : EDurum::Dur, FMath::FRandRange(1.f, 6.f));
+}
+
+void AHalkKarakteri::YoreselGiyin()
+{
+	// Kendi kılığı olanlar (deri ustası) olduğu gibi kalır
+	if (Kit != (bKadin ? TEXT("/Game/Karakterler/HalkKadin/halk_kadin") : TEXT("/Game/Karakterler/HalkErkek/halk_erkek"))) return;
+	const FRandomStream Rastgele(FMath::Rand());
+	// Boyu onu koyanca verilmiş kişi o boyda kalır; yetişkinden çok kısaysa çocuktur
+	const float Boyu = GetActorScale3D().Z;
+	if (Yas == EYas::Rastgele) Yas = Boyu < 0.85f ? EYas::Cocuk : Yuz::RastgeleYas(Rastgele);
+	const FYuzSecimi Yuzu = Yuz::Rastgele(bKadin, Yas, Rastgele);
+	if (Kiyafet::Giydir(*this, bKadin, Kiyafet::RastgeleTakim(bKadin, Rastgele, Yas), Rastgele, &Yuzu) && SuankiAnim)
+	{
+		GetMesh()->PlayAnimation(SuankiAnim, true);
+	}
+	if (FMath::IsNearlyEqual(Boyu, 1.f)) Boyla(Yuzu.Boy);
+}
+
+void AHalkKarakteri::Boyla(float Boy)
+{
+	const float Eski = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	SetActorScale3D(GetActorScale3D() * Boy);
+	AddActorWorldOffset(FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Eski), false, nullptr, ETeleportType::TeleportPhysics);
+	// Kısa bacak kısa adım atar: ayak yerde kaymasın
+	YurumeHizi *= Boy;
+	GetCharacterMovement()->MaxWalkSpeed = YurumeHizi;
 }
 
 void AHalkKarakteri::DurumaGec(EDurum Yeni, float Sure)
